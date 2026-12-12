@@ -1,0 +1,812 @@
+{
+  "version": "8.4.0",
+  "generatedBy": "scripts/upgrade-fixtures.ts",
+  "local": {
+    "cloudAccount": {
+      "email": "fixture.person@example.com",
+      "expiresAt": 1804880852802,
+      "token": "fake-v1-bearer-token"
+    },
+    "cloudSyncKey": "+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vo=",
+    "cloudSyncMeta": {
+      "cursor": 5,
+      "deletedSessions": {
+        "615102e9-ee10-489b-bc3f-c006ab5d6740": 1797104916320
+      },
+      "dirtySessions": {
+        "6bae99af-9ffb-435e-9a6a-2d762438b95f": 1797104916328,
+        "7ac8844b-88d2-44a8-9338-f9a047f8f8c2": 1797104916326,
+        "fixture-remote-session": 1797104916311
+      },
+      "keyId": "58e13eb6",
+      "knownVersions": {
+        "14c04cf0-e4a6-495a-b315-fc3193b66e60": 1797104851221,
+        "615102e9-ee10-489b-bc3f-c006ab5d6740": 1797104916320,
+        "7362d3c2-d21c-4a66-8859-74731d9741f1": 1797104851231,
+        "fixture-remote-session": 1797104913015
+      },
+      "lastError": "同期サーバーに接続できません。接続を確認して、もう一度お試しください。",
+      "lastSyncAt": 1797104917467,
+      "owner": "fixture.person@example.com",
+      "settingsDirty": true,
+      "settingsHash": "75a508a4",
+      "settingsSyncedAt": 0,
+      "settingsUpdatedAt": 1797104917358
+    },
+    "historyMeta": {
+      "lastHash": "939adfa4",
+      "lastSnapshotAt": 1797104850866
+    },
+    "session:0acc266b-2ba5-425f-8fdb-39854275f91d": {
+      "autoProtected": true,
+      "contentHash": "69bd4f76",
+      "createdAt": 1797104850486,
+      "id": "0acc266b-2ba5-425f-8fdb-39854275f91d",
+      "kind": "history",
+      "name": "Previous session (recovered) 2026-12-13 04:47",
+      "origin": "recovered",
+      "protected": true,
+      "schemaVersion": 1,
+      "updatedAt": 1797104850486,
+      "windows": [
+        {
+          "bounds": {
+            "height": 720,
+            "left": 22,
+            "top": 22,
+            "width": 1280
+          },
+          "focused": true,
+          "groups": [],
+          "state": "normal",
+          "tabs": [
+            {
+              "active": true,
+              "pinned": false,
+              "title": "about:blank",
+              "url": "about:blank"
+            }
+          ]
+        },
+        {
+          "bounds": {
+            "height": 720,
+            "left": 0,
+            "top": 0,
+            "width": 1280
+          },
+          "focused": true,
+          "groups": [
+            {
+              "collapsed": false,
+              "color": "blue",
+              "title": "Fixture docs"
+            }
+          ],
+          "state": "normal",
+          "tabs": [
+            {
+              "active": true,
+              "pinned": true,
+              "title": "Fixture mail",
+              "url": "http://mail.fixture.example/inbox"
+            },
+            {
+              "active": false,
+              "groupIndex": 0,
+              "pinned": false,
+              "title": "Fixture docs",
+              "url": "http://docs.fixture.example/guide?page=2#intro"
+            },
+            {
+              "active": false,
+              "groupIndex": 0,
+              "pinned": false,
+              "title": "Fixture wiki",
+              "url": "http://wiki.fixture.example/Start"
+            },
+            {
+              "active": false,
+              "pinned": false,
+              "title": "Fixture news",
+              "url": "http://news.fixture.example/today"
+            }
+          ]
+        },
+        {
+          "bounds": {
+            "height": 720,
+            "left": 0,
+            "top": 0,
+            "width": 1280
+          },
+          "focused": true,
+          "groups": [
+            {
+              "collapsed": true,
+              "color": "green",
+              "title": "Fixture research"
+            }
+          ],
+          "state": "normal",
+          "tabs": [
+            {
+              "active": false,
+              "groupIndex": 0,
+              "pinned": false,
+              "title": "Fixture shop",
+              "url": "http://shop.fixture.example/cart"
+            },
+            {
+              "active": false,
+              "pinned": false,
+              "title": "Fixture video",
+              "url": "http://video.fixture.example/watch?id=7"
+            },
+            {
+              "active": true,
+              "pinned": false,
+              "title": "Fixture news",
+              "url": "http://news.fixture.example/later"
+            }
+          ]
+        }
+      ]
+    },
+    "session:14c04cf0-e4a6-495a-b315-fc3193b66e60": {
+      "contentHash": "4845d3af",
+      "createdAt": 1797104849831,
+      "id": "14c04cf0-e4a6-495a-b315-fc3193b66e60",
+      "kind": "saved",
+      "name": "Fixture renamed session",
+      "origin": "manual",
+      "schemaVersion": 1,
+      "updatedAt": 1797104851221,
+      "windows": [
+        {
+          "bounds": {
+            "height": 720,
+            "left": 22,
+            "top": 22,
+            "width": 1280
+          },
+          "focused": true,
+          "groups": [],
+          "state": "normal",
+          "tabs": [
+            {
+              "active": true,
+              "pinned": false,
+              "title": "about:blank",
+              "url": "about:blank"
+            }
+          ]
+        },
+        {
+          "bounds": {
+            "height": 720,
+            "left": 0,
+            "top": 0,
+            "width": 1280
+          },
+          "focused": true,
+          "groups": [
+            {
+              "collapsed": false,
+              "color": "blue",
+              "title": "Fixture docs"
+            }
+          ],
+          "state": "normal",
+          "tabs": [
+            {
+              "active": true,
+              "pinned": true,
+              "title": "Fixture mail",
+              "url": "http://mail.fixture.example/inbox"
+            },
+            {
+              "active": false,
+              "groupIndex": 0,
+              "pinned": false,
+              "title": "Fixture docs",
+              "url": "http://docs.fixture.example/guide?page=2#intro"
+            },
+            {
+              "active": false,
+              "groupIndex": 0,
+              "pinned": false,
+              "title": "Fixture wiki",
+              "url": "http://wiki.fixture.example/Start"
+            },
+            {
+              "active": false,
+              "pinned": false,
+              "title": "Fixture news",
+              "url": "http://news.fixture.example/today"
+            }
+          ]
+        },
+        {
+          "bounds": {
+            "height": 720,
+            "left": 0,
+            "top": 0,
+            "width": 1280
+          },
+          "focused": true,
+          "groups": [
+            {
+              "collapsed": true,
+              "color": "green",
+              "title": "Fixture research"
+            }
+          ],
+          "state": "normal",
+          "tabs": [
+            {
+              "active": true,
+              "groupIndex": 0,
+              "pinned": false,
+              "title": "Fixture shop",
+              "url": "http://shop.fixture.example/cart"
+            },
+            {
+              "active": false,
+              "pinned": false,
+              "title": "Fixture video",
+              "url": "http://video.fixture.example/watch?id=7"
+            }
+          ]
+        }
+      ]
+    },
+    "session:3066fc53-77ad-434b-ba7f-cceb0cbbcbd5": {
+      "contentHash": "939adfa4",
+      "createdAt": 1797104850865,
+      "id": "3066fc53-77ad-434b-ba7f-cceb0cbbcbd5",
+      "kind": "history",
+      "name": "Snapshot 2026-12-13 04:47 · 3 windows · 9 tabs",
+      "origin": "alarm",
+      "schemaVersion": 1,
+      "updatedAt": 1797104850865,
+      "windows": [
+        {
+          "bounds": {
+            "height": 720,
+            "left": 22,
+            "top": 22,
+            "width": 1280
+          },
+          "focused": true,
+          "groups": [],
+          "state": "normal",
+          "tabs": [
+            {
+              "active": true,
+              "pinned": false,
+              "title": "about:blank",
+              "url": "about:blank"
+            }
+          ]
+        },
+        {
+          "bounds": {
+            "height": 720,
+            "left": 0,
+            "top": 0,
+            "width": 1280
+          },
+          "focused": true,
+          "groups": [
+            {
+              "collapsed": false,
+              "color": "blue",
+              "title": "Fixture docs"
+            }
+          ],
+          "state": "normal",
+          "tabs": [
+            {
+              "active": true,
+              "pinned": true,
+              "title": "Fixture mail",
+              "url": "http://mail.fixture.example/inbox"
+            },
+            {
+              "active": false,
+              "groupIndex": 0,
+              "pinned": false,
+              "title": "Fixture docs",
+              "url": "http://docs.fixture.example/guide?page=2#intro"
+            },
+            {
+              "active": false,
+              "groupIndex": 0,
+              "pinned": false,
+              "title": "Fixture wiki",
+              "url": "http://wiki.fixture.example/Start"
+            },
+            {
+              "active": false,
+              "pinned": false,
+              "title": "Fixture news",
+              "url": "http://news.fixture.example/today"
+            }
+          ]
+        },
+        {
+          "bounds": {
+            "height": 720,
+            "left": 0,
+            "top": 0,
+            "width": 1280
+          },
+          "focused": true,
+          "groups": [
+            {
+              "collapsed": true,
+              "color": "green",
+              "title": "Fixture research"
+            }
+          ],
+          "state": "normal",
+          "tabs": [
+            {
+              "active": false,
+              "groupIndex": 0,
+              "pinned": false,
+              "title": "Fixture shop",
+              "url": "http://shop.fixture.example/cart"
+            },
+            {
+              "active": false,
+              "pinned": false,
+              "title": "Fixture video",
+              "url": "http://video.fixture.example/watch?id=7"
+            },
+            {
+              "active": false,
+              "pinned": false,
+              "title": "Fixture news",
+              "url": "http://news.fixture.example/later"
+            },
+            {
+              "active": true,
+              "pinned": false,
+              "title": "Fixture shop",
+              "url": "http://shop.fixture.example/later"
+            }
+          ]
+        }
+      ]
+    },
+    "session:6bae99af-9ffb-435e-9a6a-2d762438b95f": {
+      "contentHash": "af868f0e",
+      "createdAt": 1797104916328,
+      "id": "6bae99af-9ffb-435e-9a6a-2d762438b95f",
+      "kind": "saved",
+      "name": "Session 2026-12-13 04:48 · 1 window · 4 tabs",
+      "origin": "manual",
+      "schemaVersion": 1,
+      "updatedAt": 1797104916328,
+      "windows": [
+        {
+          "bounds": {
+            "height": 720,
+            "left": 0,
+            "top": 0,
+            "width": 1280
+          },
+          "focused": true,
+          "groups": [
+            {
+              "collapsed": true,
+              "color": "green",
+              "title": "Fixture research"
+            }
+          ],
+          "state": "normal",
+          "tabs": [
+            {
+              "active": false,
+              "groupIndex": 0,
+              "pinned": false,
+              "title": "Fixture shop",
+              "url": "http://shop.fixture.example/cart"
+            },
+            {
+              "active": false,
+              "pinned": false,
+              "title": "Fixture video",
+              "url": "http://video.fixture.example/watch?id=7"
+            },
+            {
+              "active": false,
+              "pinned": false,
+              "title": "Fixture news",
+              "url": "http://news.fixture.example/later"
+            },
+            {
+              "active": false,
+              "pinned": false,
+              "title": "Fixture shop",
+              "url": "http://shop.fixture.example/later"
+            }
+          ]
+        }
+      ]
+    },
+    "session:7362d3c2-d21c-4a66-8859-74731d9741f1": {
+      "contentHash": "4845d3af",
+      "createdAt": 1797104851231,
+      "id": "7362d3c2-d21c-4a66-8859-74731d9741f1",
+      "kind": "saved",
+      "name": "Fixture kept snapshot",
+      "origin": "manual",
+      "schemaVersion": 1,
+      "updatedAt": 1797104851231,
+      "windows": [
+        {
+          "bounds": {
+            "height": 720,
+            "left": 22,
+            "top": 22,
+            "width": 1280
+          },
+          "focused": true,
+          "groups": [],
+          "state": "normal",
+          "tabs": [
+            {
+              "active": true,
+              "pinned": false,
+              "title": "about:blank",
+              "url": "about:blank"
+            }
+          ]
+        },
+        {
+          "bounds": {
+            "height": 720,
+            "left": 0,
+            "top": 0,
+            "width": 1280
+          },
+          "focused": true,
+          "groups": [
+            {
+              "collapsed": false,
+              "color": "blue",
+              "title": "Fixture docs"
+            }
+          ],
+          "state": "normal",
+          "tabs": [
+            {
+              "active": true,
+              "pinned": true,
+              "title": "Fixture mail",
+              "url": "http://mail.fixture.example/inbox"
+            },
+            {
+              "active": false,
+              "groupIndex": 0,
+              "pinned": false,
+              "title": "Fixture docs",
+              "url": "http://docs.fixture.example/guide?page=2#intro"
+            },
+            {
+              "active": false,
+              "groupIndex": 0,
+              "pinned": false,
+              "title": "Fixture wiki",
+              "url": "http://wiki.fixture.example/Start"
+            },
+            {
+              "active": false,
+              "pinned": false,
+              "title": "Fixture news",
+              "url": "http://news.fixture.example/today"
+            }
+          ]
+        },
+        {
+          "bounds": {
+            "height": 720,
+            "left": 0,
+            "top": 0,
+            "width": 1280
+          },
+          "focused": true,
+          "groups": [
+            {
+              "collapsed": true,
+              "color": "green",
+              "title": "Fixture research"
+            }
+          ],
+          "state": "normal",
+          "tabs": [
+            {
+              "active": true,
+              "groupIndex": 0,
+              "pinned": false,
+              "title": "Fixture shop",
+              "url": "http://shop.fixture.example/cart"
+            },
+            {
+              "active": false,
+              "pinned": false,
+              "title": "Fixture video",
+              "url": "http://video.fixture.example/watch?id=7"
+            }
+          ]
+        }
+      ]
+    },
+    "session:7ac8844b-88d2-44a8-9338-f9a047f8f8c2": {
+      "contentHash": "939adfa4",
+      "createdAt": 1797104916325,
+      "id": "7ac8844b-88d2-44a8-9338-f9a047f8f8c2",
+      "kind": "saved",
+      "name": "Session 2026-12-13 04:48 · 3 windows · 9 tabs",
+      "origin": "manual",
+      "schemaVersion": 1,
+      "updatedAt": 1797104916326,
+      "windows": [
+        {
+          "bounds": {
+            "height": 720,
+            "left": 22,
+            "top": 22,
+            "width": 1280
+          },
+          "focused": true,
+          "groups": [],
+          "state": "normal",
+          "tabs": [
+            {
+              "active": true,
+              "pinned": false,
+              "title": "about:blank",
+              "url": "about:blank"
+            }
+          ]
+        },
+        {
+          "bounds": {
+            "height": 720,
+            "left": 0,
+            "top": 0,
+            "width": 1280
+          },
+          "focused": true,
+          "groups": [
+            {
+              "collapsed": false,
+              "color": "blue",
+              "title": "Fixture docs"
+            }
+          ],
+          "state": "normal",
+          "tabs": [
+            {
+              "active": true,
+              "pinned": true,
+              "title": "Fixture mail",
+              "url": "http://mail.fixture.example/inbox"
+            },
+            {
+              "active": false,
+              "groupIndex": 0,
+              "pinned": false,
+              "title": "Fixture docs",
+              "url": "http://docs.fixture.example/guide?page=2#intro"
+            },
+            {
+              "active": false,
+              "groupIndex": 0,
+              "pinned": false,
+              "title": "Fixture wiki",
+              "url": "http://wiki.fixture.example/Start"
+            },
+            {
+              "active": false,
+              "pinned": false,
+              "title": "Fixture news",
+              "url": "http://news.fixture.example/today"
+            }
+          ]
+        },
+        {
+          "bounds": {
+            "height": 720,
+            "left": 0,
+            "top": 0,
+            "width": 1280
+          },
+          "focused": true,
+          "groups": [
+            {
+              "collapsed": true,
+              "color": "green",
+              "title": "Fixture research"
+            }
+          ],
+          "state": "normal",
+          "tabs": [
+            {
+              "active": false,
+              "groupIndex": 0,
+              "pinned": false,
+              "title": "Fixture shop",
+              "url": "http://shop.fixture.example/cart"
+            },
+            {
+              "active": false,
+              "pinned": false,
+              "title": "Fixture video",
+              "url": "http://video.fixture.example/watch?id=7"
+            },
+            {
+              "active": false,
+              "pinned": false,
+              "title": "Fixture news",
+              "url": "http://news.fixture.example/later"
+            },
+            {
+              "active": false,
+              "pinned": false,
+              "title": "Fixture shop",
+              "url": "http://shop.fixture.example/later"
+            }
+          ]
+        }
+      ]
+    },
+    "session:fixture-remote-session": {
+      "createdAt": 1797104853015,
+      "id": "fixture-remote-session",
+      "kind": "saved",
+      "name": "Fixture renamed offline",
+      "origin": "manual",
+      "schemaVersion": 1,
+      "updatedAt": 1797104916311,
+      "windows": [
+        {
+          "focused": false,
+          "groups": [
+            {
+              "collapsed": false,
+              "color": "purple",
+              "title": "Remote group"
+            }
+          ],
+          "state": "maximized",
+          "tabs": [
+            {
+              "active": true,
+              "groupIndex": 0,
+              "pinned": false,
+              "title": "Remote A",
+              "url": "https://remote.fixture.example/a"
+            },
+            {
+              "active": false,
+              "pinned": false,
+              "title": "Remote B",
+              "url": "https://remote.fixture.example/b"
+            }
+          ]
+        }
+      ]
+    },
+    "sessionIndex": {
+      "schemaVersion": 1,
+      "sessions": [
+        {
+          "bytes": 820,
+          "contentHash": "af868f0e",
+          "createdAt": 1797104916328,
+          "id": "6bae99af-9ffb-435e-9a6a-2d762438b95f",
+          "kind": "saved",
+          "name": "Session 2026-12-13 04:48 · 1 window · 4 tabs",
+          "origin": "manual",
+          "tabCount": 4,
+          "updatedAt": 1797104916328,
+          "windowCount": 1
+        },
+        {
+          "bytes": 1600,
+          "contentHash": "939adfa4",
+          "createdAt": 1797104916325,
+          "id": "7ac8844b-88d2-44a8-9338-f9a047f8f8c2",
+          "kind": "saved",
+          "name": "Session 2026-12-13 04:48 · 3 windows · 9 tabs",
+          "origin": "manual",
+          "tabCount": 9,
+          "updatedAt": 1797104916326,
+          "windowCount": 3
+        },
+        {
+          "bytes": 495,
+          "createdAt": 1797104853015,
+          "id": "fixture-remote-session",
+          "kind": "saved",
+          "name": "Fixture renamed offline",
+          "origin": "manual",
+          "tabCount": 2,
+          "updatedAt": 1797104916311,
+          "windowCount": 1
+        },
+        {
+          "bytes": 1379,
+          "contentHash": "4845d3af",
+          "createdAt": 1797104851231,
+          "id": "7362d3c2-d21c-4a66-8859-74731d9741f1",
+          "kind": "saved",
+          "name": "Fixture kept snapshot",
+          "origin": "manual",
+          "tabCount": 7,
+          "updatedAt": 1797104851231,
+          "windowCount": 3
+        },
+        {
+          "bytes": 1381,
+          "contentHash": "4845d3af",
+          "createdAt": 1797104849831,
+          "id": "14c04cf0-e4a6-495a-b315-fc3193b66e60",
+          "kind": "saved",
+          "name": "Fixture renamed session",
+          "origin": "manual",
+          "tabCount": 7,
+          "updatedAt": 1797104851221,
+          "windowCount": 3
+        },
+        {
+          "bytes": 1601,
+          "contentHash": "939adfa4",
+          "createdAt": 1797104850865,
+          "id": "3066fc53-77ad-434b-ba7f-cceb0cbbcbd5",
+          "kind": "history",
+          "name": "Snapshot 2026-12-13 04:47 · 3 windows · 9 tabs",
+          "origin": "alarm",
+          "tabCount": 9,
+          "updatedAt": 1797104850865,
+          "windowCount": 3
+        },
+        {
+          "autoProtected": true,
+          "bytes": 1543,
+          "contentHash": "69bd4f76",
+          "createdAt": 1797104850486,
+          "id": "0acc266b-2ba5-425f-8fdb-39854275f91d",
+          "kind": "history",
+          "name": "Previous session (recovered) 2026-12-13 04:47",
+          "origin": "recovered",
+          "protected": true,
+          "tabCount": 8,
+          "updatedAt": 1797104850486,
+          "windowCount": 3
+        }
+      ]
+    },
+    "sessionSettings": {
+      "historyEnabled": true,
+      "historyIntervalMinutes": 45,
+      "historyMaxSnapshots": 30,
+      "restoreLazy": "always"
+    }
+  },
+  "sync": {
+    "duplicateTabHandling": "group",
+    "groupFrom": "leftToRight",
+    "groupSuspendedTabs": false,
+    "groupingMode": "domain",
+    "preserveOrderWithinGroups": false,
+    "sortBy": "title",
+    "sortPinnedTabs": false,
+    "uiLanguage": "ja"
+  }
+}
