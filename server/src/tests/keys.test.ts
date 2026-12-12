@@ -415,8 +415,9 @@ describe('what the database and the logs hold', () => {
       }
     }
     expect(dump).not.toContain('"v":2');
-    expect(JSON.stringify(logged)).not.toMatch(
-      new RegExp(secrets.map((s) => s.replace(/[+/=]/g, '\\$&')).join('|')),
-    );
+    const logText = JSON.stringify(logged);
+    for (const secret of secrets) {
+      expect(logText).not.toContain(secret);
+    }
   });
 });
