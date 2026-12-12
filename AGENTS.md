@@ -249,6 +249,8 @@ tabinet/
 │   │   ├── assemble.ts        # assemble-tabs checks against an e2e build: pnpm e2e:assemble
 │   │   ├── sort.ts            # icon-click sort checks (order, groups, how many tabs moved): pnpm build && pnpm e2e:sort
 │   │   ├── selection.ts       # Open tabs selection checks (tick, range, copy, close, save & close): pnpm build && pnpm e2e:selection
+│   │   ├── sync.ts            # cloud sync between two (then three) headless profiles over the real server app: pnpm e2e:sync
+│   │   ├── sync-server.ts     # startSyncServer() for sync.ts: createApp() on PGlite, fixture Google tokens, request log, faults
 │   │   ├── browser.ts         # launchExtension() - a real Chromium with dist/ loaded (shared with screenshots)
 │   │   ├── server.ts          # startDemoServer() - 127.0.0.1 fixture pages (the QA browser has no network)
 │   │   └── fixtures.ts        # Session and YouTube notes fixtures seeded straight into chrome.storage.local
@@ -479,6 +481,7 @@ pnpm e2e:assemble                    # e2e build (in node_modules/.cache) + real
 pnpm e2e:sort                        # Real-Chrome sort checks against dist/ (run `pnpm build` first; headed)
 pnpm e2e:selection                   # Real-Chrome checks of the Open tabs selection (run `pnpm build` first; headed)
 pnpm e2e:memo-drafts                 # Real-Chrome memo checks: drafts on close/reload/navigate, search, Undo (run `pnpm build` first; headless)
+pnpm e2e:sync                        # e2e-sync build (in node_modules/.cache) + cloud sync between headless profiles over a local server
 pnpm exec tsx scripts/zip.ts        # Package the current dist/ into release/Tabinet-<version>.zip
 
 pnpm site:dev                        # The project website on a local dev server (http://localhost:4321/tabinet/)
@@ -803,6 +806,10 @@ Playwright itself is a devDependency, used by this harness and by `scripts/prepa
 ### Real-Chrome memo check (committed)
 
 `pnpm build && pnpm e2e:memo-drafts` runs `scripts/e2e/memo-drafts.ts` against `dist/`, headless: a new memo is stored only once it has text and its address moves to its id; search finds it by its text and Enter opens it; Delete removes it and the toast's Undo brings it back; then closing, reloading and navigating away within the autosave interval, at 10 characters and at 300 KB, `MEMO_RUNS` times each (30 by default), keeps the text every time (the synchronous `pagehide` draft, adopted by the worker); and a language change synced while typing saves the text before the page reloads. Results are read through `chrome.storage.local` in the service worker.
+
+### Real-Chrome sync check (committed)
+
+`pnpm e2e:sync` runs `scripts/e2e/sync.ts`, headless, about a minute. It starts `scripts/e2e/sync-server.ts`: the real `createApp()` from `server/src/app.ts` over an in-memory PGlite with every migration, a random in-memory key encryption key, and an injected Google verifier that knows exactly two fixed fixture tokens (`TEST_ACCOUNTS`, `example.com` addresses), on 127.0.0.1 behind a small `node:http` bridge that logs every request with its bearer and can drop one profile's connections ("offline") or cut the next streamed pull after its first checkpoint. It is a harness: never deployed, never imported by `server/`, and `server/src/dev.ts` still refuses every sign-in. Then it builds with `vite build --mode e2e-sync` into `node_modules/.cache/tabinet/e2e-sync/` (never `dist/`) with `VITE_E2E_SYNC_API_BASE` set to the server, which `cloudSyncConfig()` reads in that mode only; the same mode loads `src/lib/e2e-sync-hook.ts` into the app page (`globalThis.__tabinetE2eSync`), whose `answerGoogleWith(token)` makes `chrome.identity.getAuthToken` answer with a fixture token and the cache calls do nothing (an unpacked build cannot sign in, and no Google endpoint is ever contacted), and which exposes the real `cloud-auth.ts` actions, `syncNow()` and the repositories. Pushes are left to each worker's real debounce; a profile pulls with Sync now. Separate headless profiles, each step checked through `chrome.storage.local` in each worker and the server's database: (a) A creates the passphrase, B refuses a wrong one and unlocks with it; (b) a saved session created in A, renamed in B, deleted in A; (c) a sort setting changed in A arrives in B and neither profile makes a record request for `SYNC_QUIET_MS` (15 s) after (no echo); (d) a memo typed into A's editor reaches B, then edits of it in both while B is offline (its worker's attempt is seen dropped) end with A's text in the memo and B's in a conflict copy on both (`keepBoth`); (e) a YouTube note with a screenshot (`notesRepo.addEntry` in the page) reaches B with its picture, and its deletion removes both there; (f) A changes the passphrase, B keeps pushing, and a third profile C opens only with the new one; (g) `POLICY.pull.batchRecords` + 50 sessions, B's pull cut after the first checkpoint fails, keeps that checkpoint as its cursor and the next pull asks `since=` it and gets everything; (h) Delete cloud data in A clears A, leaves only the other fixture account on the server, and B and C lose their account on their next sync and then make no request. Steps run in order like the smoke test (`SKIP` after a failure, exit 1). `SYNC_TIMEOUT_MS` bounds each wait (30 s). On macOS point `PW_CHROMIUM` at a Chrome for Testing binary when Playwright's pinned build is missing.
 
 ### Real-Chrome QA (manual, beyond what the smoke test covers)
 

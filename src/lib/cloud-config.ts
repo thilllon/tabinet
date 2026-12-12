@@ -10,7 +10,15 @@ import {
   STORE_EXTENSION_ID,
 } from '@/constants';
 
-const fromConstants = (): CloudSyncConfig => CLOUD_SYNC;
+/**
+ * The build the two-profile sync check makes (`scripts/e2e/sync.ts`, `vite build --mode e2e-sync`)
+ * talks to the harness's local server instead, named at build time; Vite drops this branch from
+ * every other build.
+ */
+const fromConstants = (): CloudSyncConfig =>
+  import.meta.env.MODE === 'e2e-sync'
+    ? { ...CLOUD_SYNC, apiBase: import.meta.env.VITE_E2E_SYNC_API_BASE ?? '' }
+    : CLOUD_SYNC;
 
 let source: () => CloudSyncConfig = fromConstants;
 
