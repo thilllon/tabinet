@@ -34,10 +34,10 @@ import {
   type Session,
 } from '@/types';
 
-import { createApp } from '../../server/src/app';
-import { runMigrations } from '../../server/src/db/migrations';
-import { createSqlStore, type Query } from '../../server/src/db/store';
-import { importKeyEncryptionKey } from '../../server/src/envelope';
+import { createApp } from '../../../../server/src/app';
+import { runMigrations } from '../../../../server/src/db/migrations';
+import { createSqlStore, type Query } from '../../../../server/src/db/store';
+import { importKeyEncryptionKey } from '../../../../server/src/envelope';
 import { createChromeFake } from './chrome-fake';
 import {
   clipCollection,

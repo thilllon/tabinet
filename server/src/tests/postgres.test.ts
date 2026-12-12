@@ -7,7 +7,7 @@ import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { POLICY } from '../../../src/constants.js';
+import { POLICY } from '../../../apps/tabinet/src/constants.js';
 import { runMigrations } from '../db/migrations.js';
 
 const URL_TEXT = process.env.TEST_DATABASE_URL;

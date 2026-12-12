@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://chromewebstore.google.com/detail/bmbpmnfhfbdjdjpblimidmbohgccmjdg">
-    <img src="assets/promo-marquee-1400x560.png" alt="Tabinet: one-click tab sorting and grouping for Chrome" width="100%" />
+    <img src="apps/tabinet/assets/promo-marquee-1400x560.png" alt="Tabinet: one-click tab sorting and grouping for Chrome" width="100%" />
   </a>
 </p>
 
@@ -30,7 +30,7 @@
 Pin the icon, click it, and you're done. Every tab in the window is sorted and grouped by site:
 
 <p align="center">
-  <img src="assets/demo.gif" alt="Demo: one click sorts and groups all open tabs" width="800" />
+  <img src="apps/tabinet/assets/demo.gif" alt="Demo: one click sorts and groups all open tabs" width="800" />
 </p>
 
 <table>
@@ -39,8 +39,8 @@ Pin the icon, click it, and you're done. Every tab in the window is sorted and g
     <th width="50%">After</th>
   </tr>
   <tr>
-    <td><img src="assets/before-sort.png" alt="Before: tabs in random order" /></td>
-    <td><img src="assets/after-sort.png" alt="After: tabs sorted and grouped by domain" /></td>
+    <td><img src="apps/tabinet/assets/before-sort.png" alt="Before: tabs in random order" /></td>
+    <td><img src="apps/tabinet/assets/after-sort.png" alt="After: tabs sorted and grouped by domain" /></td>
   </tr>
 </table>
 
@@ -71,11 +71,11 @@ Everything that is not the icon click lives on one page (`app.html`), opened onc
 3. **`chrome://extensions` → Details → Extension options**.
 
 <p align="center">
-  <img src="assets/en/dashboard-sessions.png" alt="The Tabinet app page" width="640" />
+  <img src="apps/tabinet/assets/en/dashboard-sessions.png" alt="The Tabinet app page" width="640" />
 </p>
 
 <p align="center">
-  <img src="assets/en/dashboard-notes.png" alt="A video's YouTube notes on the Tabinet app page, two of them with a screenshot" width="640" />
+  <img src="apps/tabinet/assets/en/dashboard-notes.png" alt="A video's YouTube notes on the Tabinet app page, two of them with a screenshot" width="640" />
 </p>
 
 The left column is what you have; the rest of the page is whatever you picked. Every view has its own address, so Back works and a session can be bookmarked:
@@ -103,11 +103,27 @@ English, Spanish (Español), Korean (한국어) and Japanese (日本語). By def
 - **No network requests unless you sign in to sync**: works entirely offline, no analytics, no telemetry. The optional cloud sync (off until you click **Sign in with Google** in Settings) sends your Google email and account id to Tabinet's sync server (Vercel and Neon, Singapore) and your saved sessions, memos, YouTube notes (with screenshots) and settings encrypted with a random data key that your passphrase wraps on the device; neither ever leaves it, the server cannot read them, and snapshots never sync. Google confirms the account again whenever the passphrase is set, entered or changed and before cloud data is deleted.
 - **Ten permissions, no host permissions at install**: `tabs`, `tabGroups`, `storage` (settings via Chrome sync; sessions, notes and memos in local storage on this device), `contextMenus` (icon menu), `unlimitedStorage` (large sessions), `favicon` (site icons from Chrome's local cache), `alarms` (snapshot and sync timers; none exists when snapshots are off and you are not signed in), `scripting` (pausing YouTube, and reading a video's time and title, or its frame for a screenshot, for YouTube notes), `sidePanel` (the YouTube notes panel), `identity` (Sign in with Google for the optional sync, and the Google check before a passphrase change or a deletion, `openid` and `email` scopes only; never used unless you sign in). Plus one optional host permission, `https://*.youtube.com/*`, asked for only when you turn on **Access to YouTube** in Settings or in the notes panel, and removable in Settings. Requires Chrome 123 or newer.
 - **No content scripts**: nothing is injected into a web page, except on YouTube once you allowed it: **Pause all YouTube videos** runs one packaged function in your YouTube tabs that presses pause, and **YouTube notes** runs one that reads the video's time and title and moves it to a note's time, and one that draws the frame on screen when you press **Screenshot**. Nothing else is read, and notes leave the device only through the encrypted sync, if you sign in.
-- Full policy: [PRIVACY_POLICY.md](PRIVACY_POLICY.md), also on the [website](https://thilllon.github.io/tabinet/privacy/) in English, Spanish, Korean and Japanese.
+- Full policy: [PRIVACY_POLICY.md](apps/tabinet/PRIVACY_POLICY.md), also on the [website](https://thilllon.github.io/tabinet/privacy/) in English, Spanish, Korean and Japanese.
 
-Everything typed into the store dashboard (each language's description, the privacy answers, the reviewers' test instructions) is kept as data at the top of [`scripts/store-listing.ts`](scripts/store-listing.ts); `pnpm store:bundle` gathers it with the screenshots into one `SUBMIT.md`.
+Everything typed into the store dashboard (each language's description, the privacy answers, the reviewers' test instructions) is kept as data at the top of [`apps/tabinet/scripts/store-listing.ts`](apps/tabinet/scripts/store-listing.ts); `pnpm store:bundle` gathers it with the screenshots into one `SUBMIT.md`.
 
 ## Development
+
+### Repository layout
+
+One pnpm workspace with one lockfile:
+
+| Folder             | What it is                                                                                   |
+| ------------------ | -------------------------------------------------------------------------------------------- |
+| `apps/tabinet/`    | The Tabinet extension (this README)                                                          |
+| `apps/ubermensch/` | Übermensch, a second extension: the Drive folder path next to a Docs, Sheets or Slides title |
+| `site/`            | The project website (Astro)                                                                  |
+| `server/`          | The optional sync server                                                                     |
+
+Every command below runs from the repository root; the Tabinet ones delegate to `apps/tabinet`.
+Übermensch has its own: `pnpm --filter ubermensch build`, `test`, `typecheck`, ... Its Google
+sign-in stays off until its OAuth client is created (`GOOGLE_OAUTH.clientId` in
+`apps/ubermensch/src/constants.ts` is empty).
 
 ### Setup
 
@@ -120,22 +136,24 @@ pnpm dev
 
 1. Open `chrome://extensions`
 2. Enable **Developer mode**
-3. Click **Load unpacked** and select the `dist` folder
+3. Click **Load unpacked** and select the `apps/tabinet/dist` folder
 
 ### Scripts
 
 ```shell
 pnpm dev                    # Start Vite dev server (port 5173)
-pnpm build                  # Vite build -> dist/ (no type check; run typecheck separately)
+pnpm build                  # Vite build -> apps/tabinet/dist/ (no type check; run typecheck separately)
 pnpm typecheck              # Type check only (tsc --noEmit, then src/tests with Node types)
 pnpm format                 # oxfmt over the whole repository (format:check in CI)
-pnpm lint                   # oxlint
+pnpm lint                   # oxlint over the whole repository, then the dash check
 pnpm test                   # Run tests (vitest)
 pnpm release                # release-it: regenerate CWS assets, bump version, build, ZIP, GitHub release
 pnpm site:dev               # The project website (site/, Astro) on a dev server
 pnpm site:build             # Build the website into site/dist/
+pnpm server:test            # The sync server's tests (server/)
+pnpm e2e:smoke              # Real-Chrome smoke test against apps/tabinet/dist/ (run pnpm build first)
 ```
 
 The website at [thilllon.github.io/tabinet](https://thilllon.github.io/tabinet/) lives in `site/` and is deployed to GitHub Pages by `.github/workflows/pages.yml` on every push to `main` that changes it.
 
-The `dist` folder will contain the production-ready extension.
+The `apps/tabinet/dist` folder will contain the production-ready extension.

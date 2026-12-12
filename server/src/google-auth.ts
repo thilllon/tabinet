@@ -1,4 +1,4 @@
-import { POLICY } from '../../src/constants.js';
+import { POLICY } from '../../apps/tabinet/src/constants.js';
 import type { GoogleIdentity } from './types.js';
 
 /** Google's token information endpoint. The token goes in a POST body, never in this URL. */

@@ -1,0 +1,7 @@
+# Tabinet: dependencies, build output, the upload zip and the store bundle
+node_modules
+dist
+release
+
+# Throw-away promo-tile pages prepare-registration.ts renders and screenshots on every run
+assets/*.html

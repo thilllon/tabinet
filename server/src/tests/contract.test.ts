@@ -1,7 +1,7 @@
 // The parts of the HTTP contract that Hono would change by default, so an upgrade cannot either.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { POLICY } from '../../../src/constants.js';
+import { POLICY } from '../../../apps/tabinet/src/constants.js';
 import { createApp } from '../app.js';
 import type { Deps } from '../context.js';
 import type { Store } from '../db/store.js';

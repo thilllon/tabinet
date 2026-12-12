@@ -1,4 +1,4 @@
-import { POLICY } from '../../../src/constants.js';
+import { POLICY } from '../../../apps/tabinet/src/constants.js';
 import type { SealedRow } from '../envelope.js';
 import type { Account, RecordIn, RecordKind, RecordOut, Usage, WireKey } from '../types.js';
 

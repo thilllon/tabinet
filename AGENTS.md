@@ -1,5 +1,20 @@
 # AGENTS.md
 
+## Workspace
+
+This repository is one pnpm workspace (`pnpm-workspace.yaml`) with four packages and one lockfile:
+
+| Folder             | Package          | What it is                                                                       |
+| ------------------ | ---------------- | -------------------------------------------------------------------------------- |
+| `apps/tabinet/`    | `tabinet`        | The Tabinet Chrome extension: everything in this file unless a section says else |
+| `apps/ubermensch/` | `ubermensch`     | Übermensch, a second Chrome extension (see "Übermensch" below)                   |
+| `site/`            | `tabinet-site`   | The project website (see "Project website")                                      |
+| `server/`          | `tabinet-server` | The cloud sync server (see "Sync server")                                        |
+
+The root `package.json` (`tabinet-workspace`, private) holds only the shared tools (oxfmt, oxlint) and scripts that delegate, so every command keeps its name at the root: `pnpm build`, `pnpm test`, `pnpm typecheck`, `pnpm release`, `pnpm store:bundle` and `pnpm e2e:*` run in `apps/tabinet` (`pnpm --filter tabinet <script>`), `pnpm site:*` and `pnpm server:*` in their packages; `pnpm lint` and `pnpm format` cover the whole repository. Shared config stays at the root: `.oxfmtrc.json`, `.oxlintrc.json`, `.gitleaks.toml`, `lefthook.yml`, `mise.toml`, `.github/`.
+
+**Paths in this file.** In the Tabinet sections, a path such as `src/lib/session-repo.ts`, `scripts/zip.ts`, `public/_locales/`, `assets/`, `dist/`, `release/`, `vite.config.ts`, `package.json` or `PRIVACY_POLICY.md` is inside `apps/tabinet/`. A path starting with `site/`, `server/`, `apps/` or `.github/` is from the repository root, and so are the shared config files above. Tabinet's commands run from the root as written; run a script by hand from `apps/tabinet/` (`cd apps/tabinet && pnpm exec tsx scripts/zip.ts`).
+
 ## Project Overview
 
 **Tabinet** is a Chrome extension (Manifest V3) that sorts and organizes browser tabs and saves/restores sets of windows and tabs as sessions. It groups tabs by hostname/domain, handles duplicate tabs, supports suspended tab detection, and keeps a local session store (saved sessions plus automatic history snapshots, on by default) with unified search, import and export, plus an optional, end-to-end encrypted cloud sync of saved sessions, memos, YouTube notes (with their screenshots) and settings (off until the person signs in with Google in Settings > Account; see "Cloud sync"). On request it also pauses every playing video in every YouTube tab ("Pause all YouTube videos", behind an optional host permission the person grants in Settings), and keeps timestamped notes on a YouTube video in Chrome's side panel ("YouTube notes", `notes-panel.html`, behind the same permission; stored locally, and synced end-to-end encrypted, one item per note, only after a sign-in; see Storage Schema and Cloud sync). Free-form memos have their own page in the app (`#memo/<id>`; stored locally, synced the same way). Everything else is entirely local: without a sign-in to sync the extension makes no network requests, and snapshots never leave the device.
@@ -124,7 +139,44 @@ Sort settings are persisted in `chrome.storage.sync` and loaded fresh on every s
 ### Directory Structure
 
 ```
-tabinet/
+tabinet/                       # The repository: a pnpm workspace (pnpm-workspace.yaml: site, server, apps/*)
+├── apps/
+│   ├── tabinet/               # The Tabinet extension (tree below)
+│   └── ubermensch/            # Übermensch, a second extension; see "Übermensch" below
+├── site/                      # The project website (Astro, static), its own pnpm workspace package
+│   │                          #   `tabinet-site`; see "Project website" below
+│   ├── astro.config.ts        # site + base (/tabinet), i18n (en default, es, ko, ja), sitemap
+│   └── src/
+│       ├── pages/[...locale]/ # index, support, privacy, once per language (en has no prefix); robots.txt.ts, 404
+│       ├── i18n/          # locales.ts (URLs, store/repo links), site-copy.ts (the SiteCopy type),
+│       │                      #   copy-en/es/ko/ja.ts (every string of the site, per language),
+│       │                      #   screenshots.ts (per-language apps/tabinet/assets/<code>/ shots, English fallback)
+│       ├── privacy/       # es.md, ko.md, ja.md: translations of apps/tabinet/PRIVACY_POLICY.md (English is rendered from it)
+│       ├── components/    # header, footer, language switch, Add to Chrome button, icons
+│       ├── layouts/       # base-layout.astro: head (canonical, hreflang, Open Graph), header, footer
+│       └── styles/global.css  # the extension's colour tokens, light and dark by prefers-color-scheme
+├── server/                    # The sync server (Hono on Vercel or Railway + Postgres), its own pnpm workspace package
+│                              #   `tabinet-server`; see "Sync server" below. Its tests are in server/src/tests/
+├── .github/
+│   ├── workflows/
+│   │   ├── ci.yml             # CI pipeline (typecheck, format, build; tools via mise)
+│   │   ├── codeql.yml         # CodeQL security scanning
+│   │   └── pages.yml          # Builds site/ and deploys it to GitHub Pages
+│   └── dependabot.yml         # Weekly npm + GitHub Actions updates (minor/patch grouped); merged by the owner
+├── .oxfmtrc.json              # oxfmt: formats every file type it knows (TS/TSX/JS, JSON, Markdown, YAML, TOML, CSS, HTML)
+├── .oxlintrc.json             # oxlint: correctness rules + the React/a11y rules the code honours
+├── .gitleaks.toml             # gitleaks: the default secret rules, generated output (apps/tabinet dist, release, assets; lockfile) left out
+├── lefthook.yml               # Git hooks (pre-commit: gitleaks, format, lint, dashes; pre-push: typecheck/test/build/docs)
+├── mise.toml                  # Tool versions (Node, pnpm, lefthook, gitleaks)
+├── pnpm-workspace.yaml        # The workspace packages plus pnpm's install policy (allowBuilds, minimumReleaseAge)
+├── pnpm-lock.yaml             # The one lockfile for every package
+├── AGENTS.md / README.md
+└── package.json               # The private workspace root (`tabinet-workspace`): oxfmt + oxlint, and scripts that
+                               #   delegate (`pnpm build` is `pnpm --filter tabinet build`, `pnpm site:build`, ...)
+```
+
+```
+apps/tabinet/                  # The Tabinet extension, package `tabinet` (displayName Tabinet)
 ├── src/
 │   ├── app.html                # The extension page (Vite `root` is src/, so it builds to dist/app.html)
 │   ├── notes-panel.html        # The YouTube notes side panel (manifest side_panel.default_path), the second HTML entry
@@ -245,7 +297,7 @@ tabinet/
 │   └── img/                   # Extension logos (SVG, 16/32/48/128px PNG)
 ├── scripts/
 │   ├── e2e/                   # Committed real-Chrome QA harness (tsx, not vitest)
-│   │   ├── smoke.ts           # 11-step sessions smoke test: pnpm build && pnpm exec tsx scripts/e2e/smoke.ts
+│   │   ├── smoke.ts           # 11-step sessions smoke test: pnpm build && pnpm e2e:smoke
 │   │   ├── assemble.ts        # assemble-tabs checks against an e2e build: pnpm e2e:assemble
 │   │   ├── sort.ts            # icon-click sort checks (order, groups, how many tabs moved): pnpm build && pnpm e2e:sort
 │   │   ├── selection.ts       # Open tabs selection checks (tick, range, copy, close, save & close): pnpm build && pnpm e2e:selection
@@ -268,38 +320,14 @@ tabinet/
 │                              #   screenshots, same names in every folder (generated); the top holds what no
 │                              #   language owns: promo-*.png (generated, English), before/after-sort.png and
 │                              #   demo.gif/.mp4 (frozen, no longer regenerated)
-├── site/                      # The project website (Astro, static), its own pnpm workspace package
-│   │                          #   `tabinet-site`; see "Project website" below
-│   ├── astro.config.ts        # site + base (/tabinet), i18n (en default, es, ko, ja), sitemap
-│   └── src/
-│       ├── pages/[...locale]/ # index, support, privacy, once per language (en has no prefix); robots.txt.ts, 404
-│       ├── i18n/          # locales.ts (URLs, store/repo links), site-copy.ts (the SiteCopy type),
-│       │                      #   copy-en/es/ko/ja.ts (every string of the site, per language),
-│       │                      #   screenshots.ts (per-language assets/<code>/ screenshots, English as fallback)
-│       ├── privacy/       # es.md, ko.md, ja.md: translations of PRIVACY_POLICY.md (English is rendered from it)
-│       ├── components/    # header, footer, language switch, Add to Chrome button, icons
-│       ├── layouts/       # base-layout.astro: head (canonical, hreflang, Open Graph), header, footer
-│       └── styles/global.css  # the extension's colour tokens, light and dark by prefers-color-scheme
-├── server/                    # The sync server (Hono on Vercel or Railway + Postgres), its own pnpm workspace package
-│                              #   `tabinet-server`; see "Sync server" below. Its tests are in server/src/tests/
-├── .github/
-│   ├── workflows/
-│   │   ├── ci.yml             # CI pipeline (typecheck, format, build; tools via mise)
-│   │   ├── codeql.yml         # CodeQL security scanning
-│   │   └── pages.yml          # Builds site/ and deploys it to GitHub Pages
-│   └── dependabot.yml         # Weekly npm + GitHub Actions updates (minor/patch grouped); merged by the owner
-├── vite.config.ts             # Vite + CRX plugin config (manifest defined here); `root: src`, `publicDir` and `outDir` back at the repository root
+├── vite.config.ts             # Vite + CRX plugin config (manifest defined here); `root: src`, `publicDir` and `outDir` back in apps/tabinet
 ├── tsconfig.json              # TypeScript config (strict mode)
 ├── tsconfig.node.json         # TypeScript config for vite.config.ts
-├── .oxfmtrc.json              # oxfmt: formats every file type it knows (TS/TSX/JS, JSON, Markdown, YAML, TOML, CSS, HTML)
-├── .oxlintrc.json             # oxlint: correctness rules + the React/a11y rules the code honours
-├── .gitleaks.toml             # gitleaks: the default secret rules, generated output (dist, release, assets, lockfile) left out
-├── .release-it.json           # release-it config (hooks run prepare-registration, build, zip)
-├── lefthook.yml               # Git hooks (pre-commit: gitleaks, format, lint, dashes; pre-push: typecheck/test/build/docs)
-├── mise.toml                  # Tool versions (Node, pnpm, lefthook, gitleaks)
+├── .release-it.json           # release-it config (hooks run prepare-registration, build, zip; tags stay v<version>)
+├── .gitignore                 # dist/, release/ and the throw-away promo pages (assets/*.html)
 ├── components.json            # shadcn/ui configuration
 ├── PRIVACY_POLICY.md          # Privacy policy (update when permissions change)
-└── package.json
+└── package.json               # name, displayName, version (the store version) and every dependency of the extension
 ```
 
 **Layout rules (set by the owner).** `src/pages/` holds screens (the page entry, `app.tsx` and its views); `src/components/` holds every hand-made component, flat; `src/components/ui/` holds stock shadcn/ui components only, as the CLI writes them, and never a custom component (a component built on top of one goes in `src/components/`); `src/hooks/` holds React hooks, flat; `src/lib/` holds all logic, one level only with no subfolders; `src/styles/index.css` is the one stylesheet; `src/service-worker.ts` is the worker. Tests live in `src/tests/`, flat, never next to their source (every package: see Tests below). A new file goes in the folder its kind names, not next to whatever uses it. So a file in `src/pages/` is one screen component and nothing else: its own `Props` interface (not exported) and private constants. A non-React function it needs, even one only it calls, goes to `src/lib/` (tested in `src/tests/` when it decides something); a hook to `src/hooks/use-*.ts`; a sub-component to `src/components/`. Export only what another file imports - tests count, so a pure half exported for its unit test stays exported.
@@ -439,7 +467,7 @@ Keyboard shortcuts are shown through `src/lib/keyboard-shortcuts.ts`: `commandRo
 
 The Chrome extension manifest is **defined inline** in `vite.config.ts` using `@crxjs/vite-plugin`'s `defineManifest()`. There is no separate `manifest.json` file. When modifying extension metadata, permissions, or entry points, edit this file.
 
-Permissions: `tabs`, `tabGroups`, `storage`, `contextMenus`, `unlimitedStorage`, `favicon`, `alarms`, `scripting`, `sidePanel`; `side_panel: { default_path: 'notes-panel.html' }`; `optional_host_permissions: [...YOUTUBE_ORIGINS]` (`https://*.youtube.com/*`, from `src/constants.ts`). `minimum_chrome_version: '123'` (promise-form `contextMenus.removeAll()` is awaited unguarded; `favicon` needs 104; `storage.local.getKeys()` (130) is behind a `typeof` guard so it does not raise the floor). Commands: `_execute_action`, `save-session`, `open-dashboard`, `assemble-tabs`, `pause-youtube`, `open-notes` - `save-session`, `open-dashboard` and `open-notes` ship without `suggested_key` (the owner keeps the fourth slot free); `_execute_action` suggests `Alt+Shift+S`, `assemble-tabs` `Alt+Shift+A` and `pause-youtube` `Alt+Shift+P` - all read from `DEFAULT_SHORTCUTS` in `src/constants.ts`, the one place to change a default key (Option+Shift+S / A / P on a Mac; Chrome accepts at most four suggested keys; Chrome drops it silently if another extension holds the key, so the UI shows what `chrome.commands.getAll()` reports rather than promising it). `_execute_action` is Chrome's built-in command for the toolbar icon: a key bound to it fires `action.onClicked` exactly as a click does, so the shortcut sorts through the same two listeners with no second code path. Chrome gives it no description (and calls it "Activate the extension" on its shortcuts page); `commandRows()` in `src/lib/keyboard-shortcuts.ts` names it, and every other command, for Settings. `src/app.html` (and `src/notes-panel.html`, the side panel) is registered via `build.rollupOptions.input` (Vite's `root` is `src/`, with `publicDir` = `public/` and `build.outDir` = `dist/` at the repository root, so the page still builds to `dist/app.html` and the extension URL is `app.html`; `test.root` stays the repository root, and a CLI `--outDir` is relative to `src/`) because crxjs only auto-builds manifest-referenced pages and `options_page` carries a `#settings` fragment. `defineConfig` comes from `vitest/config` so `test.setupFiles: ['src/tests/setup.ts']` applies.
+Permissions: `tabs`, `tabGroups`, `storage`, `contextMenus`, `unlimitedStorage`, `favicon`, `alarms`, `scripting`, `sidePanel`; `side_panel: { default_path: 'notes-panel.html' }`; `optional_host_permissions: [...YOUTUBE_ORIGINS]` (`https://*.youtube.com/*`, from `src/constants.ts`). `minimum_chrome_version: '123'` (promise-form `contextMenus.removeAll()` is awaited unguarded; `favicon` needs 104; `storage.local.getKeys()` (130) is behind a `typeof` guard so it does not raise the floor). Commands: `_execute_action`, `save-session`, `open-dashboard`, `assemble-tabs`, `pause-youtube`, `open-notes` - `save-session`, `open-dashboard` and `open-notes` ship without `suggested_key` (the owner keeps the fourth slot free); `_execute_action` suggests `Alt+Shift+S`, `assemble-tabs` `Alt+Shift+A` and `pause-youtube` `Alt+Shift+P` - all read from `DEFAULT_SHORTCUTS` in `src/constants.ts`, the one place to change a default key (Option+Shift+S / A / P on a Mac; Chrome accepts at most four suggested keys; Chrome drops it silently if another extension holds the key, so the UI shows what `chrome.commands.getAll()` reports rather than promising it). `_execute_action` is Chrome's built-in command for the toolbar icon: a key bound to it fires `action.onClicked` exactly as a click does, so the shortcut sorts through the same two listeners with no second code path. Chrome gives it no description (and calls it "Activate the extension" on its shortcuts page); `commandRows()` in `src/lib/keyboard-shortcuts.ts` names it, and every other command, for Settings. `src/app.html` (and `src/notes-panel.html`, the side panel) is registered via `build.rollupOptions.input` (Vite's `root` is `src/`, with `publicDir` = `public/` and `build.outDir` = `dist/` in `apps/tabinet/`, so the page still builds to `dist/app.html` and the extension URL is `app.html`; `test.root` is `apps/tabinet/` itself, and a CLI `--outDir` is relative to `src/`) because crxjs only auto-builds manifest-referenced pages and `options_page` carries a `#settings` fragment. `defineConfig` comes from `vitest/config` so `test.setupFiles: ['src/tests/setup.ts']` applies.
 
 ---
 
@@ -464,28 +492,31 @@ Permissions: `tabs`, `tabGroups`, `storage`, `contextMenus`, `unlimitedStorage`,
 ## Development Commands
 
 ```bash
+# From the repository root; the Tabinet commands delegate to apps/tabinet (pnpm --filter tabinet ...)
 pnpm dev              # Start Vite dev server (port 5173)
-pnpm build            # Vite build -> dist/ (no type check; run typecheck separately)
+pnpm build            # Vite build -> apps/tabinet/dist/ (no type check; run typecheck separately)
 pnpm typecheck        # Type check only (tsc --noEmit, then -p src/tests)
 pnpm format           # oxfmt --write over the whole repository
 pnpm format:check     # oxfmt --check (what CI runs)
-pnpm lint             # oxlint --deny-warnings
+pnpm lint             # oxlint --deny-warnings over the whole repository, then the dash check
 pnpm lint:fix         # oxlint --fix
 pnpm test             # Run tests (vitest)
 pnpm release          # release-it: regenerate CWS assets, bump version, build, ZIP, GitHub release
 
-pnpm exec tsx scripts/e2e/smoke.ts   # Real-Chrome sessions smoke test (run `pnpm build` first)
-pnpm e2e:assemble                    # e2e build (in node_modules/.cache) + real-Chrome assemble-tabs checks
+pnpm e2e:smoke                       # Real-Chrome sessions smoke test, scripts/e2e/smoke.ts (run `pnpm build` first)
+pnpm e2e:assemble                    # e2e build (in apps/tabinet/node_modules/.cache) + real-Chrome assemble-tabs checks
 pnpm e2e:sort                        # Real-Chrome sort checks against dist/ (run `pnpm build` first; headed)
 pnpm e2e:selection                   # Real-Chrome checks of the Open tabs selection (run `pnpm build` first; headed)
 pnpm e2e:memo-drafts                 # Real-Chrome memo checks: drafts on close/reload/navigate, search, Undo (run `pnpm build` first; headless)
-pnpm exec tsx scripts/zip.ts        # Package the current dist/ into release/Tabinet-<version>.zip
+pnpm --filter tabinet exec tsx scripts/zip.ts # Package apps/tabinet/dist/ into apps/tabinet/release/Tabinet-<version>.zip
 
 pnpm site:dev                        # The project website on a local dev server (http://localhost:4321/tabinet/)
 pnpm site:build                      # astro check + astro build -> site/dist/
 
 pnpm server:typecheck                # tsc over server/ (the sync server)
 pnpm server:test                     # the sync server's vitest (PGlite, no network)
+
+pnpm --filter ubermensch typecheck   # Übermensch (apps/ubermensch): typecheck, test, build, ...
 ```
 
 ### Local Development Workflow
@@ -493,7 +524,7 @@ pnpm server:test                     # the sync server's vitest (PGlite, no netw
 1. `pnpm install`
 2. `pnpm dev`
 3. Open `chrome://extensions`, enable Developer mode
-4. Click "Load unpacked" and select the `dist/` folder
+4. Click "Load unpacked" and select the `apps/tabinet/dist/` folder
 5. The extension auto-reloads on code changes via CRX plugin HMR
 
 ---
@@ -502,7 +533,7 @@ pnpm server:test                     # the sync server's vitest (PGlite, no netw
 
 ### Enforced by oxfmt (`.oxfmtrc.json`) and oxlint (`.oxlintrc.json`)
 
-- **Scope**: every file oxfmt can format: TS/TSX/JS, JSON, Markdown, YAML, TOML, CSS and HTML (`scripts/promo-template.html` included; its `{{PLACEHOLDER}}`s survive). Only generated output is left out: `dist`, `release`, `assets`, `pnpm-lock.yaml`, `site/.astro`, plus whatever `.gitignore` lists
+- **Scope**: every file oxfmt can format: TS/TSX/JS, JSON, Markdown, YAML, TOML, CSS and HTML (`scripts/promo-template.html` included; its `{{PLACEHOLDER}}`s survive). Only generated output is left out: `dist`, `release` and `assets` (at any depth, so `apps/tabinet/dist` and the other apps' too), `pnpm-lock.yaml`, `site/.astro`, plus whatever the `.gitignore` files list
 - **Indent**: 2 spaces
 - **Line width**: 100 characters
 - **Line endings**: LF
@@ -525,7 +556,7 @@ pnpm server:test                     # the sync server's vitest (PGlite, no netw
 
 - **Every policy number goes into `POLICY` in `src/constants.ts` and nowhere else**: limits, sizes, lifetimes, periods, bounds and defaults the owner would tune. Read it where it is used (`POLICY.account.screenshots`): no local constant, alias or copy, in the extension or in `server/`. Numbers quoted in this file and the READMEs only describe it; the object wins, and a change to it updates them, plus the website, the store text and `PRIVACY_POLICY.md` where they quote it.
 - Not policy, so they stay where they are used: UI timings, layout numbers and format invariants (IV, key and token byte sizes, the id pattern, schema versions).
-- The server imports the same file by relative path (`../../src/constants.js` from `server/src/`), so `src/constants.ts` has no imports.
+- The server imports the same file by relative path (`../../apps/tabinet/src/constants.js` from `server/src/`), so `src/constants.ts` has no imports.
 - One edit changes both sides, but they ship apart and released extensions keep their old numbers. **Widen** what the server accepts (a higher maximum, a lower minimum) by deploying the server before the extension that uses it. **Narrow** it (a lower maximum, a higher minimum) by releasing the extension first and holding the server deploy until older versions no longer send what it would refuse. `POLICY.kdf` is part of envelope version 2: the parameters never travel with an envelope, so changing them needs a new envelope version that every extension in use can read first.
 - A function serialized into a page (`chrome.scripting`) cannot read `POLICY`: pass the value in `args`, as `captureFrame()` does.
 - `src/tests/policy.test.ts` pins every value and checks that the client and the server's validation agree at the boundaries. Tests may spell numbers out; a SQL migration is never edited for one (pass it as a parameter).
@@ -538,7 +569,7 @@ pnpm server:test                     # the sync server's vitest (PGlite, no netw
 - **Commit format**: Conventional commits (`feat:`, `fix:`, `chore:`, `refactor:`)
 - **DO NOT** add `Co-Authored-By` lines to commit messages
 - **Pre-commit hook**: gitleaks on the staged changes first (a secret stops the commit; `.gitleaks.toml`), then oxfmt on the staged files (re-staged when fixed), then oxlint on the staged JS/TS files
-- **Pre-push hook** (parallel): `pnpm typecheck`, `pnpm test`, `pnpm build`, and an `update-docs` step that, when `src/**`, `scripts/**`, `package.json`, or `vite.config.ts` changed in the last commit, runs `claude -p` to refresh `AGENTS.md`/`README.md` and amends the commit
+- **Pre-push hook** (parallel): `pnpm typecheck`, `pnpm test`, `pnpm build`, and an `update-docs` step that, when `apps/tabinet/src/**`, `apps/tabinet/scripts/**`, `apps/tabinet/package.json`, `apps/tabinet/vite.config.ts` or the root `package.json` changed in the last commit, runs `claude -p` to refresh `AGENTS.md`/`README.md` and amends the commit
 
 ### Component Patterns
 
@@ -693,10 +724,10 @@ The extension speaks English (`en`, the manifest's `default_locale`), Spanish (`
 
 ## Project website
 
-`site/` is the public website at https://thilllon.github.io/tabinet/: a static Astro site, its own workspace package (`tabinet-site`, listed in `pnpm-workspace.yaml`) sharing the root lockfile. It is not part of the extension: the root `tsconfig.json` includes `src` only, vitest finds no tests there, and oxlint/oxfmt skip `site/dist` and `site/.astro`.
+`site/` is the public website at https://thilllon.github.io/tabinet/: a static Astro site, its own workspace package (`tabinet-site`, listed in `pnpm-workspace.yaml`) sharing the root lockfile. It is not part of the extension: `apps/tabinet/tsconfig.json` includes its own `src` only, the extension's vitest finds no tests there, and oxlint/oxfmt skip `site/dist` and `site/.astro`.
 
 - **Run it**: `pnpm site:dev` (dev server) or `pnpm site:build` (`astro check && astro build` into `site/dist/`), then `pnpm --filter tabinet-site preview` to serve the build.
-- **Pages**: home, support (FAQ, how to report a problem, the current version read from the root `package.json`) and privacy, in English (no prefix), Spanish (`/es/`), Korean (`/ko/`) and Japanese (`/ja/`) through Astro's i18n routing. Every page has a language switch that keeps the page, `hreflang` alternates, a canonical URL and Open Graph tags; `@astrojs/sitemap` writes the sitemap and `robots.txt` points at it.
+- **Pages**: home, support (FAQ, how to report a problem, the current version read from `apps/tabinet/package.json`) and privacy, in English (no prefix), Spanish (`/es/`), Korean (`/ko/`) and Japanese (`/ja/`) through Astro's i18n routing. Every page has a language switch that keeps the page, `hreflang` alternates, a canonical URL and Open Graph tags; `@astrojs/sitemap` writes the sitemap and `robots.txt` points at it.
 - **Copy stays in step with the product.** The strings are in `site/src/i18n/copy-*.ts`, one file per language, each written natively with Chrome's own terms (pestaña, ventana, grupo de pestañas, pestañas fijadas / 탭, 창, 탭 그룹, 고정 탭 / タブ, ウィンドウ, タブグループ, 固定タブ). When a feature, default or FAQ answer changes, change all four (and the store Descriptions in `scripts/store-listing.ts`). The English privacy page renders `PRIVACY_POLICY.md` itself and says it is the authoritative version; `site/src/privacy/{es,ko,ja}.md` are translations of it and must be updated whenever it changes.
 - **Screenshots** are imported from `assets/` through `astro:assets` (optimized to WebP at build time, never copied into `site/`); the favicon is `public/img/logo.svg`. Same zero-network rule as the extension: no external fonts, CDNs, analytics, cookies or trackers (Inter comes from `@fontsource-variable/inter`, served by the site itself).
 - **Google Search Console**: `site/public/google04dfe5003457b4b3.html` is the verification file, served at the site root. Keep it byte for byte as Google issued it (oxfmt skips it) and never delete it, or the site loses its verified status.
@@ -706,7 +737,7 @@ The extension speaks English (`en`, the manifest's `default_locale`), Spanish (`
 
 ## Sync server
 
-`server/` is the cloud sync backend: its own workspace package `tabinet-server`, deployed as a Vercel project whose root is `server/` (functions in Singapore `sin1`), with Postgres on Neon (`aws-ap-southeast-1`; the region is stated in `PRIVACY_POLICY.md`, so a move updates it), live at `https://tabinet-server.vercel.app`. `server/README.md` has the API, the formats by reference to the spec, the environment, the key encryption key commands, rotation and loss, the migration flag and Railway.
+`server/` is the cloud sync backend: its own workspace package `tabinet-server`, deployed as a Vercel project whose root is `server/` (functions in Singapore `sin1`), with Postgres on Neon (`aws-ap-southeast-1`; the region is stated in `apps/tabinet/PRIVACY_POLICY.md`, so a move updates it), live at `https://tabinet-server.vercel.app`. `server/README.md` has the API, the formats by reference to the spec, the environment, the key encryption key commands, rotation and loss, the migration flag and Railway.
 
 - **End-to-end encrypted.** Per record the server stores `{ kind, id, updated_at, deleted, iv, ciphertext, seq, stored_bytes }` (`kind`: `session`, `settings`, `image` or `doc`; a doc's id is an opaque HMAC, so a memo and a note look alike apart from size) and never sees a name, url, title, note, video id or picture. Per account: email, Google `sub`, the sealed key envelope with its `keyId`, `generation` and `key_encryption_key_id`, the `write_verifier`, `last_seq` and the usage counters. Bearer tokens are 32 random bytes, kept only as their SHA-256, valid `POLICY.signIn.tokenLifetimeMs`.
 - **The key encryption key.** `TABINET_KEY_ENCRYPTION_KEY` (b64 of 32 bytes, Vercel Production only, never in a file) seals each envelope under AES-GCM with `["tabinet-envelope-v2", sub, keyEncryptionKeyId, keyId, generation]` as AAD (`server/src/envelope.ts`: `seal()`, `open()`, `parseEnvelope()`, `envelopeBytes()`), so the database alone holds nothing to test a passphrase against. It is opened only with the `sub` of a Google answer verified in that same request, never one read from SQL; any failure, or a row under another key encryption key, is 500 `key_unavailable` and writes nothing. `server/src/key-encryption-key-id.ts` pins `PINNED_KEY_ENCRYPTION_KEY_ID`; `pnpm --filter tabinet-server key-encryption-key:new <absolute path outside the repository>` writes a new key encryption key and prints only its id, `key-encryption-key:id` prints the id of one. Rotation and loss are one procedure: new key encryption key, replace `TABINET_KEY_ENCRYPTION_KEY` and `PINNED_KEY_ENCRYPTION_KEY_ID` together, deploy, then change the passphrase on a ready device (the PUT reseals); until then a new device's Unlock gets `key_unavailable`. No keyring, no reseal script.
@@ -718,8 +749,20 @@ The extension speaks English (`en`, the manifest's `default_locale`), Spanish (`
 - **Entry points.** Production is `server/api/vercel.adaptor.ts` (the only Vercel-specific code; it stays in `api/` with `"framework": null` pinned in `server/vercel.json`, which also rewrites `/v1/*` and `/v2/*` to it and installs with `pnpm install --frozen-lockfile --filter tabinet-server --ignore-scripts`); Railway is `server/src/railway.adaptor.ts`; local is `pnpm --filter tabinet-server dev`. The owner's names `vercel.adaptor.ts` and `railway.adaptor.ts` stay as they are.
 - **Static output.** `server/public/` (only `robots.txt`) is the only directory Vercel serves as static files. Never delete it: with the preset Other and no `public/`, Vercel serves the whole project directory.
 - **Migrations** are plain SQL, `server/migrations/NNN_name.sql`, applied once each by `pnpm --filter tabinet-server migrate` (recorded in `schema_migrations`). `003_sync_v2.sql` deletes every v1 account and refuses to run on a database with v1 users unless `WIPE_V1=yes`; `schema:check` prints applied migrations, table names and row counts (SELECTs only, never a row or the URL); `stream-check` checks a deployed stream. Never edit a shipped migration; add the next number. Never run a migration from an agent session against a real database.
-- **Tests** are `server/src/tests/*.test.ts`, run by `pnpm server:test` against PGlite with the real migrations; the concurrency tests need a real Postgres (`TEST_DATABASE_URL`, localhost only; CI's `postgres:17` service) and are skipped without it. `pnpm server:typecheck` uses the package's own `tsconfig.json` (`NodeNext`, relative imports end in `.js`). The root vitest excludes `server/**`, except that the extension's contract suite imports `server/src/app` and the db modules directly.
+- **Tests** are `server/src/tests/*.test.ts`, run by `pnpm server:test` against PGlite with the real migrations; the concurrency tests need a real Postgres (`TEST_DATABASE_URL`, localhost only; CI's `postgres:17` service) and are skipped without it. `pnpm server:typecheck` uses the package's own `tsconfig.json` (`NodeNext`, relative imports end in `.js`). The extension's vitest runs in `apps/tabinet/` and so never collects `server/**`, except that its contract suite (`src/tests/cloud-contract.test.ts`) imports `server/src/app` and the db modules directly.
 - **Environment** (`server/.env.example` lists every key): `DATABASE_URL`, `GOOGLE_CLIENT_IDS`, `ALLOWED_ORIGINS` (e.g. `chrome-extension://bmbpmnfhfbdjdjpblimidmbohgccmjdg`), `TABINET_KEY_ENCRYPTION_KEY` (production only), `VERCEL_ENV` (set by Vercel). Logs carry an error's name only, never a token, envelope, proof, ciphertext or connection string. `server/` pins TypeScript 6: Vercel compiles the function with the project's own `typescript`.
+
+---
+
+## Übermensch
+
+`apps/ubermensch/` (package `ubermensch`, displayName Übermensch) is a second Chrome extension (Manifest V3) in the same workspace, with its own `src/`, `public/`, `scripts/`, `assets/`, `vite.config.ts` (the manifest, inline as in Tabinet), `PRIVACY_POLICY.md` and `.gitignore`. Its first tool shows, next to the title of a Google Docs, Sheets or Slides file, the Drive folder path the file is in. It shares nothing with Tabinet at run time and imports nothing from `apps/tabinet/`; the conventions of this file (layout, tests in `src/tests/`, kebab-case, `POLICY` in its own `src/constants.ts`, i18n through `public/_locales` in en, es, ko, ja, no long dashes) apply to it too.
+
+- **How it works.** `src/service-worker.ts` holds the event wiring only: it answers the content script's questions (Drive is called from the worker, never from the page), keeps the content script registered exactly while docs.google.com access is granted, and opens the options page (`src/options.html`) on an icon click. `src/content-script.ts` is built as a self-contained IIFE and registered with `chrome.scripting.registerContentScripts`; it adds one element after the title and never signs in by itself, only from a click on its own button. The path is read with the Drive API v3 (`drive.metadata.readonly`; the fields in `DRIVE_FILE_FIELDS`, never file content) and cached briefly in `chrome.storage.session`.
+- **Permissions.** `identity` (`launchWebAuthFlow`, only from a click), `storage` (tokens and the short cache in `chrome.storage.session`) and `scripting` (registering the content script and injecting it into Docs tabs already open); `https://docs.google.com/*` is an optional host permission, granted and removed from the options page's switch, never at install. No `tabs`, no `host_permissions`. `minimum_chrome_version: '106'`.
+- **Sign-in is not configured yet.** `GOOGLE_OAUTH.clientId` in `apps/ubermensch/src/constants.ts` is empty until the owner creates Übermensch's own Google Cloud project and a "Web application" OAuth client with `https://<extension id>.chromiumapp.org/` as its redirect URI. Until then sign-in stays off and the UI says it is not configured.
+- **Commands** (from the repository root): `pnpm --filter ubermensch dev`, `build` (into `apps/ubermensch/dist/`), `typecheck`, `test`, `icons`, `screenshots`, `zip` (into `apps/ubermensch/release/`) and `store:bundle`. CI runs its typecheck, test and build.
+- **Website.** Its pages are on the project site under `/tabinet/ubermensch/` (`site/src/pages/[...locale]/ubermensch/`, copy in `site/src/i18n/ubermensch-copy.ts`); the privacy page renders `apps/ubermensch/PRIVACY_POLICY.md`, and `pages.yml` redeploys when that file, its assets or its images change.
 
 ---
 
@@ -736,16 +779,17 @@ Runs on push to `main`, PRs to `main`, and manual dispatch:
 5. `pnpm typecheck`
 6. `pnpm test` (vitest over the extension; includes `src/tests/store-listing.test.ts`, which fails on a store description over 500 characters, a summary over 132 or a permission without a justification, and `src/tests/i18n.test.ts`, which fails when the `_locales` drift apart)
 7. `pnpm server:typecheck` and `pnpm server:test` (the sync server, `server/`; its tests run against PGlite, no database needed)
-8. `pnpm format:check` (oxfmt; fails when any file is not formatted)
-9. `pnpm lint` (oxlint; fails on any warning or error)
-10. `pnpm build`
-11. `pnpm site:build` (the project website; `astro check` fails on any type error)
+8. `pnpm --filter ubermensch typecheck`, `test` and `build` (Übermensch, `apps/ubermensch/`)
+9. `pnpm format:check` (oxfmt; fails when any file is not formatted)
+10. `pnpm lint` (oxlint; fails on any warning or error)
+11. `pnpm build`, then a check that `apps/tabinet/dist/app.html` exists
+12. `pnpm site:build` (the project website; `astro check` fails on any type error)
 
 Dependabot (`dependabot.yml`) opens weekly PRs for npm and GitHub Actions updates, grouping minor/patch bumps. They no longer merge by themselves (the auto-merge workflow is gone since v10): `main` deploys next to the server's key encryption key, so the owner merges every dependency update. `ci.yml` runs a `postgres:17` service and passes `TEST_DATABASE_URL` to `pnpm server:test`, for the server's concurrency tests on real Postgres.
 
 ### Website (`pages.yml`)
 
-Builds `site/` with `pnpm site:build` and deploys `site/dist` to GitHub Pages (`actions/configure-pages`, `actions/upload-pages-artifact`, `actions/deploy-pages`; concurrency group `pages`). Runs on a push to `main` that touches `site/**`, `assets/**`, `public/img/**`, `PRIVACY_POLICY.md`, `package.json` (the version the support page shows), the lockfile, `pnpm-workspace.yaml`, `mise.toml` or the workflow itself, and on manual dispatch. The repository's Pages source must be "GitHub Actions" (Settings > Pages).
+Builds `site/` with `pnpm site:build` and deploys `site/dist` to GitHub Pages (`actions/configure-pages`, `actions/upload-pages-artifact`, `actions/deploy-pages`; concurrency group `pages`). Runs on a push to `main` that touches `site/**`, `apps/tabinet/assets/**`, `apps/tabinet/public/img/**`, `apps/tabinet/src/constants.ts` (the languages), `apps/tabinet/PRIVACY_POLICY.md`, `apps/tabinet/package.json` (the version the support page shows), Übermensch's policy, assets and images, the root `package.json`, the lockfile, `pnpm-workspace.yaml`, `mise.toml` or the workflow itself, and on manual dispatch. The repository's Pages source must be "GitHub Actions" (Settings > Pages).
 
 ### CodeQL (`codeql.yml`)
 
@@ -753,9 +797,9 @@ Security scanning for JavaScript/TypeScript on every push and pull request to ma
 
 ### Release procedure (Chrome Web Store)
 
-`pnpm release` runs release-it (`.release-it.json`): `before:bump` executes `scripts/prepare-registration.ts` (build, Settings + the five `assets/en/dashboard-*.png` captures (sessions, restore, YouTube notes, search, snapshots; fixture sessions and notes from `scripts/e2e/fixtures.ts`), promo tiles), then the version is bumped, `after:bump` runs `pnpm build` + `scripts/zip.ts` (→ `release/Tabinet-<version>.zip`, named from `package.json` `displayName`) + `scripts/store-bundle.ts` (→ `release/store-<version>/`, whose `SUBMIT.md` carries every text from `scripts/store-listing.ts`), and a GitHub release is created. It requires the `main` branch and hooks/CI green. Every optional step of `prepare-registration.ts` is skippable on its own (`SKIP_BUILD`, `SKIP_OPTIONS`, `SKIP_DASHBOARD`, `SKIP_PROMO`), so one asset can be regenerated without a full run; `pnpm exec tsx scripts/zip.ts` packages an existing `dist/` on its own.
+`pnpm release` runs release-it (`.release-it.json`): `before:bump` executes `scripts/prepare-registration.ts` (build, Settings + the five `assets/en/dashboard-*.png` captures (sessions, restore, YouTube notes, search, snapshots; fixture sessions and notes from `scripts/e2e/fixtures.ts`), promo tiles), then the version is bumped, `after:bump` runs `pnpm build` + `scripts/zip.ts` (→ `release/Tabinet-<version>.zip`, named from `package.json` `displayName`) + `scripts/store-bundle.ts` (→ `release/store-<version>/`, whose `SUBMIT.md` carries every text from `scripts/store-listing.ts`), and a GitHub release is created. It requires the `main` branch and hooks/CI green. Every optional step of `prepare-registration.ts` is skippable on its own (`SKIP_BUILD`, `SKIP_OPTIONS`, `SKIP_DASHBOARD`, `SKIP_PROMO`), so one asset can be regenerated without a full run; `pnpm --filter tabinet exec tsx scripts/zip.ts` packages an existing `dist/` on its own. `pnpm release` at the root runs release-it in `apps/tabinet/` (arguments are passed through), so its hooks run there and it bumps `apps/tabinet/package.json`; the tag stays `v<version>`.
 
-1. Release through a pull request like any change: on a `release/vX.Y.Z` branch regenerate whatever store assets changed (`tsx scripts/prepare-registration.ts` with the `SKIP_*` flags for the rest), set the version with `npm version X.Y.Z --no-git-tag-version`, and open a `chore: release vX.Y.Z` pull request. Before merging it, make sure `scripts/store-listing.ts`, `PRIVACY_POLICY.md` (Last Updated), `README.md` and this file describe what ships, and that `package.json` `description` (the store Summary) is ≤ 132 characters.
+1. Release through a pull request like any change: on a `release/vX.Y.Z` branch regenerate whatever store assets changed (`pnpm --filter tabinet exec tsx scripts/prepare-registration.ts` with the `SKIP_*` flags for the rest), set the version with `npm version X.Y.Z --no-git-tag-version` in `apps/tabinet/`, and open a `chore: release vX.Y.Z` pull request. Before merging it, make sure `scripts/store-listing.ts`, `PRIVACY_POLICY.md` (Last Updated), `README.md` and this file describe what ships, and that `package.json` `description` (the store Summary) is ≤ 132 characters.
 2. After the merge, on an up-to-date `main`: `pnpm release --ci --no-increment --no-git.commit` with every `SKIP_*` flag set (the assets are already committed). release-it then only builds, zips, writes `release/store-<version>/`, and pushes the `vX.Y.Z` tag; nothing is committed to `main`. If it prints a "releases/new" link instead of creating the GitHub release (no `GITHUB_TOKEN`), create it with `gh release create vX.Y.Z --title vX.Y.Z --notes …`.
 3. In the CWS Developer Dashboard, follow `release/store-<version>/SUBMIT.md`: the zip, each language's Description and screenshots, the promo tiles, the Privacy answers (re-review the data-type rows), the Test instructions and Distribution.
 4. Submit for review. Never run `pnpm release` from a feature branch or a worktree.
@@ -764,7 +808,7 @@ Security scanning for JavaScript/TypeScript on every push and pull request to ma
 
 ## Testing
 
-Unit tests use **Vitest** and always live inside `src/`, in each package's `src/tests/` (the server's in `server/src/tests/`). The extension's live in `src/tests/`, flat, one `<module>.test.ts` per module (never next to the source); the root `tsconfig.json` leaves that folder out and `src/tests/tsconfig.json` checks it. `src/tests/tsconfig.json` type-checks them with Node types added, so a test may use `fs` / `path` while `src/` may not; `pnpm typecheck` is `tsc --noEmit && tsc --noEmit -p src/tests`. Pure sorting logic in `src/lib/sort-order.ts` is tested in `src/tests/sort-order.test.ts`, covering:
+Unit tests use **Vitest** and always live inside `src/`, in each package's `src/tests/` (the server's in `server/src/tests/`). The extension's live in `src/tests/`, flat, one `<module>.test.ts` per module (never next to the source); `apps/tabinet/tsconfig.json` leaves that folder out and `src/tests/tsconfig.json` checks it. `src/tests/tsconfig.json` type-checks them with Node types added, so a test may use `fs` / `path` while `src/` may not; `pnpm typecheck` is `tsc --noEmit && tsc --noEmit -p src/tests`. Pure sorting logic in `src/lib/sort-order.ts` is tested in `src/tests/sort-order.test.ts`, covering:
 
 - `urlSortKey` - hostname normalization (`www.` stripping), pathname/search/hash ordering, special schemes (`chrome://`, `chrome-extension://`, `file://`, `about:blank`)
 - `extractGroupingKey` - subdomain vs domain mode, two-part TLDs (`co.uk`, `ac.kr`, `com.au`)
@@ -781,7 +825,7 @@ Unit tests use **Vitest** and always live inside `src/`, in each package's `src/
 `scripts/e2e/smoke.ts` is a committed end-to-end harness that loads the built extension into a real Chromium and drives the app page: build a fixture window (pinned tabs, a titled coloured group, a collapsed group) → Save → the session's own view → Open → rename → delete, verifying each result through `chrome.tabs`/`chrome.tabGroups` inside the extension's own service worker rather than through the UI it just clicked. 11 steps, about 3 s.
 
 ```bash
-pnpm build && pnpm exec tsx scripts/e2e/smoke.ts
+pnpm build && pnpm e2e:smoke
 ```
 
 It runs under `tsx`, not vitest, so `pnpm test` does not include it - run it by hand after touching restore, capture or the worker's listeners. Steps run in order and a failure stops the run (the rest report `SKIP`); the process exits 1 if any step failed. Flags: `PW_CHROMIUM` (binary, default `/opt/pw-browsers/chromium`), `HEADLESS=0`, `SMOKE_TIMEOUT_MS`, `SMOKE_KEEP_OPEN=1`. `scripts/e2e/browser.ts` (`launchExtension()`) and `fixtures.ts` (sessions seeded straight into `chrome.storage.local`) are shared with `scripts/prepare-registration.ts`; `server.ts` (127.0.0.1 fixture pages - the QA browser has no outbound network) is used only by the e2e scripts (smoke, sort, selection, assemble). Extend it by appending a `Step` to `STEPS`; history, search, export and import are not covered yet.
@@ -826,7 +870,7 @@ Vitest + the chrome fake cannot catch Chrome's own argument validation or its na
 
 ### Adding a new UI component
 
-1. A stock shadcn component: run `pnpm dlx shadcn@latest add <component-name>` (it lands in `src/components/ui/` and stays as generated). Anything hand-made, including a wrapper around a shadcn component, is created in `src/components/`, never in `src/components/ui/`
+1. A stock shadcn component: run `pnpm dlx shadcn@latest add <component-name>` in `apps/tabinet/`, where `components.json` is (it lands in `src/components/ui/` and stays as generated). Anything hand-made, including a wrapper around a shadcn component, is created in `src/components/`, never in `src/components/ui/`
 2. Use the `cn()` utility from `src/lib/utils.ts` for class merging
 3. Follow CVA pattern for variant-based components
 
@@ -875,7 +919,7 @@ Vitest + the chrome fake cannot catch Chrome's own argument validation or its na
 - **Tab group IDs**: `-1` means ungrouped in the Chrome API. The code uses this convention throughout.
 - **Tab ID arrays**: Chrome's `tabs.move()` and `tabs.group()` require `[number, ...number[]]` tuple type for non-empty arrays.
 - **`scripts/zip.ts` and archiver 8**: archiver 8 is ESM and exports no callable default - the archive classes come by name (`import { ZipArchive } from 'archiver'`). `finalize()` resolves before the file is complete, so the script also waits for the write stream's `close` event; don't "simplify" either back.
-- **`pnpm-workspace.yaml`**: Lists two workspace packages, `site` (the project website) and `server` (the sync server); the extension is the root package. It also holds pnpm's install policy: `allowBuilds` (only `esbuild` may run install scripts) and `minimumReleaseAge: 10080` (minutes - only versions published at least 7 days ago are installed; pnpm's default is 1 day). A lockfile entry younger than that makes `pnpm install --frozen-lockfile` fail, in CI too, so `dependabot.yml` carries the matching `cooldown: default-days: 7` for npm. `minimumReleaseAgeExclude` is the escape hatch (exact `name@version`) for a release that must be installed sooner; there is none at the moment.
+- **`pnpm-workspace.yaml`**: Lists the workspace packages: `site` (the project website), `server` (the sync server) and `apps/*` (`apps/tabinet`, the extension, and `apps/ubermensch`); the root package is only the private workspace root. It also holds pnpm's install policy: `allowBuilds` (only `esbuild` may run install scripts) and `minimumReleaseAge: 10080` (minutes - only versions published at least 7 days ago are installed; pnpm's default is 1 day). A lockfile entry younger than that makes `pnpm install --frozen-lockfile` fail, in CI too, so `dependabot.yml` carries the matching `cooldown: default-days: 7` for npm. `minimumReleaseAgeExclude` is the escape hatch (exact `name@version`) for a release that must be installed sooner; there is none at the moment.
 - **The store text is data, pasted by hand**: `scripts/store-listing.ts` is the only source of the dashboard text; only Title and Summary come from the package (`_locales`).
 - **No Python** (set by the owner): every script is TypeScript run with `tsx`; no `.py` file, virtualenv, ruff or pip config in this repository.
 - **Pre-push `update-docs` hook amends commits**: on feature branches push with `LEFTHOOK_EXCLUDE=update-docs git push …` and do one manual docs pass per phase.
