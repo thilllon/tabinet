@@ -20,7 +20,7 @@
     "site:build": "pnpm --filter tabinet-site build",
     "server:typecheck": "pnpm --filter tabinet-server typecheck",
     "server:test": "pnpm --filter tabinet-server test",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p src/tests",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p src/tests && tsc --noEmit -p scripts",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "lint": "oxlint --deny-warnings && tsx scripts/check-dashes.ts",

@@ -18,7 +18,7 @@
  *    computed styles; disabled controls are exempt, as in WCAG;
  *  - in dark mode the page is dark (theme tokens apply), and no component of these views spells
  *    out a colour instead of a token;
- *  - a dialog's default focus, and the Tab order of the Account section in reading order;
+ *  - where focus lands when a view or dialog opens (each scenario names it), and the Tab order of the Account section in reading order;
  *  - the Sync row does not move what is under it while its status changes (SteadyText);
  *  - typing in the memo box and the passphrase fields commits no React render per keystroke
  *    (counted through React's DevTools hook, installed before the page's scripts);
@@ -229,6 +229,48 @@ interface Scenario {
   watchFromLoad?: boolean;
   /** The captured region is the topmost dialog instead of the Account section. */
   dialog?: boolean;
+  /**
+   * Where focus must be once the view is up and `act` has run: an element, or `body` for none.
+   * Default: Settings' language menu (the dialog's first control) for a Settings view, `body`
+   * for a memo, which opens to be read.
+   */
+  focus?: FocusTarget;
+}
+
+type FocusTarget = 'body' | ((page: Page, lang: SupportedLocale) => Locator);
+
+const TOP_DIALOG = '[role="dialog"]:last-of-type, [role="alertdialog"]';
+
+/** A button of the topmost dialog, by its visible name. */
+function dialogButton(key: string): FocusTarget {
+  return (page, lang) =>
+    page.locator(TOP_DIALOG).getByRole('button', { name: msg(lang, key), exact: true });
+}
+
+function field(selector: string): FocusTarget {
+  return (page) => page.locator(selector);
+}
+
+function expectedFocus(scenario: Scenario): FocusTarget {
+  if (scenario.focus !== undefined) {
+    return scenario.focus;
+  }
+  if (scenario.view === 'settings') {
+    return (page, lang) =>
+      page.getByLabel(msg(lang, 'settingsLanguage'), { exact: true }).and(page.locator('button'));
+  }
+  return 'body';
+}
+
+/** Whether focus is where the scenario expects it. */
+async function focusIsExpected(page: Page, scenario: Scenario, lang: SupportedLocale) {
+  const target = expectedFocus(scenario);
+  if (target === 'body') {
+    return page.evaluate(
+      () => document.activeElement === null || document.activeElement === document.body,
+    );
+  }
+  return target(page, lang).evaluateAll((els) => els.some((el) => el === document.activeElement));
 }
 
 function keyOf(fixture: Fixture, accountId: string, generation = 1): Record<string, unknown> {
@@ -319,6 +361,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     name: 'create-too-short',
+    focus: field('#cloud-passphrase-repeat'),
     view: 'settings',
     seed: (context) => context.account().entries,
     act: async ({ page }) => fillCreate(page, 'short', 'short'),
@@ -329,6 +372,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     name: 'create-mismatch',
+    focus: field('#cloud-passphrase-repeat'),
     view: 'settings',
     seed: (context) => context.account().entries,
     act: async ({ page }) => fillCreate(page, 'fixture passphrase', 'fixture passphrase 2'),
@@ -349,6 +393,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     name: 'unlocking',
+    focus: field('#cloud-passphrase-unlock'),
     view: 'settings',
     seed: (context) => {
       const { entries } = context.account();
@@ -363,6 +408,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     name: 'unlock-wrong',
+    focus: field('#cloud-passphrase-unlock'),
     view: 'settings',
     seed: (context) => {
       const { entries } = context.account();
@@ -511,6 +557,8 @@ const SCENARIOS: Scenario[] = [
   },
   {
     name: 'confirm-account',
+    focus: (page, lang) =>
+      page.getByRole('button', { name: msg(lang, 'settingsAccountKeepHere'), exact: true }),
     view: 'settings',
     seed: (context) => {
       const { entries } = context.account({ uploadConfirmed: false });
@@ -533,6 +581,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     name: 'change-dialog',
+    focus: field('#change-passphrase'),
     view: 'settings',
     dialog: true,
     seed: (context) => ready(context),
@@ -544,6 +593,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     name: 'change-dialog-error',
+    focus: field('#change-passphrase-repeat'),
     view: 'settings',
     dialog: true,
     seed: (context) => ready(context),
@@ -557,6 +607,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     name: 'delete-dialog',
+    focus: dialogButton('commonCancel'),
     view: 'settings',
     dialog: true,
     seed: (context) => ready(context),
@@ -570,6 +621,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     name: 'sign-out-dialog',
+    focus: dialogButton('commonCancel'),
     view: 'settings',
     dialog: true,
     seed: (context) => ready(context),
@@ -583,6 +635,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     name: 'memo-new',
+    focus: field('main textarea'),
     view: 'memo:new',
     seed: () => ({}),
     probe: async ({ page }) => {
@@ -647,6 +700,7 @@ const SCENARIOS: Scenario[] = [
   },
   {
     name: 'memo-saved',
+    focus: field('main textarea'),
     view: 'memo:new',
     seed: () => ({}),
     act: async ({ page }) => {
@@ -876,7 +930,7 @@ function inspectPage(args: { scopeSelector: string; dark: boolean }): PageReport
     let [left, top, right, bottom] = [rect.left, rect.top, rect.right, rect.bottom];
     for (let node: Element | null = el; node !== null; node = node.parentElement) {
       const style = getComputedStyle(node);
-      if (style.overflowX === visible && style.overflowY === visible) {
+      if (style.overflowX === 'visible' && style.overflowY === 'visible') {
         continue;
       }
       const box = node.getBoundingClientRect();
@@ -1424,7 +1478,7 @@ function scopeFor(scenario: Scenario): string {
     return 'main section[aria-label]';
   }
   if (scenario.dialog === true) {
-    return '[role="dialog"]:last-of-type, [role="alertdialog"]';
+    return TOP_DIALOG;
   }
   return '[data-account-ui-scope]';
 }
@@ -1558,6 +1612,13 @@ async function runScenario(
       }
       if (theme === 'light' && width.name === 'wide') {
         note(where, 'default focus', report.focused);
+        if (!(await focusIsExpected(page, scenario, lang))) {
+          if (!any) {
+            console.log(`  ${where}`);
+            any = true;
+          }
+          fail(where, 'default focus', `focus is on ${report.focused}`);
+        }
       }
     }
   }

@@ -473,7 +473,7 @@ Permissions: `tabs`, `tabGroups`, `storage`, `contextMenus`, `unlimitedStorage`,
 ```bash
 pnpm dev              # Start Vite dev server (port 5173)
 pnpm build            # Vite build -> dist/ (no type check; run typecheck separately)
-pnpm typecheck        # Type check only (tsc --noEmit, then -p src/tests)
+pnpm typecheck        # Type check only (tsc --noEmit, then -p src/tests, then -p scripts)
 pnpm format           # oxfmt --write over the whole repository
 pnpm format:check     # oxfmt --check (what CI runs)
 pnpm lint             # oxlint --deny-warnings
@@ -774,7 +774,7 @@ Security scanning for JavaScript/TypeScript on every push and pull request to ma
 
 ## Testing
 
-Unit tests use **Vitest** and always live inside `src/`, in each package's `src/tests/` (the server's in `server/src/tests/`). The extension's live in `src/tests/`, flat, one `<module>.test.ts` per module (never next to the source); the root `tsconfig.json` leaves that folder out and `src/tests/tsconfig.json` checks it. `src/tests/tsconfig.json` type-checks them with Node types added, so a test may use `fs` / `path` while `src/` may not; `pnpm typecheck` is `tsc --noEmit && tsc --noEmit -p src/tests`. Pure sorting logic in `src/lib/sort-order.ts` is tested in `src/tests/sort-order.test.ts`, covering:
+Unit tests use **Vitest** and always live inside `src/`, in each package's `src/tests/` (the server's in `server/src/tests/`). The extension's live in `src/tests/`, flat, one `<module>.test.ts` per module (never next to the source); the root `tsconfig.json` leaves that folder out and `src/tests/tsconfig.json` checks it. `src/tests/tsconfig.json` type-checks them with Node types added, so a test may use `fs` / `path` while `src/` may not; `pnpm typecheck` is `tsc --noEmit && tsc --noEmit -p src/tests && tsc --noEmit -p scripts` (`scripts/tsconfig.json` checks the tsx scripts, `scripts/e2e/` included, with Node types). Pure sorting logic in `src/lib/sort-order.ts` is tested in `src/tests/sort-order.test.ts`, covering:
 
 - `urlSortKey` - hostname normalization (`www.` stripping), pathname/search/hash ordering, special schemes (`chrome://`, `chrome-extension://`, `file://`, `about:blank`)
 - `extractGroupingKey` - subdomain vs domain mode, two-part TLDs (`co.uk`, `ac.kr`, `com.au`)
