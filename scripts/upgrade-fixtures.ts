@@ -13,14 +13,19 @@
  * dialog (sort settings, the language menu, the sync passphrase). Cloud sync talks to that tag's
  * own sync server (`server/`, on PGlite in memory, with a fake Google that accepts
  * `google:<sub>:<email>`), reached over HTTPS through a host-resolver rule: nothing leaves the
- * machine, every other host name fails to resolve. At the end it dumps both storage areas.
+ * machine, every other host name fails to resolve. At the end it dumps both storage areas into
+ * `upgrade-<tag>.json`, then signs out through the build's own Settings and dumps them again into
+ * `upgrade-<tag>-signed-out.json` (v1's bookkeeping, naming the account, without the account).
  *
  * Fixture data only: hosts under `.example`, a fixture email, a fixture passphrase. The one token
  * the old server mints and the sync key the old build derived from the fixture passphrase are
  * replaced in the dump by obvious fakes (`FAKE_TOKEN`, `FAKE_SYNC_KEY`: 32 bytes of 0xfa), so no
  * secret-looking value is committed.
  *
- * Environment: `UPGRADE_WORK_DIR` (default `node_modules/.cache/tabinet/upgrade-fixtures`),
+ * Environment: `UPGRADE_WORK_DIR` (default `<os tmpdir>/tabinet-upgrade-fixtures`; never under a
+ * `node_modules` folder: the tags' Vite config puts every module whose path contains
+ * `node_modules` into the vendor chunk, so a tag built there bundles React into its service
+ * worker, which then dies on `document is not defined` and registers no listener),
  * `UPGRADE_TAGS` (comma-separated subset of `TAGS`), `KEEP_OLD_BUILDS=1` (keep the checkouts),
  * `PW_CHROMIUM` (see scripts/e2e/browser.ts). Headless only.
  */
@@ -30,6 +35,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer as createHttpServer, type IncomingMessage, type Server } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -46,8 +52,11 @@ const TAGS = ['v8.3.0', 'v8.4.0', 'v9.0.0', 'v9.1.0'] as const;
 type Tag = (typeof TAGS)[number];
 
 const WORK_DIR = path.resolve(
-  process.env.UPGRADE_WORK_DIR ?? path.join(ROOT, 'node_modules/.cache/tabinet/upgrade-fixtures'),
+  process.env.UPGRADE_WORK_DIR ?? path.join(tmpdir(), 'tabinet-upgrade-fixtures'),
 );
+if (WORK_DIR.split(path.sep).includes('node_modules')) {
+  throw new Error(`UPGRADE_WORK_DIR must not be inside node_modules: ${WORK_DIR}`);
+}
 const SYNC_HOST = 'tabinet-server.vercel.app';
 const FIXTURE_EMAIL = 'fixture.person@example.com';
 const FIXTURE_PASSPHRASE = 'fixture passphrase';
@@ -758,6 +767,51 @@ interface Dump {
   sync: Record<string, unknown>;
 }
 
+async function dumpStorage(ext: ExtensionSession): Promise<Dump> {
+  return inWorker(
+    ext,
+    async () => ({
+      local: await chrome.storage.local.get(null),
+      sync: await chrome.storage.sync.get(null),
+    }),
+    undefined,
+  );
+}
+
+function writeDump(tag: Tag, name: string, dump: Dump): void {
+  mkdirSync(OUT_DIR, { recursive: true });
+  const file = path.join(OUT_DIR, `${name}.json`);
+  writeFileSync(
+    file,
+    `${JSON.stringify({ version: tag.slice(1), generatedBy: 'scripts/upgrade-fixtures.ts', ...dump }, null, 2)}\n`,
+  );
+  log(`${tag}: wrote ${path.relative(ROOT, file)} (${Object.keys(dump.local).length} local keys)`);
+}
+
+/**
+ * Sign out through the build's own Settings button (the page is in Japanese by now, so the label
+ * is read from the build's own catalog). v1 forgets the account and the key and keeps its
+ * bookkeeping, whose `owner` still names the account.
+ */
+async function signOut(ext: ExtensionSession, dist: string): Promise<void> {
+  const catalog = JSON.parse(
+    readFileSync(path.join(dist, '_locales', 'ja', 'messages.json'), 'utf8'),
+  ) as Record<string, { message: string }>;
+  const page = await ext.context.newPage();
+  await page.goto(ext.pageUrl('app.html#settings'));
+  await page
+    .getByRole('button', { name: catalog.settingsAccountSignOut.message, exact: true })
+    .first()
+    .click();
+  await until('the sign-out', async () => {
+    const account = await readLocal(ext, 'cloudAccount');
+    const key = await readLocal(ext, 'cloudSyncKey');
+    return account === undefined && key === undefined;
+  });
+  await new Promise((resolve) => setTimeout(resolve, 1_000));
+  await page.close();
+}
+
 async function generate(tag: Tag): Promise<void> {
   const dir = path.join(WORK_DIR, `old-${tag}`);
   const dist = buildOld(tag, dir);
@@ -774,32 +828,33 @@ async function generate(tag: Tag): Promise<void> {
   try {
     server.allowOrigin(`chrome-extension://${ext.extensionId}`);
     await drive(tag, ext, server);
-    const dump: Dump = await inWorker(
-      ext,
-      async () => ({
-        local: await chrome.storage.local.get(null),
-        sync: await chrome.storage.sync.get(null),
-      }),
-      undefined,
-    );
+    const dump = await dumpStorage(ext);
     const account = dump.local.cloudAccount as { token?: string } | undefined;
     if (account?.token === undefined) {
       throw new Error('the dump has no cloud account');
     }
+    const realToken = account.token;
     account.token = FAKE_TOKEN;
     if (typeof dump.local.cloudSyncKey !== 'string') {
       throw new Error('the dump has no sync key');
     }
+    const realKey = dump.local.cloudSyncKey;
     dump.local.cloudSyncKey = FAKE_SYNC_KEY;
-    mkdirSync(OUT_DIR, { recursive: true });
-    const file = path.join(OUT_DIR, `upgrade-${tag}.json`);
-    writeFileSync(
-      file,
-      `${JSON.stringify({ version: tag.slice(1), generatedBy: 'scripts/upgrade-fixtures.ts', ...dump }, null, 2)}\n`,
-    );
-    log(
-      `${tag}: wrote ${path.relative(ROOT, file)} (${Object.keys(dump.local).length} local keys)`,
-    );
+    writeDump(tag, `upgrade-${tag}`, dump);
+
+    log(`${tag}: signing out`);
+    await signOut(ext, dist);
+    const signedOut = await dumpStorage(ext);
+    const text = JSON.stringify(signedOut);
+    if (text.includes(realToken) || text.includes(realKey)) {
+      throw new Error('the signed-out dump still holds the token or the sync key');
+    }
+    if (
+      (signedOut.local.cloudSyncMeta as { owner?: unknown } | undefined)?.owner !== FIXTURE_EMAIL
+    ) {
+      throw new Error('the signed-out dump has no bookkeeping naming the account');
+    }
+    writeDump(tag, `upgrade-${tag}-signed-out`, signedOut);
   } finally {
     await ext.close();
     await server.close();

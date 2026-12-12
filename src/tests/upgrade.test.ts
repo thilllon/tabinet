@@ -3,9 +3,11 @@
  * really wrote: `fixtures/upgrade-<tag>.json` are dumps of `chrome.storage.local` and
  * `chrome.storage.sync` taken from each tag's own build after it saved sessions, took snapshots,
  * changed settings and the language, kept YouTube notes with screenshots (from 9.0) and synced
- * with v1's server, ending signed in with changes still waiting (`pnpm upgrade:fixtures`
- * regenerates them, see scripts/upgrade-fixtures.ts). Each dump goes into the chrome fake and the
- * worker gets the `onInstalled` event of an update, as Chrome sends it.
+ * with v1's server, ending signed in with changes still waiting; `upgrade-<tag>-signed-out.json`
+ * is the same device after it signed out through that build's Settings, which keeps only v1's
+ * bookkeeping (`pnpm upgrade:fixtures` regenerates them, see scripts/upgrade-fixtures.ts). Each dump
+ * goes into the chrome fake and the worker gets the `onInstalled` event of an update, as Chrome
+ * sends it.
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -19,6 +21,11 @@ import { getChromeFake } from './chrome-fake';
 import { fakeSyncServer, type FakeSyncServer } from './cloud-fetch';
 
 const TAGS = ['v8.3.0', 'v8.4.0', 'v9.0.0', 'v9.1.0'] as const;
+/** Each tag's dump signed in to v1, and the same device after signing out. */
+const DUMPS = TAGS.flatMap((tag) => [
+  { tag, signedIn: true, name: `upgrade-${tag}` },
+  { tag, signedIn: false, name: `upgrade-${tag}-signed-out` },
+]);
 const API = 'https://sync.test';
 const FIXTURE_EMAIL = 'fixture.person@example.com';
 /** The v1 keys; v10 keeps none of them. */
@@ -47,8 +54,8 @@ interface StoredNotes {
   entries: { id: string; imageId?: string }[];
 }
 
-function readDump(tag: string): Dump {
-  const file = path.join(import.meta.dirname, 'fixtures', `upgrade-${tag}.json`);
+function readDump(name: string): Dump {
+  const file = path.join(import.meta.dirname, 'fixtures', `${name}.json`);
   return JSON.parse(readFileSync(file, 'utf8')) as Dump;
 }
 
@@ -106,22 +113,30 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-describe.each(TAGS)('an update from %s', (tag) => {
-  const dump = readDump(tag);
+describe.each(DUMPS)('an update from $name', ({ tag, signedIn, name }) => {
+  const dump = readDump(name);
   const index = (dump.local.sessionIndex as { sessions: StoredSummary[] }).sessions;
   const sessionKeys = keysWith(dump.local, 'session:');
   const notesKeys = keysWith(dump.local, 'notes:');
   const imageKeys = keysWith(dump.local, 'noteImage:');
   const withNotes = tag.startsWith('v9.');
 
-  it('is a real dump of a used, signed-in device', () => {
+  it(`is a real dump of a used device, ${signedIn ? 'signed in' : 'signed out'}`, () => {
     expect(dump.version).toBe(tag.slice(1));
     expect(index.filter((entry) => entry.kind === 'saved').length).toBeGreaterThanOrEqual(4);
     expect(index.filter((entry) => entry.kind === 'history').length).toBeGreaterThanOrEqual(1);
     expect(index.some((entry) => entry.origin === 'recovered' && entry.protected)).toBe(true);
     expect(dump.sync).toMatchObject({ sortBy: 'title', groupingMode: 'domain', uiLanguage: 'ja' });
-    expect(dump.local.cloudAccount).toMatchObject({ email: FIXTURE_EMAIL });
     const meta = dump.local.cloudSyncMeta as Record<string, unknown>;
+    if (signedIn) {
+      expect(dump.local.cloudAccount).toMatchObject({ email: FIXTURE_EMAIL });
+      expect(dump.local.cloudSyncKey).toEqual(expect.any(String));
+    } else {
+      // v1's sign-out forgets the account and the key; only the bookkeeping names who it was.
+      expect(dump.local.cloudAccount).toBeUndefined();
+      expect(dump.local.cloudSyncKey).toBeUndefined();
+      expect(meta.owner).toBe(FIXTURE_EMAIL);
+    }
     expect(meta.cursor).toBeGreaterThan(0);
     expect(Object.keys(meta.dirtySessions as object).length).toBeGreaterThan(0);
     expect(Object.keys(meta.deletedSessions as object).length).toBeGreaterThan(0);
@@ -141,7 +156,15 @@ describe.each(TAGS)('an update from %s', (tag) => {
     const { state } = getChromeFake();
     await update(dump);
 
-    for (const key of sessionKeys) {
+    // Every key the old build wrote, other than v1's cloud keys and the index (compared below,
+    // re-derived by reconcile() on every install), is kept as it was.
+    const kept = Object.keys(dump.local).filter(
+      (key) => !V1_CLOUD_KEYS.includes(key) && key !== 'sessionIndex',
+    );
+    expect(kept).toEqual(
+      expect.arrayContaining(['sessionSettings', 'historyMeta', ...sessionKeys]),
+    );
+    for (const key of kept) {
       expect(state.local.get(key), key).toEqual(dump.local[key]);
     }
     const after = (state.local.get('sessionIndex') as { sessions: StoredSummary[] }).sessions;
@@ -157,16 +180,10 @@ describe.each(TAGS)('an update from %s', (tag) => {
       protected: entry.protected,
     });
     expect(after.map(fields)).toEqual(index.map(fields));
-    for (const key of ['sessionSettings', 'historyMeta', 'shortcutPrompted']) {
-      expect(state.local.get(key), key).toEqual(dump.local[key]);
-    }
     expect(snapshotOf(state.sync)).toEqual(
       Object.fromEntries(Object.entries(dump.sync).sort(([a], [b]) => (a < b ? -1 : 1))),
     );
 
-    for (const key of [...notesKeys, ...imageKeys, 'notesIndex']) {
-      expect(state.local.get(key), key).toEqual(dump.local[key]);
-    }
     // Every screenshot is still referenced by the note it belongs to.
     const referenced = notesKeys.flatMap((key) =>
       (state.local.get(key) as StoredNotes).entries.flatMap((entry) =>
@@ -182,7 +199,8 @@ describe.each(TAGS)('an update from %s', (tag) => {
     for (const key of V1_CLOUD_KEYS) {
       expect(state.local.has(key), key).toBe(false);
     }
-    // The person is asked to sign in again; only who they were is kept, to say so.
+    // The person is asked to sign in again; only who they were is kept, to say so: from v1's
+    // account, or after a v1 sign-out from the bookkeeping's `owner`.
     expect(state.local.get('cloudOwnerV2')).toEqual({
       accountId: null,
       email: FIXTURE_EMAIL,
@@ -192,11 +210,13 @@ describe.each(TAGS)('an update from %s', (tag) => {
       expect(state.local.has(key), key).toBe(false);
     }
     expect(keysWith(Object.fromEntries(state.local), 'cloudRaw:')).toEqual([]);
-    const rawKey = dump.local.cloudSyncKey as string;
-    const token = (dump.local.cloudAccount as { token: string }).token;
-    const stored = JSON.stringify([...state.local.entries()]);
-    expect(stored).not.toContain(rawKey);
-    expect(stored).not.toContain(token);
+    if (signedIn) {
+      const rawKey = dump.local.cloudSyncKey as string;
+      const token = (dump.local.cloudAccount as { token: string }).token;
+      const stored = JSON.stringify([...state.local.entries()]);
+      expect(stored).not.toContain(rawKey);
+      expect(stored).not.toContain(token);
+    }
   });
 
   it('opens: every repository lists and reads everything', async () => {
