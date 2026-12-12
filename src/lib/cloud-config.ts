@@ -11,14 +11,18 @@ import {
 } from '@/constants';
 
 /**
- * The build the two-profile sync check makes (`scripts/e2e/sync.ts`, `vite build --mode e2e-sync`)
- * talks to the harness's local server instead, named at build time; Vite drops this branch from
- * every other build.
+ * Two e2e builds point it at a local server instead, named at build time: the two-profile sync
+ * check (`scripts/e2e/sync.ts`, `vite build --mode e2e-sync`, `VITE_E2E_SYNC_API_BASE`) and the
+ * account UI checks (`scripts/e2e/account-ui.ts`, the `account-ui` mode,
+ * `VITE_TABINET_ACCOUNT_UI_API`, a fake server on 127.0.0.1). Vite drops both branches from every
+ * other build, so no request of theirs ever reaches the real server.
  */
 const fromConstants = (): CloudSyncConfig =>
   import.meta.env.MODE === 'e2e-sync'
     ? { ...CLOUD_SYNC, apiBase: import.meta.env.VITE_E2E_SYNC_API_BASE ?? '' }
-    : CLOUD_SYNC;
+    : import.meta.env.MODE === 'account-ui'
+      ? { ...CLOUD_SYNC, apiBase: String(import.meta.env.VITE_TABINET_ACCOUNT_UI_API ?? '') }
+      : CLOUD_SYNC;
 
 let source: () => CloudSyncConfig = fromConstants;
 
@@ -43,9 +47,10 @@ export function overrideCloudSyncConfig(getter?: () => CloudSyncConfig): void {
  * disables the button rather than letting the click fail.
  */
 export function canSignInHere(extensionId: string = chrome.runtime.id): boolean {
-  // The store screenshots (scripts/prepare-registration.ts) are shot from an unpacked build of
-  // this mode and must show the store build's Settings; Vite drops this line from every other build.
-  if (import.meta.env.MODE === 'store-screenshots') {
+  // The store screenshots (scripts/prepare-registration.ts) and the account UI checks
+  // (scripts/e2e/account-ui.ts) are shot from unpacked builds of these modes and must show the
+  // store build's Settings; Vite drops this line from every other build.
+  if (import.meta.env.MODE === 'store-screenshots' || import.meta.env.MODE === 'account-ui') {
     return true;
   }
   return extensionId === STORE_EXTENSION_ID;

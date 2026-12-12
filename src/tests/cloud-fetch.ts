@@ -121,6 +121,11 @@ export interface FakeSyncServer {
   /** The caps (`POLICY.account.*` unless a test lowers them). */
   storageLimit: number;
   imageLimit: number;
+  /**
+   * Bytes every account is counted as holding beyond its records (default 0): what other devices
+   * stored that a test does not model, so usage can be near or over the cap without the records.
+   */
+  ballastBytes: number;
   /** Lines of every stream before they are sent; a test edits them to lie. */
   streamLines?: (lines: string[]) => string[];
   /** Results of every push before they are sent; a test edits them to lie. */
@@ -228,7 +233,7 @@ export function fakeSyncServer(): FakeSyncServer {
   const byId = (accountId: string) =>
     [...accounts.values()].find((account) => account.accountId === accountId);
   const usageOf = (account: FakeAccount): Usage => {
-    let bytes = 0;
+    let bytes = server.ballastBytes;
     let screenshots = 0;
     for (const record of account.records.values()) {
       bytes += record.storedBytes;
@@ -314,6 +319,7 @@ export function fakeSyncServer(): FakeSyncServer {
     posts: [],
     storageLimit: POLICY.account.storageBytes,
     imageLimit: POLICY.account.screenshots,
+    ballastBytes: 0,
     chunkBytes: Infinity,
     now: () => Date.now(),
     google(accessToken) {
