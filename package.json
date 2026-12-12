@@ -32,6 +32,7 @@
     "e2e:selection": "tsx scripts/e2e/selection.ts",
     "e2e:memo-drafts": "tsx scripts/e2e/memo-drafts.ts",
     "e2e:sync": "tsx scripts/e2e/sync.ts",
+    "e2e:account-ui": "tsx scripts/e2e/account-ui.ts",
     "e2e:assemble": "vite build --mode e2e --outDir ../node_modules/.cache/tabinet/e2e && tsx scripts/e2e/assemble.ts",
     "upgrade:fixtures": "tsx scripts/upgrade-fixtures.ts",
     "release": "release-it",

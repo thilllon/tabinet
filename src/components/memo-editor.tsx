@@ -180,7 +180,7 @@ export function MemoEditor({
         placeholder={t('memoPlaceholder')}
         title={t('memoTextTitle', shortcutText('Ctrl+Enter', isMac))}
         spellCheck
-        className="min-h-[60vh] w-full flex-1 resize-y rounded-lg border bg-card p-3 font-mono text-sm leading-relaxed outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className="min-h-[60vh] w-full flex-1 resize-y rounded-lg border bg-card p-3 font-mono text-sm leading-relaxed outline-none placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
       />
     </div>
   );
