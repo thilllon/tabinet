@@ -19,7 +19,8 @@
  *
  * Steps run in order and the first failure stops the run (the rest report `SKIP`); the process
  * exits 1 if any step failed. Headless always; `SYNC_TIMEOUT_MS` (default 30000) bounds each wait,
- * `SYNC_QUIET_MS` (default 15000) is the quiet period of the echo check.
+ * `SYNC_QUIET_MS` (default 15000) is the quiet period of the echo and sign-out checks (longer than
+ * the 10 s debounce limit; the 30 s soon alarm is checked by reading the armed alarms instead).
  */
 
 import { execFileSync } from 'node:child_process';
@@ -160,6 +161,15 @@ async function localKeys(profile: Profile, prefix: string): Promise<string[]> {
     const all = await chrome.storage.local.get(null);
     return Object.keys(all).filter((key) => key.startsWith(start) && all[key] !== null);
   }, prefix);
+}
+
+/** The names of the sync alarms armed in the profile (`cloud-sync`, `cloud-sync-soon`). */
+async function syncAlarms(profile: Profile): Promise<string[]> {
+  const worker = await profile.ext.worker();
+  const names = await worker.evaluate(async () =>
+    (await chrome.alarms.getAll()).map((alarm) => alarm.name),
+  );
+  return names.filter((name) => name.startsWith('cloud-sync')).sort();
 }
 
 const bearerOf = async (profile: Profile): Promise<string> =>
@@ -400,14 +410,28 @@ const STEPS: Step[] = [
         await chrome.storage.sync.set({ sortBy: 'title' });
       });
       await settled(a);
+      const bearers = [await bearerOf(a), await bearerOf(b)];
       const pulled = await syncNow(b);
       assert(pulled.pulled >= 1, `B pulled ${pulled.pulled} records`);
+      assertSame(pulled.pushed, 0, 'B pushed on the sync that applied the settings');
       const sortBy = await (
         await b.ext.worker()
       ).evaluate(async () => (await chrome.storage.sync.get('sortBy')).sortBy as unknown);
       assertSame(sortBy, 'title', 'B sort setting');
 
-      const bearers = [await bearerOf(a), await bearerOf(b)];
+      // A reads the feed too, its own settings record included: that must not make it send the
+      // settings again either.
+      const markA = server.log.length;
+      const own = await syncNow(a);
+      assertSame(own.pushed, 0, 'A pushed on the sync after its own settings');
+      assertSame(
+        recordRequests(server, bearers, markA)
+          .filter((entry) => entry.method === 'POST')
+          .map((entry) => entry.path),
+        [],
+        'POST /v2/records during A sync',
+      );
+
       const mark = server.log.length;
       await pause(QUIET_MS);
       const after = recordRequests(server, bearers, mark);
@@ -416,9 +440,17 @@ const STEPS: Step[] = [
         [],
         `record requests in the ${QUIET_MS} ms after the apply`,
       );
-      const metaB = required(await local<CloudSyncMeta>(b, 'cloudSyncMetaV2'), 'B meta');
-      assert(!metaB.settingsDirty, 'B marked the received settings as its own change');
-      return `arrived; 0 record requests from either profile in ${QUIET_MS} ms`;
+      for (const profile of [a, b]) {
+        const meta = required(
+          await local<CloudSyncMeta>(profile, 'cloudSyncMetaV2'),
+          `${profile.name} meta`,
+        );
+        assert(!meta.settingsDirty, `${profile.name} marked the settings as a change of its own`);
+        // An echo past the quiet window would be the soon alarm (30 s), armed by the change; the
+        // periodic check stays.
+        assertSame(await syncAlarms(profile), ['cloud-sync'], `${profile.name} sync alarms`);
+      }
+      return `arrived; 0 record requests from either profile in ${QUIET_MS} ms, no soon alarm`;
     },
   },
   {
@@ -534,16 +566,32 @@ const STEPS: Step[] = [
       const a = required(ctx.a, 'profile A');
       const b = required(ctx.b, 'profile B');
 
+      const keyBefore = required(await local<CloudKeyV2>(b, 'cloudKeyV2'), 'B key');
       assertSame(
         await call(a, 'changePassphrase', PASSPHRASE_TWO),
         { outcome: 'changed', generation: 2 },
         'A changes the passphrase',
       );
+      // Only the envelope changed: B keeps its data key, still at the generation it knew.
+      assertSame(await local(b, 'cloudKeyV2'), keyBefore, 'B key after the change');
+
       const id = 'e2e-sync-session-2';
       await call(b, 'sessionRepo.put', fixtureSession(id, 'Fixture session from B'));
       await settled(b);
       await syncNow(a);
       assertSame((await savedNames(a)).get(id), 'Fixture session from B', 'A has B session');
+
+      const fromA = 'e2e-sync-session-3';
+      await call(a, 'sessionRepo.put', fixtureSession(fromA, 'Fixture session from A'));
+      await settled(a);
+      await syncNow(b);
+      assertSame((await savedNames(b)).get(fromA), 'Fixture session from A', 'B has A session');
+
+      // Reading the account (what Settings > Account does) raises B's generation, nothing else.
+      const accountB = required(await local<unknown>(b, 'cloudAccountV2'), 'B account');
+      const me = await call<{ rollback: boolean }>(b, 'refreshMe', accountB);
+      assertSame(me.rollback, false, 'B reads the account as a rollback');
+      assertSame(await local(b, 'cloudKeyV2'), { ...keyBefore, generation: 2 }, 'B key after me');
 
       const c = await openProfile(server, 'C', TEST_ACCOUNTS.one);
       ctx.c = c;
@@ -566,7 +614,7 @@ const STEPS: Step[] = [
       assertSame((await savedNames(c)).get(id), 'Fixture session from B', 'C has B session');
       const memoTexts = (await memos(c)).map((memo) => memo.text).sort();
       assert(memoTexts.length === 2, `C memos: ${JSON.stringify(memoTexts)}`);
-      return 'B pushed after the change; C opened only with the new passphrase and pulled';
+      return 'B kept its key, pushed and pulled after the change, took generation 2 from me; C opened only with the new passphrase and pulled';
     },
   },
   {
@@ -666,6 +714,11 @@ const STEPS: Step[] = [
         'accounts left on the server',
       );
 
+      const oldBearers = [await bearerOf(b), await bearerOf(c)];
+      const keys = new Map<Profile, CloudKeyV2 | undefined>();
+      for (const profile of [b, c]) {
+        keys.set(profile, await local<CloudKeyV2>(profile, 'cloudKeyV2'));
+      }
       for (const profile of [b, c]) {
         const result = await call<SyncResult>(profile, 'syncNow');
         assertSame(result.outcome, 'failed', `${profile.name}: the first sync after the deletion`);
@@ -681,9 +734,30 @@ const STEPS: Step[] = [
         );
         assertSame(server.log.length, mark, `${profile.name}: requests once signed out`);
         assert((await localKeys(profile, 'cloudRaw:')).length === 0, 'raw copies left behind');
+        // A 401 removes the account only; the data key stays (a sign-in to the same account
+        // would use it again), but nothing is armed to sync with it.
+        assertSame(
+          await local(profile, 'cloudKeyV2'),
+          keys.get(profile),
+          `${profile.name} key after the 401`,
+        );
+        assertSame(await syncAlarms(profile), [], `${profile.name} sync alarms once signed out`);
+      }
+      const mark = server.log.length;
+      await pause(QUIET_MS);
+      assertSame(
+        server.log
+          .slice(mark)
+          .filter((entry) => oldBearers.includes(entry.bearer))
+          .map((entry) => `${entry.method} ${entry.path}`),
+        [],
+        `requests from B or C in the ${QUIET_MS} ms after the sign-out`,
+      );
+      for (const profile of [b, c]) {
+        assertSame(await syncAlarms(profile), [], `${profile.name} sync alarms after the wait`);
       }
       assertSame((await savedNames(b)).size, sessionsB, 'B local sessions after the sign-out');
-      return 'A deleted, B and C signed out on their next sync; local data kept';
+      return `A deleted, B and C signed out on their next sync, no alarm and no request in ${QUIET_MS} ms; local data kept`;
     },
   },
 ];

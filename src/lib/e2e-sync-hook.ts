@@ -13,6 +13,7 @@ import {
   changePassphrase,
   createPassphrase,
   deleteCloudData,
+  refreshMe,
   signIn,
   unlockWithPassphrase,
 } from '@/lib/cloud-auth';
@@ -38,6 +39,7 @@ export function installE2eSyncHook(): void {
       unlockWithPassphrase,
       changePassphrase,
       deleteCloudData,
+      refreshMe,
       syncNow,
       sessionRepo,
       memoRepo,
