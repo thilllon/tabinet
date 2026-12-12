@@ -327,8 +327,8 @@ itself.
 - A bad variable is reported as on Vercel: the server starts, and every request is a 500 with
   `configuration failed` in the log. Only a missing or invalid `PORT` stops it from starting.
 - Railpack decides at build time what to put in the image. Without a start command at that point it
-  takes the repository root for what it is, a Vite app, and deploys `dist/` behind Caddy with no
-  Node and no server: hence `RAILPACK_START_CMD`.
+  goes by the repository root, whose `build` script builds the extension in `apps/tabinet`, and
+  deploys a build output as a static site with no Node and no server: hence `RAILPACK_START_CMD`.
 - `tsx` is a production dependency because it is what runs the TypeScript. There is no build.
 - Create the tables by hand, as in "Migrations".
 - The extension calls `CLOUD_SYNC.apiBase` only. Moving production here means changing it and
