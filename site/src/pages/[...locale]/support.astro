@@ -1,5 +1,5 @@
 ---
-import packageJson from '../../../../package.json';
+import packageJson from '../../../../apps/tabinet/package.json';
 import AddToChrome from '../../components/add-to-chrome.astro';
 import Icon from '../../components/icon.astro';
 import {
@@ -23,7 +23,7 @@ interface Props {
 const { locale } = Astro.props;
 const copy = copyFor(locale);
 const support = copy.support;
-// The extension's own version, read from the repository's package.json at build time.
+// The extension's own version, read from apps/tabinet/package.json at build time.
 const version = packageJson.version;
 ---
 

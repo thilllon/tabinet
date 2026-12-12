@@ -15,7 +15,7 @@
 import { randomBytes } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
-import { CLOUD_SYNC, POLICY } from '../../src/constants.js';
+import { CLOUD_SYNC, POLICY } from '../../apps/tabinet/src/constants.js';
 import type { PullLine, Usage, WireKey, WriteResult } from '../src/types.js';
 
 const MIB = 2 ** 20;

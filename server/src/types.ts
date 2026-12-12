@@ -1,5 +1,5 @@
 // Protocol v2. The shapes from "Shared shapes" of the v10 spec, declared verbatim here and in the
-// extension's src/types.ts; neither side imports the other's.
+// extension's apps/tabinet/src/types.ts; neither side imports the other's.
 
 export type WireKey = { keyId: string; generation: number } | null;
 export interface Usage {

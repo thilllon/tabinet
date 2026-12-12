@@ -86,10 +86,10 @@ jobs:
       # drops it is a silent, shippable break.
       - name: Verify the build emitted the extension page
         run: |
-          test -f dist/app.html || { echo "::error::dist/app.html missing from the build"; exit 1; }
-          echo "ok: dist/app.html"
+          test -f apps/tabinet/dist/app.html || { echo "::error::apps/tabinet/dist/app.html missing from the build"; exit 1; }
+          echo "ok: apps/tabinet/dist/app.html"
 
-      # The real-Chrome smoke test (scripts/e2e/smoke.ts). Advisory and off the pull-request path
+      # The real-Chrome smoke test (apps/tabinet/scripts/e2e/smoke.ts). Advisory and off the pull-request path
       # on purpose:
       #  - it needs a Chromium that ubuntu-latest does not ship, so every run would pay ~1-2 min
       #    for `playwright install --with-deps chromium` (a ~170 MB download plus apt packages) on
@@ -102,7 +102,7 @@ jobs:
       - name: Install Chromium for the QA smoke test
         if: github.event_name != 'pull_request'
         continue-on-error: true
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm --filter tabinet exec playwright install --with-deps chromium
 
       - name: QA smoke test (advisory)
         if: github.event_name != 'pull_request'

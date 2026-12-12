@@ -119,7 +119,7 @@ const manifest = defineManifest((env) => {
 export default defineConfig(() => {
   return {
     // The source tree is the root, so the page is src/app.html yet still builds to dist/app.html
-    // (and the extension URL stays app.html); public/ and dist/ stay at the repository root.
+    // (and the extension URL stays app.html); public/ and dist/ stay in this folder (apps/tabinet).
     root: path.resolve(import.meta.dirname, 'src'),
     publicDir: path.resolve(import.meta.dirname, 'public'),
     build: {
@@ -178,13 +178,12 @@ export default defineConfig(() => {
       skipWebSocketTokenCheck: true,
     },
     test: {
-      // Tests resolve their paths from the repository root, as they did before the root moved.
+      // Tests resolve their paths from this folder (apps/tabinet), as they did before the root moved.
       root: import.meta.dirname,
       setupFiles: ['src/tests/setup.ts'],
-      // Only this tree's suites: Claude Code worktrees under .claude/ carry their own copies, the
-      // sync server (server/) runs its own vitest (`pnpm server:test`) and so does every app under
-      // apps/ (`pnpm --filter <app> test`).
-      exclude: [...configDefaults.exclude, '.claude/**', 'server/**', 'apps/**'],
+      // Only this tree's suites: the sync server (server/) runs its own vitest (`pnpm server:test`)
+      // and so does every other app under apps/ (`pnpm --filter <app> test`).
+      exclude: [...configDefaults.exclude],
     },
   };
 });

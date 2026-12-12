@@ -25,11 +25,11 @@ travels only wrapped under the passphrase (the key envelope), and the server kee
 sealed under its own key, the key encryption key, bound to the Google account. Sign-in is with Google; the server
 keeps the Google account id (`sub`) and the email, nothing else about the person.
 
-The extension calls it at `CLOUD_SYNC.apiBase` in `src/constants.ts`, set to
+The extension calls it at `CLOUD_SYNC.apiBase` in `apps/tabinet/src/constants.ts`, set to
 `https://tabinet-server.vercel.app`; clearing `apiBase` makes the extension dormant again. The
 functions run in Vercel region `sin1` (Singapore), pinned in `vercel.json`.
 
-Every limit below is in `POLICY` in the repository's `src/constants.ts`, the file the extension
+Every limit below is in `POLICY` in the repository's `apps/tabinet/src/constants.ts`, the file the extension
 reads too, and the only file outside `server/` that the server imports (`policy-server.test.ts`
 fails on a server file that restates one). So it runs from a checkout of the whole repository,
 never from a copy of `server/` alone.
@@ -108,7 +108,7 @@ account (400; 409 `key_missing` or `key_mismatch`, so a 409 never reads the body
 | `DELETE /v2/account {accessToken}`            | 204; the account, its bearers and records are deleted (a new sign-in makes a new `accountId`)                                            |
 
 `key` is `{keyId, generation}` or null, `usage` is `{bytes, screenshots}`. The shapes are in
-`src/types.ts`, declared the same way in the extension's `src/types.ts`.
+`src/types.ts`, declared the same way in the extension's `apps/tabinet/src/types.ts`.
 
 **Sign-in.** A Google OAuth access token, at most `POLICY.request.maxAccessTokenChars`, checked by
 POSTing it (form body, never a URL or a log) to `https://oauth2.googleapis.com/tokeninfo` within
@@ -132,7 +132,7 @@ key id, the write proof (the server keeps only its sha256, `write_verifier`) and
 above the stored one, in one conditional UPDATE, so of two concurrent changes one wins and a Google
 token without the data key cannot replace the envelope. The byte formats (the envelope's 97 bytes,
 the 125-byte sealed text) are in `src/envelope.ts`, with the shared test vectors in the repository's
-`src/tests/key-vectors.json`.
+`apps/tabinet/src/tests/key-vectors.json`.
 
 **Push.** The whole request is checked before any write: at most `POLICY.request.maxRecordsPerPush`
 records, no repeated `(kind, id)`, a kind of `session`, `settings`, `image` or `doc`, an id of
@@ -274,7 +274,7 @@ counts, never a row or the connection string. No migration runs on a build or a 
    Hono, builds `src/app.ts` instead of `api/`, and fails. Vercel compiles
    `api/vercel.adaptor.ts` with the `typescript` it finds in `server/`, which needs the compiler API
    that TypeScript 7 no longer ships, so `server/` pins TypeScript 6. Keep **Include source files
-   outside of the Root Directory** on: the function bundles `../src/constants.ts`. `installCommand`
+   outside of the Root Directory** on: the function bundles `../apps/tabinet/src/constants.ts`. `installCommand`
    installs the server's dependency closure only, with no install scripts. The function may run
    for 300 s (`maxDuration`, above `POLICY.pull.streamMs`) and is told when a client goes away
    (`supportsCancellation`).
@@ -296,17 +296,17 @@ Node server, which refuses to run because the production check fails there (ther
 settings below follow Railway's and Railpack's documentation and have not been tried on Railway
 itself.
 
-| Setting (service)  | Value                                                                                                              |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| Root Directory     | empty: the repository root, for the lockfile, the workspace and files outside `server/` such as `src/constants.ts` |
-| Builder            | Railpack (Node and pnpm versions come from `mise.toml`)                                                            |
-| Build Command      | `echo no build` (without one Railpack runs the root `build`, the extension's)                                      |
-| Start Command      | `cd server && exec node --import tsx src/railway.adaptor.ts`                                                       |
-| Pre-Deploy Command | empty: migrations are never part of a deploy or a start                                                            |
-| Healthcheck Path   | empty: it needs a 2xx, and no route here answers a plain GET with one                                              |
-| Region             | Southeast Asia (Singapore), next to the database                                                                   |
-| Watch Paths        | `/server/**`, `/src/constants.ts`, `/package.json`, `/pnpm-lock.yaml`, `/pnpm-workspace.yaml`, `/mise.toml`        |
-| Networking         | a public domain, on the port Railway passes in `PORT`                                                              |
+| Setting (service)  | Value                                                                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| Root Directory     | empty: the repository root, for the lockfile, the workspace and files outside `server/` such as `apps/tabinet/src/constants.ts` |
+| Builder            | Railpack (Node and pnpm versions come from `mise.toml`)                                                                         |
+| Build Command      | `echo no build` (without one Railpack runs the root `build`, the extension's)                                                   |
+| Start Command      | `cd server && exec node --import tsx src/railway.adaptor.ts`                                                                    |
+| Pre-Deploy Command | empty: migrations are never part of a deploy or a start                                                                         |
+| Healthcheck Path   | empty: it needs a 2xx, and no route here answers a plain GET with one                                                           |
+| Region             | Southeast Asia (Singapore), next to the database                                                                                |
+| Watch Paths        | `/server/**`, `/apps/tabinet/src/constants.ts`, `/package.json`, `/pnpm-lock.yaml`, `/pnpm-workspace.yaml`, `/mise.toml`        |
+| Networking         | a public domain, on the port Railway passes in `PORT`                                                                           |
 
 | Variable                              | Value                                                                                                                       |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
@@ -332,6 +332,6 @@ itself.
 - `tsx` is a production dependency because it is what runs the TypeScript. There is no build.
 - Create the tables by hand, as in "Migrations".
 - The extension calls `CLOUD_SYNC.apiBase` only. Moving production here means changing it and
-  saying so in `PRIVACY_POLICY.md`.
+  saying so in `apps/tabinet/PRIVACY_POLICY.md`.
 
 Today every request there answers 500 `{"error":"internal"}`: the production check refuses.
