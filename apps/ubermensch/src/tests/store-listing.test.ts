@@ -23,15 +23,25 @@ import {
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const LONG_DASH = new RegExp(`[${String.fromCodePoint(0x2013, 0x2014)}]`);
 
+const config = readFileSync(path.join(ROOT, 'vite.config.ts'), 'utf-8');
+
 /** The manifest's `permissions` array in vite.config.ts, read as text. */
 function manifestPermissions(): string[] {
-  const config = readFileSync(path.join(ROOT, 'vite.config.ts'), 'utf-8');
   const block = /^\s*permissions:\s*\[([^\]]*)\]/m.exec(config);
   if (block?.[1] === undefined) {
     throw new Error('No permissions array in vite.config.ts');
   }
   return [...block[1].matchAll(/'([^']+)'/g)].map((match) => match[1] ?? '');
 }
+
+describe('the manifest', () => {
+  it('asks for a Chrome that knows the colours of the settings page', () => {
+    const styles = readFileSync(path.join(ROOT, 'src/styles/index.css'), 'utf-8');
+    expect(styles).toContain('--background: oklch('); // Chrome 111, and there is no fallback
+    const floor = /minimum_chrome_version: '(\d+)'/.exec(config)?.[1];
+    expect(Number(floor)).toBeGreaterThanOrEqual(111);
+  });
+});
 
 describe('the privacy policy', () => {
   const policy = readFileSync(path.join(ROOT, 'PRIVACY_POLICY.md'), 'utf-8').replaceAll(

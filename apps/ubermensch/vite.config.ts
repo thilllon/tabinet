@@ -16,10 +16,11 @@ const manifest = defineManifest((env) => ({
   description: '__MSG_extDescription__',
   version: packageJson.version,
   manifest_version: 3,
-  // Floor for the APIs used without a runtime guard: the promise form of
-  // `chrome.identity.launchWebAuthFlow` (106), `AbortSignal.timeout` (103), `chrome.storage.session`
-  // (102) and `chrome.scripting.registerContentScripts` (96).
-  minimum_chrome_version: '106',
+  // Floor: every colour of the settings page is an `oklch()` without a fallback (111), and Vite
+  // builds for 111 and later too. The APIs used without a runtime guard need less: the promise form
+  // of `chrome.identity.launchWebAuthFlow` (106), `AbortSignal.timeout` (103),
+  // `chrome.storage.session` (102) and `chrome.scripting.registerContentScripts` (96).
+  minimum_chrome_version: '111',
   icons: {
     16: 'img/logo-16.png',
     32: 'img/logo-32.png',
