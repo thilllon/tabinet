@@ -119,6 +119,19 @@ export const TEST_INSTRUCTIONS = `No test account is needed: use any Google acco
 9. On a page Chrome protects, such as chrome://settings, the same menu item shows a "!" on the icon; its tooltip explains why.
 10. On the settings page, "Full-page screenshot" sets the default quality and shows the shortcut.`;
 
+/**
+ * The store screenshots, in the order uploaded: the store takes five at most. assets/<code>/ also
+ * holds drive-path-4 and -5, which only the website shows. Chosen here, so a change is deliberate.
+ */
+export const STORE_SCREENSHOTS = [
+  'drive-path-1.png',
+  'drive-path-2.png',
+  'drive-path-3.png',
+  'full-page-1.png',
+  'full-page-2.png',
+] as const;
+export const CWS_MAX_SCREENSHOTS = 5;
+
 export const DESCRIPTION_MAX_CHARS = 500;
 export const CWS_SUMMARY_MAX_CHARS = 132;
 

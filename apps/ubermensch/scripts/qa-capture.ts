@@ -20,20 +20,15 @@
  *   pnpm --filter ubermensch exec tsx scripts/qa-capture.ts
  */
 import { readFileSync } from 'node:fs';
-import { mkdtempSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { type BrowserContext, chromium, type Page, type Worker } from '@playwright/test';
-import { build } from 'vite';
+import type { BrowserContext, Page, Worker } from '@playwright/test';
 
-import { chromiumBinary } from './browser';
+import { buildE2e, launchWithExtension } from './browser';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const OUT = path.join(ROOT, 'node_modules/.cache/ubermensch/e2e');
-const VIEWPORT = { width: 1000, height: 700 };
 // A whole number of device rows at every scale checked (x 1.25 = 1540), so it can be restored exactly.
 const START_SCROLL = 1232;
 
@@ -46,15 +41,6 @@ function check(name: string, ok: boolean, detail = ''): void {
   if (!ok) {
     failures += 1;
   }
-}
-
-async function buildE2e(): Promise<void> {
-  await build({
-    configFile: path.join(ROOT, 'vite.config.ts'),
-    mode: 'e2e',
-    logLevel: 'warn',
-    build: { outDir: OUT, emptyOutDir: true },
-  });
 }
 
 function bandColor(index: number): Rgb {
@@ -99,11 +85,6 @@ function serveFixtures(): Promise<{ origin: string; close: () => void }> {
       resolve({ origin: `http://127.0.0.1:${port}`, close: () => server.close() });
     });
   });
-}
-
-async function workerOf(context: BrowserContext): Promise<Worker> {
-  const found = context.serviceWorkers().find((w) => w.url().endsWith('/service-worker-loader.js'));
-  return found ?? context.waitForEvent('serviceworker', { timeout: 15_000 });
 }
 
 /** What the capture made, decoded in the service worker. */
@@ -238,27 +219,8 @@ function checkBands(label: string, measured: Measured, scale: number, top: (i: n
   );
 }
 
-async function launch(scale: number): Promise<{ context: BrowserContext; worker: Worker }> {
-  const profile = mkdtempSync(path.join(tmpdir(), 'ubermensch-capture-'));
-  const context = await chromium.launchPersistentContext(profile, {
-    headless: true,
-    ...chromiumBinary(),
-    // A real device scale, not Playwright's emulation: captureVisibleTab ignores the emulated one.
-    viewport: null,
-    args: [
-      `--disable-extensions-except=${OUT}`,
-      `--load-extension=${OUT}`,
-      `--force-device-scale-factor=${scale}`,
-      `--window-size=${VIEWPORT.width},${VIEWPORT.height}`,
-    ],
-  });
-  // tsx names nested functions with a `__name` helper that pages do not have.
-  await context.addInitScript({ content: 'window.__name = (fn) => fn;' });
-  return { context, worker: await workerOf(context) };
-}
-
 async function checkLongPage(scale: number, origin: string): Promise<void> {
-  const { context, worker } = await launch(scale);
+  const { context, worker } = await launchWithExtension({ scale });
   try {
     const fixtureUrl = `${origin}/long-page.html`;
     const page = context.pages()[0] ?? (await context.newPage());
@@ -425,7 +387,7 @@ async function checkLongPage(scale: number, origin: string): Promise<void> {
 
 /** The bands in a layout other than the document scrolling: each must come out whole. */
 async function checkVariants(scale: number, origin: string): Promise<void> {
-  const { context, worker } = await launch(scale);
+  const { context, worker } = await launchWithExtension({ scale });
   try {
     const page = context.pages()[0] ?? (await context.newPage());
     for (const [route, title] of [

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { DOCS_ORIGINS } from '@/constants';
 
 import {
+  CWS_MAX_SCREENSHOTS,
   CWS_SUMMARY_MAX_CHARS,
   DATA_TYPES,
   DATA_USAGE,
@@ -17,6 +18,7 @@ import {
   readLocaleMessage,
   SINGLE_PURPOSE,
   STORE_DESCRIPTIONS,
+  STORE_SCREENSHOTS,
   TEST_INSTRUCTIONS,
 } from '../../scripts/store-listing';
 
@@ -34,6 +36,17 @@ function manifestPermissions(): string[] {
 }
 
 describe('the store listing', () => {
+  it('uploads at most five screenshots, each present in every language, both features shown', () => {
+    expect(STORE_SCREENSHOTS.length).toBeLessThanOrEqual(CWS_MAX_SCREENSHOTS);
+    expect(STORE_SCREENSHOTS.some((file) => file.startsWith('drive-path-'))).toBe(true);
+    expect(STORE_SCREENSHOTS.some((file) => file.startsWith('full-page-'))).toBe(true);
+    for (const code of LISTING_LOCALES) {
+      for (const file of STORE_SCREENSHOTS) {
+        expect(existsSync(path.join(ROOT, 'assets', code, file)), `${code}/${file}`).toBe(true);
+      }
+    }
+  });
+
   it('justifies exactly the permissions the manifest asks for', () => {
     expect(Object.keys(PERMISSION_JUSTIFICATIONS).sort()).toEqual(manifestPermissions().sort());
     expect(Object.keys(OPTIONAL_HOST_PERMISSION_JUSTIFICATIONS)).toEqual([...DOCS_ORIGINS]);
