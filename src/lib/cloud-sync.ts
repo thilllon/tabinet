@@ -768,7 +768,7 @@ async function retryBlocked(run: RunState): Promise<void> {
     if (item.type === 'held' || item.type === 'unreadable') {
       continue;
     }
-    if (blocked.reason === 'localUnreadable' && !(await localReadsNow(run, ref))) {
+    if (blocked.reason === 'localUnreadable' && !(await localReadsNow(run, ref, item))) {
       continue;
     }
     decoded.push(item);
@@ -801,7 +801,7 @@ async function retryBlocked(run: RunState): Promise<void> {
   });
 }
 
-async function localReadsNow(run: RunState, ref: string): Promise<boolean> {
+async function localReadsNow(run: RunState, ref: string, item: Decoded): Promise<boolean> {
   const at = ref.indexOf(':');
   const kind = ref.slice(0, at);
   const id = ref.slice(at + 1);
@@ -815,7 +815,8 @@ async function localReadsNow(run: RunState, ref: string): Promise<boolean> {
   if (store === undefined) {
     return kind === 'image' && imageStore(run) !== undefined;
   }
-  return store.transact(async (tx) => (await tx.read(id)).state !== 'unreadable');
+  const parent = item.type === 'doc' ? store.collection.parentOf?.(item.data) : undefined;
+  return store.transact(async (tx) => (await tx.read(id, parent)).state !== 'unreadable');
 }
 
 // ---------------------------------------------------------------------------
@@ -1240,7 +1241,7 @@ async function send(run: RunState, items: readonly OutItem[]): Promise<Set<strin
         'errorCloudBadResponse',
       );
     }
-    // What did not fit is held with the larger size, so room made in the same batch releases it.
+    // `before` too: room made elsewhere since then releases what did not fit at once.
     const before = run.usage;
     run.usage = usage;
     for (const ref of await settle(run, sent, results, before)) {
@@ -1261,6 +1262,7 @@ async function settle(
   const retry: string[] = [];
   const stale: { item: OutItem; current: RecordOut }[] = [];
   let heldNow = false;
+  const someApplied = results.some((result) => result.status === 'applied');
   await updateMeta(
     run,
     (found) => {
@@ -1337,14 +1339,15 @@ async function settle(
           if (Object.keys(meta.held).length === 0) {
             delete meta.heldNoticed;
           }
-          meta.held[item.ref] = {
-            stamp: item.stamp,
-            reason: result.reason,
-            usage:
-              result.reason === 'storage_limit'
-                ? Math.max(before?.bytes ?? 0, usage?.bytes ?? 0)
-                : Math.max(before?.screenshots ?? 0, usage?.screenshots ?? 0),
-          };
+          let refusedAt = Math.max(before?.screenshots ?? 0, usage?.screenshots ?? 0);
+          if (result.reason === 'storage_limit') {
+            // Among items that were stored, the usage it met inside the batch is not known: it is
+            // offered once more, and then held at the usage it really met.
+            refusedAt = someApplied
+              ? Number.MAX_SAFE_INTEGER
+              : Math.max(before?.bytes ?? 0, usage?.bytes ?? 0);
+          }
+          meta.held[item.ref] = { stamp: item.stamp, reason: result.reason, usage: refusedAt };
           heldNow = true;
           return;
         }

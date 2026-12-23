@@ -34,7 +34,8 @@ interface Device {
 }
 
 const MINUTE = 60_000;
-const DAY = 24 * 60 * MINUTE;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 
 /** The right time; `on()` adds the device's own error to it. */
 let time: number;
@@ -76,6 +77,27 @@ async function on<T>(target: Device, fn: () => Promise<T>): Promise<T> {
 const sync = (target: Device, fetchImpl: typeof fetch = server.fetch): Promise<SyncResult> =>
   on(target, () => syncNow({ fetch: fetchImpl, apiBase: 'https://sync.test', inWorker: false }));
 
+/** `server.fetch`, with `change` made around the first push it sees. */
+function atFirstPush(change: () => Promise<unknown>, when: 'before' | 'after'): typeof fetch {
+  let done = false;
+  return async (input, init) => {
+    const now = init?.method === 'POST' && !done;
+    done ||= now;
+    if (now && when === 'before') {
+      await change();
+    }
+    const answer = await server.fetch(input, init);
+    if (now && when === 'after') {
+      await change();
+    }
+    return answer;
+  };
+}
+
+/** The first push reaches the server, but its answer never arrives. */
+const answerLost = () =>
+  atFirstPush(() => Promise.reject(new TypeError('connection lost')), 'after');
+
 /** Lets `hours` go by with every device syncing each quarter of an hour, in the order given. */
 async function syncFor(hours: number, ...devices: Device[]): Promise<void> {
   for (let run = 0; run < hours * 4; run += 1) {
@@ -98,6 +120,11 @@ const rawCopies = (target: Device) =>
 const put = (target: Device, value: Session) => on(target, () => sessionRepo.put(value));
 const rename = (target: Device, id: string, name: string) =>
   on(target, () => sessionRepo.rename(id, name));
+const remove = (target: Device, id: string) => on(target, () => sessionRepo.remove(id));
+const setTabs = (target: Device, id: string, tabs: number) =>
+  on(target, () =>
+    sessionRepo.update(id, (value) => ({ ...value, windows: session(id, id, tabs).windows })),
+  );
 const nameOn = async (target: Device, id: string) =>
   (await on(target, () => sessionRepo.get(id)))?.name;
 
@@ -131,10 +158,17 @@ async function upload(
   kind: RecordKind,
   id: string,
   content: unknown,
-  updatedAt = time,
+  { updatedAt = time, deleted = false } = {},
 ): Promise<void> {
-  const meta = { kind, id, updatedAt, deleted: false } as const;
+  const meta = { kind, id, updatedAt, deleted };
   server.inject({ ...meta, ...(await encryptRecord(key.dek, meta, content)) });
+}
+
+/** What the server holds for a session, decrypted. */
+async function storedSession(id: string): Promise<unknown> {
+  const row = server.record('session', id)!;
+  const { updatedAt, deleted } = row;
+  return decryptRecord(key.dek, { kind: 'session', id, updatedAt, deleted }, row);
 }
 
 /** A session in a schema this version does not know. */
@@ -190,12 +224,53 @@ describe('a clock that is days wrong', () => {
     pass(DAY);
     a.offset = -3 * DAY;
     await rename(a, 'kept', 'renamed');
-    await on(a, () => sessionRepo.remove('dropped'));
+    await remove(a, 'dropped');
     a.offset = 0;
     await syncFor(1, a, b);
     expect(await nameOn(b, 'kept')).toBe('renamed');
     expect(await nameOn(b, 'dropped')).toBeUndefined();
     expect(metaOf(a).sessions).toMatchObject({ dirty: {}, deleted: {} });
+  });
+
+  it.each(['rename', 'deletion'])(
+    'three days behind: a %s right after an upload whose answer was lost is not undone',
+    async (what) => {
+      const [a, b] = [device(), device()];
+      await put(a, session('s', 'first'));
+      await sync(a);
+      await sync(b);
+      pass(5 * MINUTE);
+      a.offset = -3 * DAY;
+      await rename(a, 's', 'second');
+      await sync(a, answerLost());
+      pass(10_000);
+      await (what === 'rename' ? rename(a, 's', 'third') : remove(a, 's'));
+      await syncFor(1, a, b);
+      const expected = what === 'rename' ? 'third' : undefined;
+      expect(await nameOn(a, 's')).toBe(expected);
+      expect(await nameOn(b, 's')).toBe(expected);
+      expect(metaOf(a).sessions).toMatchObject({ dirty: {}, deleted: {} });
+    },
+  );
+
+  it('does not send an old version again over a newer one from elsewhere', async () => {
+    const [a, b, fast] = [device(), device(), device()];
+    fast.offset = 23 * HOUR;
+    await put(fast, session('s', 'first'));
+    await sync(fast);
+    a.offset = -3 * HOUR;
+    await sync(a);
+    await sync(b);
+    pass(MINUTE);
+    // Stamped just after the fast one's, so more than a day ahead of this clock.
+    await rename(a, 's', 'second');
+    await sync(a, answerLost());
+    pass(5000);
+    await sync(b);
+    await rename(b, 's', 'third');
+    await syncFor(1, a, b);
+    expect(await nameOn(a, 's')).toBe('third');
+    expect(await nameOn(b, 's')).toBe('third');
   });
 
   it('three days ahead: a session saved then, renamed once the clock is right, still syncs', async () => {
@@ -245,14 +320,7 @@ describe('something a later version wrote', () => {
     pass(MINUTE);
     await rename(a, 's', 'renamed by the older version');
     await syncFor(1, a);
-    const row = server.record('session', 's')!;
-    const { updatedAt, deleted } = row;
-    const stored = await decryptRecord(
-      key.dek,
-      { kind: 'session', id: 's', updatedAt, deleted },
-      row,
-    );
-    expect(stored).toMatchObject({ name: 'from a later version' });
+    expect(await storedSession('s')).toMatchObject({ name: 'from a later version' });
   });
 
   it('takes a readable version that comes after it, and forgets the kept copy', async () => {
@@ -269,6 +337,44 @@ describe('something a later version wrote', () => {
     expect(metaOf(a).blocked).toEqual({});
     expect(rawCopies(a)).toEqual([]);
   });
+
+  it('forgets the kept copy when the session is deleted, also with none of its own', async () => {
+    const a = device();
+    await sync(a);
+    pass(MINUTE);
+    await upload('session', 's', laterSession('s'));
+    await sync(a);
+    expect(rawCopies(a)).toHaveLength(1);
+    pass(MINUTE);
+    await upload('session', 's', { deleted: true }, { deleted: true });
+    await sync(a);
+    expect(metaOf(a).blocked).toEqual({});
+    expect(rawCopies(a)).toEqual([]);
+    expect((await phaseOf(a)).kind).toBe('upToDate');
+  });
+
+  it.each(['rename', 'deletion'])(
+    'sends a %s made meanwhile once an older readable version has taken its place',
+    async (what) => {
+      const a = device();
+      await put(a, session('s', 'mine'));
+      await sync(a);
+      pass(MINUTE);
+      await upload('session', 's', laterSession('s'));
+      await sync(a);
+      pass(MINUTE);
+      const updatedAt = time;
+      pass(MINUTE);
+      await (what === 'rename' ? rename(a, 's', 'renamed here') : remove(a, 's'));
+      const other = { ...session('s', 'from a third device'), updatedAt };
+      await upload('session', 's', other, { updatedAt });
+      await syncFor(1, a);
+      expect(await storedSession('s')).toMatchObject(
+        what === 'rename' ? { name: 'renamed here' } : { deleted: true },
+      );
+      expect(metaOf(a).blocked).toEqual({});
+    },
+  );
 
   it.each([
     ['in a later schema', { schemaVersion: 2, videoId: 'BADbadBAD01', notes: ['later'] }],
@@ -289,6 +395,25 @@ describe('something a later version wrote', () => {
     expect(Object.values(metaOf(b).blocked).map((held) => held.reason)).toEqual([
       'localUnreadable',
     ]);
+  });
+
+  it('takes a kept note once its own video reads again, whatever another one is like', async () => {
+    const [a, b] = [device(), device()];
+    await sync(a);
+    await sync(b);
+    for (const videoId of ['BADbadBAD01', 'BADbadBAD02']) {
+      b.fake.state.local.set(`notes:${videoId}`, { schemaVersion: 1, videoId, entries: 'broken' });
+    }
+    await on(a, () =>
+      notesRepo.addEntry({ videoId: 'BADbadBAD01', title: 'Title' }, { at: 1, text: 'a note' }),
+    );
+    await sync(a);
+    await sync(b);
+    expect(Object.keys(metaOf(b).blocked)).toHaveLength(1);
+    b.fake.state.local.delete('notes:BADbadBAD01');
+    await syncFor(1, b);
+    expect((await on(b, () => notesRepo.get('BADbadBAD01')))?.entries).toHaveLength(1);
+    expect(metaOf(b).blocked).toEqual({});
   });
 
   it('says so in Settings instead of "up to date", also after an edit that waits for it', async () => {
@@ -319,15 +444,43 @@ describe('the storage limit', () => {
     server.storageLimit = server.usage().bytes + 200;
     pass(MINUTE);
     await put(a, session('new', 'new', 90));
-    await on(a, () =>
-      sessionRepo.update('old', (value) => {
-        value.windows[0]!.tabs.splice(20);
-        return value;
-      }),
-    );
+    await setTabs(a, 'old', 20);
     await sync(a);
     expect(server.record('session', 'new')).toBeDefined();
     expect(metaOf(a).held).toEqual({});
+  });
+
+  it('sends what did not fit in the middle of a batch that ended larger than it began', async () => {
+    const a = device();
+    await put(a, session('grows', 'grows', 10));
+    await put(a, session('shrinks', 'shrinks', 200));
+    await sync(a);
+    const perTab = server.usage().bytes / 210;
+    // 290 tabs after the first change and 320 with the new session; 250 and 280 after the last.
+    server.storageLimit = Math.round(perTab * 305);
+    pass(MINUTE);
+    await setTabs(a, 'grows', 90);
+    await put(a, session('new', 'new', 30));
+    await setTabs(a, 'shrinks', 160);
+    const posts = server.posts.length;
+    await sync(a);
+    expect(server.posts.length - posts).toBe(2);
+    expect(server.record('session', 'new')).toBeDefined();
+    expect(metaOf(a).held).toEqual({});
+  });
+
+  it('asks once more at most for what does not fit', async () => {
+    const a = device();
+    await put(a, session('s', 's', 10));
+    await sync(a);
+    server.storageLimit = Math.round(server.usage().bytes * 3);
+    pass(MINUTE);
+    await put(a, session('fits', 'fits', 5));
+    await put(a, session('too-big', 'too-big', 60));
+    const posts = server.posts.length;
+    await syncFor(24, a);
+    expect(server.posts.length - posts).toBe(2);
+    expect(Object.keys(metaOf(a).held)).toEqual(['session:too-big']);
   });
 
   it('stores the usage after the upload, not the one the pull before it reported', async () => {
@@ -340,9 +493,14 @@ describe('the storage limit', () => {
 });
 
 describe('a deletion and an edit with the same stamp', () => {
-  it.each(['edit', 'deletion'])(
-    'end the same on both devices, the %s sent first',
-    async (first) => {
+  it.each([
+    ['edit', 'a right clock', 0],
+    ['deletion', 'a right clock', 0],
+    ['edit', 'a clock three days behind', -3 * DAY],
+    ['deletion', 'a clock three days behind', -3 * DAY],
+  ])(
+    'end the same on both devices, the %s sent first, deleted with %s',
+    async (first, _, offset) => {
       const [a, b, fast] = [device(), device(), device()];
       // Saved on a device ten minutes fast, so both changes are stamped just after it.
       fast.offset = 10 * MINUTE;
@@ -351,7 +509,8 @@ describe('a deletion and an edit with the same stamp', () => {
       await sync(a);
       await sync(b);
       pass(MINUTE);
-      await on(a, () => sessionRepo.remove('s'));
+      a.offset = offset;
+      await remove(a, 's');
       await rename(b, 's', 'renamed');
       expect(metaOf(a).sessions.deleted.s).toBe(metaOf(b).sessions.dirty.s);
       const posts = server.posts.length;
@@ -368,23 +527,6 @@ describe('a setting put back to what it was', () => {
     on(target, () => sessionRepo.setSettings({ historyMaxSnapshots }));
   const settingsOn = (target: Device) => on(target, () => sessionRepo.getSettings());
 
-  /** `server.fetch`, with `change` made around the first push it sees. */
-  function atFirstPush(change: () => Promise<unknown>, when: 'before' | 'after'): typeof fetch {
-    let done = false;
-    return async (input, init) => {
-      const now = init?.method === 'POST' && !done;
-      done ||= now;
-      if (now && when === 'before') {
-        await change();
-      }
-      const answer = await server.fetch(input, init);
-      if (now && when === 'after') {
-        await change();
-      }
-      return answer;
-    };
-  }
-
   it('is not taken for "nothing changed" when a run in between got no further than the pull', async () => {
     const [a, b] = [device(), device()];
     await put(a, session('s'));
@@ -397,7 +539,7 @@ describe('a setting put back to what it was', () => {
     pass(MINUTE);
     await keepLast(a, start + 1);
     // Sent before the settings, so this run fails without having reached them.
-    await on(a, () => sessionRepo.remove('s'));
+    await remove(a, 's');
     await sync(a, (input, init) =>
       init?.method === 'POST'
         ? Promise.reject(new TypeError('offline'))

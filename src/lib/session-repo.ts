@@ -451,14 +451,6 @@ export const sessionRepo = {
           ...meta,
           sessions: withKnown({ ...meta.sessions, dirty, deleted }, id, remoteAt),
         };
-        const blocked = { ...meta.blocked };
-        const held = blocked[`session:${id}`];
-        if (held !== undefined) {
-          // The mark and its raw copy go in the same write as the body (8.3).
-          entries[held.raw] = null;
-          delete blocked[`session:${id}`];
-        }
-        meta = { ...meta, blocked };
       };
       for (const change of changes) {
         const id = change.type === 'session' ? change.session.id : change.id;
@@ -499,6 +491,14 @@ export const sessionRepo = {
           outcomes.push('unchanged');
           continue;
         }
+        const held = meta.blocked[`session:${id}`];
+        if (held !== undefined && remoteAt >= held.at) {
+          // This record took the held one's place on the server, whether it is applied here or not.
+          const blocked = { ...meta.blocked };
+          delete blocked[`session:${id}`];
+          entries[held.raw] = null;
+          meta = { ...meta, blocked };
+        }
         const tombstone = meta.sessions.deleted[id];
         if (local === undefined) {
           const floors = [tombstone, meta.sessions.known[id]].filter((at) => at !== undefined);
@@ -521,6 +521,7 @@ export const sessionRepo = {
               const deleted = { ...meta.sessions.deleted, [id]: floor + 1 };
               meta = { ...meta, sessions: { ...meta.sessions, deleted } };
             }
+            meta = { ...meta, sessions: withKnown(meta.sessions, id, remoteAt) };
             outcomes.push(tombstone !== undefined ? 'kept-local' : 'unchanged');
             continue;
           }
@@ -533,8 +534,10 @@ export const sessionRepo = {
           continue;
         }
         const localAt = Math.max(local.updatedAt, tombstone ?? 0);
-        const remoteWins =
-          remoteAt > localAt || (options.serverWinsTies === true && remoteAt === localAt);
+        // A pending change with the server's own stamp would be refused: it is settled here.
+        const serverWinsTies =
+          options.serverWinsTies === true || meta.sessions.dirty[id] !== undefined;
+        const remoteWins = remoteAt > localAt || (serverWinsTies && remoteAt === localAt);
         if (!remoteWins) {
           if (
             localAt > remoteAt &&
@@ -549,6 +552,8 @@ export const sessionRepo = {
               },
             };
           }
+          // Skipped, but seen: a stamp brought back from the future has to stay above it.
+          meta = { ...meta, sessions: withKnown(meta.sessions, id, remoteAt) };
           outcomes.push(localAt > remoteAt ? 'kept-local' : 'unchanged');
           continue;
         }
