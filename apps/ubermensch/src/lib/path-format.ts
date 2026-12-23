@@ -127,14 +127,12 @@ export function pathView(answer: PathAnswer, doc: DocRef): PathView {
       t('pathHidden'),
       ...(path.owner === undefined ? [] : [t('pathOwner', path.owner)]),
     ]);
-    return { kind: 'text', text, title: `${text}. ${t('pathHiddenTitle')}` };
+    return { kind: 'text', text, title: t('pathHiddenTitle', text) };
   }
 
   const labels = path.segments.map(segmentLabel);
   const full = fullPathText(labels, path.partial);
-  const title = path.partial
-    ? `${t('pathFullTitle', full)} ${t('pathPartialTitle')}`
-    : t('pathFullTitle', full);
+  const title = t(path.partial ? 'pathPartialFullTitle' : 'pathFullTitle', full);
 
   const shown = labels.map((label) => shortenLabel(label, POLICY.path.maxSegmentChars));
   const items: PathItem[] = path.segments.map((segment, index) => {

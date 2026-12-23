@@ -40,8 +40,8 @@
     "description": "Follows pathHidden on the same line. $1 is the file owner's display name. Lowercase in English because it follows a dot separator."
   },
   "pathHiddenTitle": {
-    "message": "The file is not in a folder your account can open, for example because it was shared with you.",
-    "description": "Tooltip explaining pathHidden."
+    "message": "$1. The file is not in a folder your account can open, for example because it was shared with you.",
+    "description": "Tooltip explaining pathHidden. $1 is the line it belongs to: pathHidden, with pathOwner after it when the owner is known. End it with this language's own full stop."
   },
   "pathShowButton": {
     "message": "Show folder",
@@ -83,9 +83,13 @@
     "message": "Drive folder: $1",
     "description": "Tooltip of the whole folder path. $1 is the full path, folder names separated by ›."
   },
+  "pathPartialFullTitle": {
+    "message": "Drive folder: $1. Folders above the first one shown are not visible to your account.",
+    "description": "pathFullTitle for a path whose top cannot be seen, followed by the text of pathPartialTitle. $1 is the path from the first folder that can be seen, with … in front. End it with this language's own full stop."
+  },
   "pathPartialTitle": {
     "message": "Folders above the first one shown are not visible to your account.",
-    "description": "Added to the tooltip, and the tooltip of the leading …, when the top of the path cannot be seen."
+    "description": "Tooltip of the leading … when the top of the path cannot be seen. Keep it the same as the second sentence of pathPartialFullTitle."
   },
   "pathOpenInDrive": {
     "message": "Open $1 in Google Drive",

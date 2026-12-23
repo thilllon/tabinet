@@ -12,7 +12,7 @@
   "pathHidden": { "message": "위치를 볼 수 없음" },
   "pathOwner": { "message": "소유자: $1" },
   "pathHiddenTitle": {
-    "message": "이 파일은 내 계정으로 열 수 있는 폴더에 있지 않습니다. 예를 들어 다른 사람이 공유한 파일입니다."
+    "message": "$1. 이 파일은 내 계정으로 열 수 있는 폴더에 있지 않습니다. 예를 들어 다른 사람이 공유한 파일입니다."
   },
   "pathShowButton": { "message": "폴더 보기" },
   "pathShowTitle": {
@@ -30,6 +30,9 @@
     "message": "이 문서를 연 계정을 선택하세요. 클릭하면 다시 로그인합니다."
   },
   "pathFullTitle": { "message": "Drive 폴더: $1" },
+  "pathPartialFullTitle": {
+    "message": "Drive 폴더: $1. 표시된 첫 폴더보다 위의 폴더는 내 계정으로 볼 수 없습니다."
+  },
   "pathPartialTitle": { "message": "표시된 첫 폴더보다 위의 폴더는 내 계정으로 볼 수 없습니다." },
   "pathOpenInDrive": { "message": "Google Drive에서 $1 열기" },
   "errorNetwork": { "message": "Google Drive에 연결할 수 없습니다" },

@@ -12,7 +12,7 @@
   "pathHidden": { "message": "場所を表示できません" },
   "pathOwner": { "message": "オーナー: $1" },
   "pathHiddenTitle": {
-    "message": "このファイルは、あなたのアカウントで開けるフォルダにありません。たとえば共有されたファイルです。"
+    "message": "$1。このファイルは、あなたのアカウントで開けるフォルダにありません。たとえば共有されたファイルです。"
   },
   "pathShowButton": { "message": "フォルダを表示" },
   "pathShowTitle": {
@@ -32,6 +32,9 @@
     "message": "このドキュメントを開いているアカウントを選んでください。クリックするともう一度ログインします。"
   },
   "pathFullTitle": { "message": "Drive フォルダ: $1" },
+  "pathPartialFullTitle": {
+    "message": "Drive フォルダ: $1。表示されている最初のフォルダより上は、あなたのアカウントでは見えません。"
+  },
   "pathPartialTitle": {
     "message": "表示されている最初のフォルダより上は、あなたのアカウントでは見えません。"
   },

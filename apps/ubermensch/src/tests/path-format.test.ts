@@ -9,7 +9,7 @@ import {
   segmentLabel,
   shortenLabel,
 } from '@/lib/path-format';
-import type { DocRef, PathSegment } from '@/types';
+import type { DocRef, DrivePath, PathSegment } from '@/types';
 
 import { getChromeFake } from './setup';
 
@@ -148,7 +148,25 @@ describe('pathView', () => {
     expect(view.kind === 'path' && view.items[1]?.href).toBe(
       'https://drive.google.com/drive/folders/f1',
     );
-    expect(view.title).toContain('not visible');
+  });
+
+  it("ends the first sentence of a tooltip with the language's own full stop", () => {
+    const tooltip = (path: DrivePath): string => pathView({ state: 'ready', path }, DOC).title;
+    const partial: DrivePath = { kind: 'path', partial: true, segments: [folder('f1', 'Team')] };
+    const hidden: DrivePath = { kind: 'hidden', owner: 'Kim' };
+    expect(tooltip(partial)).toBe(
+      'Drive folder: … › Team. Folders above the first one shown are not visible to your account.',
+    );
+    expect(tooltip(hidden)).toBe(
+      'Location not visible · owner: Kim. The file is not in a folder your account can open, for example because it was shared with you.',
+    );
+    getChromeFake().state.language = 'ja';
+    expect(tooltip(partial)).toBe(
+      'Drive フォルダ: … › Team。表示されている最初のフォルダより上は、あなたのアカウントでは見えません。',
+    );
+    expect(tooltip(hidden)).toBe(
+      '場所を表示できません · オーナー: Kim。このファイルは、あなたのアカウントで開けるフォルダにありません。たとえば共有されたファイルです。',
+    );
   });
 
   it('shows the owner when the location is hidden', () => {

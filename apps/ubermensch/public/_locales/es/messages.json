@@ -12,7 +12,7 @@
   "pathHidden": { "message": "Ubicación no visible" },
   "pathOwner": { "message": "propietario: $1" },
   "pathHiddenTitle": {
-    "message": "El archivo no está en una carpeta que tu cuenta pueda abrir, por ejemplo porque te lo compartieron."
+    "message": "$1. El archivo no está en una carpeta que tu cuenta pueda abrir, por ejemplo porque te lo compartieron."
   },
   "pathShowButton": { "message": "Ver carpeta" },
   "pathShowTitle": {
@@ -32,6 +32,9 @@
     "message": "Elige la cuenta con la que está abierto este documento. Haz clic para iniciar sesión de nuevo."
   },
   "pathFullTitle": { "message": "Carpeta de Drive: $1" },
+  "pathPartialFullTitle": {
+    "message": "Carpeta de Drive: $1. Las carpetas por encima de la primera que se muestra no son visibles para tu cuenta."
+  },
   "pathPartialTitle": {
     "message": "Las carpetas por encima de la primera que se muestra no son visibles para tu cuenta."
   },
