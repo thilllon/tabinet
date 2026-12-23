@@ -48,7 +48,8 @@ export type LocalDoc<Live> =
 export interface DocTx<Live, Deleted> {
   /** A working copy, written in the commit. */
   readonly meta: CloudSyncMeta;
-  read(localId: string): Promise<LocalDoc<Live>>;
+  /** `parent` is what `parentOf()` says, when known: only that body is looked at. */
+  read(localId: string, parent?: string): Promise<LocalDoc<Live>>;
   /** For tracking start; `imageAt` is the stamp of the item's screenshot, if it has one. */
   listLive(): Promise<{ data: Live; at: number; imageAt?: number }[]>;
   /** Staged. */
@@ -449,7 +450,7 @@ export async function applyDocBatch(
     guard(meta, belongs);
     for (const { record, data } of records) {
       const ref = docRef(collection.type, data.id);
-      const local = await tx.read(data.id);
+      const local = await tx.read(data.id, collection.parentOf?.(data));
       const remote: RemoteDoc<{ id: string }, { id: string }> = {
         at: record.updatedAt,
         deleted: record.deleted,

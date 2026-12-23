@@ -99,6 +99,9 @@ describe('stampOf', () => {
       NOW + POLICY.record.maxClockAheadMs,
     );
     expect(stampOf(NOW + POLICY.record.maxClockAheadMs + 1, NOW)).toBe(NOW);
+    expect(stampOf(NOW + POLICY.record.maxClockAheadMs + 1)).toBe(
+      NOW + POLICY.record.maxClockAheadMs + 1,
+    );
   });
 });
 
@@ -108,6 +111,21 @@ describe('session changes', () => {
     const next = withSessionChanges(meta, { deleted: [['s', NOW + 10]] }, NOW);
     expect(next.sessions).toEqual({ dirty: {}, deleted: { s: NOW + 11 }, known: { s: 3 } });
     expect(withSessionChanges(next, { changed: [['s', 7]] }, NOW).sessions.deleted).toEqual({});
+  });
+
+  it('keeps every stamp above what is known, however far behind this clock is', () => {
+    const ahead = NOW + 3 * POLICY.record.maxClockAheadMs;
+    const meta = { ...fresh(), sessions: { dirty: {}, deleted: {}, known: { b: ahead } } };
+    const changes = {
+      changed: [['c', ahead]],
+      deleted: [
+        ['a', ahead],
+        ['b', 5],
+      ],
+    } as const;
+    const { dirty, deleted } = withSessionChanges(meta, changes, NOW).sessions;
+    expect(dirty).toEqual({ c: ahead });
+    expect(deleted).toEqual({ a: ahead + 1, b: ahead + 1 });
   });
 
   it('a saved-session write records itself in the same set, once tracking started', async () => {

@@ -373,9 +373,10 @@ export async function dropSyncMetaFor(accountId: string): Promise<void> {
 
 /**
  * A stamp as it may enter the bookkeeping (8.2): a safe integer of at least 1, else 1; one more
- * than `maxClockAheadMs` ahead of `now` becomes `now`. Pure.
+ * than `maxClockAheadMs` ahead of `now` becomes `now`. Without `now` it is never moved, for a
+ * saved session: its body keeps its own stamp, and one that differs would never be sent. Pure.
  */
-export function stampOf(value: unknown, now: number): number {
+export function stampOf(value: unknown, now = Number.POSITIVE_INFINITY): number {
   const floored = typeof value === 'number' ? Math.floor(value) : Number.NaN;
   const stamp = Number.isSafeInteger(floored) && floored >= 1 ? floored : 1;
   return stamp > now + POLICY.record.maxClockAheadMs ? now : stamp;
@@ -472,8 +473,9 @@ export interface SessionChanges {
 
 /**
  * `meta` with saved-session `changes` recorded: a change replaces a pending deletion and the
- * other way round. A deletion is stamped `now`, or just after the session's own stamp when that
- * is later; `known` is left alone (10.4). Every stamp is validated (`stampOf()`). Pure.
+ * other way round. A deletion is stamped `now`, or just after the session's own and the last
+ * known stamp when those are later; `known` is left alone (10.4). A stamp too far ahead of the
+ * clock is kept here and corrected with its body before the next push (`restampAhead()`). Pure.
  */
 export function withSessionChanges(
   meta: CloudSyncMeta,
@@ -486,11 +488,11 @@ export function withSessionChanges(
     known: meta.sessions.known,
   };
   for (const [id, updatedAt] of changes.changed ?? []) {
-    sessions.dirty[id] = stampOf(updatedAt, now);
+    sessions.dirty[id] = stampOf(updatedAt);
     delete sessions.deleted[id];
   }
   for (const [id, updatedAt] of changes.deleted ?? []) {
-    sessions.deleted[id] = Math.max(now, stampOf(updatedAt, now) + 1);
+    sessions.deleted[id] = Math.max(now, stampOf(updatedAt) + 1, (sessions.known[id] ?? 0) + 1);
     delete sessions.dirty[id];
   }
   return { ...meta, sessions };
@@ -599,7 +601,7 @@ export async function loadSyncStatus(): Promise<SyncStatus> {
     changedAt: meta?.changedAt ?? null,
     pending: meta !== undefined && hasPendingWork(meta),
     failing: (meta?.failures ?? 0) > 0,
-    unreadable: Object.keys(meta?.unreadable ?? {}).length,
+    unreadable: Object.keys({ ...meta?.unreadable, ...meta?.blocked }).length,
     tooLarge: meta?.tooLarge ?? 0,
     lastError: meta?.lastError,
     held: held.storage + held.screenshots,

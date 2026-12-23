@@ -429,7 +429,11 @@ async function decode(run: RunState, record: RecordOut): Promise<Decoded> {
         return { type: 'session', record, session: null };
       }
       const session = parseSyncedSession(content, id);
-      return session === null || session.updatedAt !== updatedAt
+      if (session === null) {
+        // A later schema: kept as it is, and no edit of the older copy here is sent over it.
+        return { type: 'held', record, ref: `session:${id}`, reason: 'newer' };
+      }
+      return session.updatedAt !== updatedAt
         ? { type: 'unreadable', record }
         : { type: 'session', record, session };
     }
@@ -685,6 +689,15 @@ async function applySettingsRecord(
     if (!remoteWins) {
       if (updatedAt < meta.settingsUpdatedAt && !meta.settingsDirty) {
         return { ...meta, settingsDirty: true };
+      }
+      if (meta.settingsDirty && updatedAt > (meta.settingsSyncedAt ?? 0)) {
+        // Newer than the last exchange but older than the change here: from now on a change is
+        // compared with these, so putting the setting back still counts as one.
+        return {
+          ...meta,
+          settingsHash: settingsFingerprint(settings),
+          settingsSyncedAt: updatedAt,
+        };
       }
       return meta;
     }
@@ -1081,6 +1094,12 @@ async function collectPass(
         settings,
       );
       if (item !== null) {
+        // Until the answer is in, what the server holds is unknown: a setting put back is a change.
+        await updateMeta(run, (current) => {
+          const next = { ...current };
+          delete next.settingsHash;
+          return next;
+        });
         items.push({ ...item, settingsHash: settingsFingerprint(settings) });
       }
     }
@@ -1221,8 +1240,10 @@ async function send(run: RunState, items: readonly OutItem[]): Promise<Set<strin
         'errorCloudBadResponse',
       );
     }
+    // What did not fit is held with the larger size, so room made in the same batch releases it.
+    const before = run.usage;
     run.usage = usage;
-    for (const ref of await settle(run, sent, results)) {
+    for (const ref of await settle(run, sent, results, before)) {
       retry.add(ref);
     }
     await releaseNow(run);
@@ -1235,6 +1256,7 @@ async function settle(
   run: RunState,
   sent: readonly OutItem[],
   results: readonly WriteResult[],
+  before: Usage | undefined,
 ): Promise<string[]> {
   const retry: string[] = [];
   const stale: { item: OutItem; current: RecordOut }[] = [];
@@ -1319,7 +1341,9 @@ async function settle(
             stamp: item.stamp,
             reason: result.reason,
             usage:
-              result.reason === 'storage_limit' ? (usage?.bytes ?? 0) : (usage?.screenshots ?? 0),
+              result.reason === 'storage_limit'
+                ? Math.max(before?.bytes ?? 0, usage?.bytes ?? 0)
+                : Math.max(before?.screenshots ?? 0, usage?.screenshots ?? 0),
           };
           heldNow = true;
           return;
@@ -1517,6 +1541,9 @@ async function finish(run: RunState, failed: boolean, problem: unknown): Promise
       return;
     }
     const next: CloudSyncMeta = { ...meta };
+    if (run.usage !== undefined) {
+      next.usage = run.usage;
+    }
     if (lastError === undefined) {
       delete next.lastError;
     } else {

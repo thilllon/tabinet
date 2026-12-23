@@ -428,7 +428,6 @@ export const sessionRepo = {
     options: {
       serverWinsTies?: boolean;
       belongs: (meta: CloudSyncMeta) => boolean;
-      now?: number;
     },
   ): Promise<RemoteApplyOutcome[] | null> {
     return withLock(async () => {
@@ -437,7 +436,6 @@ export const sessionRepo = {
         return null;
       }
       let meta: CloudSyncMeta = found;
-      const now = options.now ?? Date.now();
       const index = await readIndex();
       const summaries = new Map(index.sessions.map((summary) => [summary.id, summary]));
       const bodies = new Map<SessionId, Session | null>();
@@ -518,6 +516,11 @@ export const sessionRepo = {
             continue;
           }
           if (floor !== undefined && remoteAt <= floor) {
+            if (tombstone !== undefined && options.serverWinsTies === true) {
+              // Refused with an equal stamp: one step up, or it is sent and refused forever.
+              const deleted = { ...meta.sessions.deleted, [id]: floor + 1 };
+              meta = { ...meta, sessions: { ...meta.sessions, deleted } };
+            }
             outcomes.push(tombstone !== undefined ? 'kept-local' : 'unchanged');
             continue;
           }
@@ -542,7 +545,7 @@ export const sessionRepo = {
               ...meta,
               sessions: {
                 ...meta.sessions,
-                dirty: { ...meta.sessions.dirty, [id]: stampOf(local.updatedAt, now) },
+                dirty: { ...meta.sessions.dirty, [id]: stampOf(local.updatedAt) },
               },
             };
           }
