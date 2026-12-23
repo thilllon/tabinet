@@ -213,11 +213,11 @@ export const es: SiteCopy = {
       },
       {
         q: '¿Qué guardan las instantáneas automáticas? ¿Puedo desactivarlas?',
-        a: 'Una instantánea contiene lo mismo que una sesión guardada: direcciones, títulos, pestañas fijadas, grupos de pestañas y disposición de las ventanas. Se toma cada 5 minutos (puedes cambiarlo) si algo ha cambiado, y cada vez que haces clic en el icono para ordenar. Por defecto se conservan las 20 más recientes (tú eliges cuántas), además de las que protejas. Desactívalas en Configuración y no queda ningún temporizador de instantáneas (los de sincronización solo funcionan mientras tienes la sesión iniciada en ella).',
+        a: 'Una instantánea contiene lo mismo que una sesión guardada: direcciones, títulos, pestañas fijadas, grupos de pestañas y disposición de las ventanas. Se toma cada 5 minutos (puedes cambiarlo) si algo ha cambiado, y cada vez que haces clic en el icono para ordenar. Por defecto se conservan las 20 más recientes (tú eliges cuántas), y Conservar mueve una a tus sesiones guardadas. Desactívalas en Configuración y no queda ningún temporizador de instantáneas (los de sincronización solo funcionan mientras tienes la sesión iniciada en ella).',
       },
       {
         q: '¿Cómo restauro una sesión?',
-        a: 'Haz clic con el botón derecho en el icono y elige Opciones (o usa tu combinación de teclas), selecciona la sesión en la columna izquierda y pulsa Abrir. Las ventanas vuelven con su orden, pestañas fijadas, grupos de pestañas y pestaña activa. Abrir aquí agrega una ventana guardada a la actual.',
+        a: 'Abre la página de Tabinet con tu combinación de teclas, o haz clic con el botón derecho en el icono, elige Opciones y cierra Configuración, que se abre encima. Selecciona la sesión en la columna izquierda y pulsa Abrir. Las ventanas vuelven con su orden, pestañas fijadas, grupos de pestañas y pestaña activa. Abrir aquí agrega una ventana guardada a la actual.',
       },
       {
         q: '¿Puedo llevar mis sesiones a otro equipo?',

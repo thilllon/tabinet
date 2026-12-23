@@ -8,7 +8,7 @@
     "description": "Do not translate. The brand name alone, shown in the page header and the browser tab title."
   },
   "extDescription": {
-    "message": "Sort and group every tab in one click, then save and restore whole windows as sessions. Works offline; sync is optional, encrypted.",
+    "message": "Sort every tab by site in one click, then save and restore whole windows as sessions. Works offline; sync is optional, encrypted.",
     "description": "The store summary and the line under the name at chrome://extensions. At most 132 characters."
   },
   "localeCode": {
@@ -332,7 +332,7 @@
     "description": "Label in front of the number field for how many automatic snapshots are kept; the field is followed by settingsSnapshotsUnit."
   },
   "settingsKeepLastHint": {
-    "message": "Older snapshots are removed first. Protected ones are never counted.",
+    "message": "Older snapshots are removed first. The ones marked “recovered” or “kept” are never counted.",
     "description": "Grey hint under the Keep last setting."
   },
   "settingsSnapshotsUnit": {
@@ -2192,8 +2192,8 @@
     "description": "Sync explanation: what never syncs. Quote \"Keep\" and \"Access to YouTube\" by their own labels."
   },
   "settingsAccountHelpWhatTooLarge": {
-    "message": "Too large to sync: a session, a memo, a note or a screenshot over about $1 KB. It stays on this device.",
-    "description": "Sync explanation: the size limit of one item. $1 is the limit in KB (768)."
+    "message": "Too large to sync: a session, a memo or a note over about $1 KB, or a screenshot over about $2 KB. It stays on this device.",
+    "description": "Sync explanation: the size limits of one item. $1 is the limit in KB (768), $2 the limit of a screenshot (576)."
   },
   "settingsAccountHelpConflictTitle": {
     "message": "If two devices change the same thing",

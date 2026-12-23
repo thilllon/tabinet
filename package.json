@@ -2,7 +2,7 @@
   "name": "tabinet",
   "displayName": "Tabinet",
   "version": "9.1.0",
-  "description": "Sort and group every tab in one click, then save and restore whole windows as sessions. Works offline; sync is optional, encrypted.",
+  "description": "Sort every tab by site in one click, then save and restore whole windows as sessions. Works offline; sync is optional, encrypted.",
   "keywords": [
     "chrome-extension",
     "tab-sort",

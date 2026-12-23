@@ -212,11 +212,11 @@ export const en: SiteCopy = {
       },
       {
         q: 'What do automatic snapshots record, and can I turn them off?',
-        a: 'A snapshot holds the same data as a saved session: addresses, titles, pinned tabs, tab groups and window layout. One is taken every 5 minutes (you can change that) when something changed, and when you click the icon to sort. The 20 most recent are kept by default (you choose how many), plus any you protect. Switch snapshots off in Settings and no snapshot timer runs (the sync timers run only while you are signed in to sync).',
+        a: 'A snapshot holds the same data as a saved session: addresses, titles, pinned tabs, tab groups and window layout. One is taken every 5 minutes (you can change that) when something changed, and when you click the icon to sort. The 20 most recent are kept by default (you choose how many), and Keep moves one to your saved sessions. Switch snapshots off in Settings and no snapshot timer runs (the sync timers run only while you are signed in to sync).',
       },
       {
         q: 'How do I restore a session?',
-        a: 'Right-click the icon and choose Options (or use your shortcut), pick the session in the left column and press Open. Windows come back with their order, pinned tabs, tab groups and active tab. Open here adds a saved window to the one you are in instead.',
+        a: 'Open the Tabinet page with your shortcut, or right-click the icon, choose Options and close Settings, which opens on top. Pick the session in the left column and press Open. Windows come back with their order, pinned tabs, tab groups and active tab. Open here adds a saved window to the one you are in instead.',
       },
       {
         q: 'Can I move my sessions to another computer?',

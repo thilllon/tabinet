@@ -8,7 +8,7 @@
     "description": "Do not translate. The brand name alone, shown in the page header and the browser tab title."
   },
   "extDescription": {
-    "message": "클릭 한 번으로 모든 탭을 정렬하고 그룹으로 묶은 뒤, 창 전체를 세션으로 저장하고 복원합니다. 오프라인에서 동작하며, 동기화는 선택 사항이며 암호화됩니다.",
+    "message": "클릭 한 번으로 모든 탭을 사이트별로 정렬하고, 창 전체를 세션으로 저장하고 복원합니다. 오프라인에서 동작하며, 동기화는 선택 사항이며 암호화됩니다.",
     "description": "The store summary and the line under the name at chrome://extensions. At most 132 characters."
   },
   "localeCode": {
@@ -320,7 +320,7 @@
     "description": "Label in front of the number field for how many automatic snapshots are kept; the field is followed by settingsSnapshotsUnit."
   },
   "settingsKeepLastHint": {
-    "message": "오래된 스냅샷부터 삭제됩니다. 보호된 스냅샷은 개수에 포함되지 않습니다.",
+    "message": "오래된 스냅샷부터 삭제됩니다. “복구됨”이나 “보관됨”으로 표시된 스냅샷은 개수에 포함되지 않습니다.",
     "description": "Grey hint under the Keep last setting."
   },
   "settingsSnapshotsUnit": {
@@ -2004,8 +2004,8 @@
     "description": "Sync explanation: what never syncs. Quote \"Keep\" and \"Access to YouTube\" by their own labels."
   },
   "settingsAccountHelpWhatTooLarge": {
-    "message": "너무 커서 동기화되지 않음: 약 $1KB를 넘는 세션, 자유 메모, YouTube 메모 하나, 스크린샷. 이 기기에만 남습니다.",
-    "description": "Sync explanation: the size limit of one item. $1 is the limit in KB (768)."
+    "message": "너무 커서 동기화되지 않음: 약 $1KB를 넘는 세션, 자유 메모, YouTube 메모 하나, 약 $2KB를 넘는 스크린샷. 이 기기에만 남습니다.",
+    "description": "Sync explanation: the size limits of one item. $1 is the limit in KB (768), $2 the limit of a screenshot (576)."
   },
   "settingsAccountHelpConflictTitle": {
     "message": "두 기기에서 같은 것을 바꿨을 때",

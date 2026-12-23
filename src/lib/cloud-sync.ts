@@ -104,6 +104,8 @@ export const SYNC_FALLBACK_MS = POLICY.sync.fallbackMs;
 export const SYNC_LOCK_NAME = 'tabinet:cloud-sync';
 /** What the largest ciphertext the server accepts leaves for one item, in KB, for Settings. */
 export const SYNC_ITEM_MAX_KB = Math.floor((POLICY.record.maxCiphertextBytes * 3) / 4 / 1024);
+/** The same for a screenshot, whose data URL is base64 already before it is encrypted. */
+export const SYNC_IMAGE_MAX_KB = Math.floor((POLICY.record.maxCiphertextBytes * 9) / 16 / 1024);
 
 const SETTINGS_ID = 'settings';
 const SETTINGS_REF = 'settings:settings';

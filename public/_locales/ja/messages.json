@@ -8,7 +8,7 @@
     "description": "Do not translate. The brand name alone, shown in the page header and the browser tab title."
   },
   "extDescription": {
-    "message": "ワンクリックですべてのタブを並べ替えてグループ化し、ウィンドウ全体をセッションとして保存・復元できます。オフラインで動作、同期は任意で暗号化。",
+    "message": "ワンクリックですべてのタブをサイトごとに並べ替え、ウィンドウ全体をセッションとして保存・復元できます。オフラインで動作、同期は任意で暗号化。",
     "description": "The store summary and the line under the name at chrome://extensions. At most 132 characters."
   },
   "localeCode": {
@@ -328,7 +328,7 @@
     "description": "Label in front of the number field for how many automatic snapshots are kept; the field is followed by settingsSnapshotsUnit."
   },
   "settingsKeepLastHint": {
-    "message": "古いスナップショットから削除されます。保護されたものは数に含まれません。",
+    "message": "古いスナップショットから削除されます。「復旧」や「保持」と表示されたものは数に含まれません。",
     "description": "Grey hint under the Keep last setting."
   },
   "settingsSnapshotsUnit": {
@@ -2012,8 +2012,8 @@
     "description": "Sync explanation: what never syncs. Quote \"Keep\" and \"Access to YouTube\" by their own labels."
   },
   "settingsAccountHelpWhatTooLarge": {
-    "message": "大きすぎて同期されない: 約$1 KBを超えるセッション、自由メモ、YouTube メモ1件、スクリーンショット。この端末にのみ残ります。",
-    "description": "Sync explanation: the size limit of one item. $1 is the limit in KB (768)."
+    "message": "大きすぎて同期されない: 約$1 KBを超えるセッション、自由メモ、YouTube メモ1件、約$2 KBを超えるスクリーンショット。この端末にのみ残ります。",
+    "description": "Sync explanation: the size limits of one item. $1 is the limit in KB (768), $2 the limit of a screenshot (576)."
   },
   "settingsAccountHelpConflictTitle": {
     "message": "2台の端末で同じものを変更したとき",

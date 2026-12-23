@@ -36,7 +36,6 @@ export function usePlayerTime(tabId: number | undefined, enabled: boolean): Play
             current !== null &&
             next !== null &&
             Math.floor(current.currentTime) === Math.floor(next.currentTime) &&
-            current.paused === next.paused &&
             current.title === next.title
               ? current
               : next,
