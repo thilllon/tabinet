@@ -33,6 +33,33 @@ export const POLICY = {
     /** A Drive API request with no answer after this long counts as a network failure. */
     timeoutMs: 15 * 1000,
   },
+  capture: {
+    /**
+     * At least this long between two `chrome.tabs.captureVisibleTab` calls: Chrome allows two a
+     * second (MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND), so 550 ms keeps a margin.
+     */
+    frameIntervalMs: 550,
+    /** At most this many viewports are captured; a longer page keeps its top part only. */
+    maxFrames: 100,
+    /**
+     * The tallest (and widest) one output image may be, in device pixels. Chrome refuses a canvas
+     * side above 32767 and an area above 16384 x 16384; half the side keeps a wide margin.
+     */
+    maxCanvasSide: 16384,
+    /**
+     * The largest area of one output image, in device pixels: 8192 x 8192, 256 MB of pixels, a
+     * quarter of Chrome's own canvas limit. A taller page is split into several images.
+     */
+    maxCanvasArea: 8192 * 8192,
+    /** A capture the preview tab did not delete (a crash) is removed this long after it was made. */
+    keepMs: 6 * 60 * 60 * 1000,
+    /** How long the error badge and its explanation stay on the toolbar icon. */
+    errorBadgeMs: 8 * 1000,
+    /** The quality a new install starts with. */
+    defaultQuality: 'png',
+    /** The JPEG quality of each choice (canvas `convertToBlob`, 0 to 1). */
+    jpegQuality: { high: 0.92, medium: 0.8, low: 0.6 },
+  },
 } as const;
 
 /**
@@ -57,6 +84,12 @@ export const DOCS_CONTENT_MATCHES = [
 
 /** The Drive API v3 fields read for each file and folder (decided by the owner; never content). */
 export const DRIVE_FILE_FIELDS = 'id,name,parents,driveId,owners(displayName),mimeType';
+
+/** The full-page screenshot command (manifest `commands`) and the icon menu item share this id. */
+export const CAPTURE_COMMAND = 'capture-full-page';
+
+/** Its suggested key: Alt+Shift+F, which Chrome shows as Option+Shift+F on a Mac. */
+export const CAPTURE_SUGGESTED_KEY = 'Alt+Shift+F';
 
 /** The shipped languages, in the owner's order (never sorted). English is the default. */
 export const SUPPORTED_LOCALES = ['en', 'es', 'ko', 'ja'] as const;

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Long fixture page</title>
+    <style>
+      /* Smooth scrolling on purpose: the capture must turn it off and back on. */
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        font: 16px sans-serif;
+      }
+      #header {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 60px;
+        background: #ff0000;
+        z-index: 10;
+      }
+      #sticky {
+        position: sticky;
+        top: 0;
+        height: 40px;
+        background: #0000ff;
+      }
+      .band {
+        height: 100px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="header"></div>
+    <div id="bands"></div>
+    <script>
+      // 40 bands of 100px, each its own colour (never pure red or blue), the sticky bar after the
+      // second: 4040px in all, not a multiple of any viewport height the check uses.
+      const bands = document.getElementById('bands');
+      for (let index = 0; index < 40; index += 1) {
+        if (index === 2) {
+          const sticky = document.createElement('div');
+          sticky.id = 'sticky';
+          bands.append(sticky);
+        }
+        const band = document.createElement('div');
+        band.className = 'band';
+        band.style.background = `rgb(${((index * 61) % 160) + 40}, ${((index * 37) % 200) + 30}, ${((index * 53) % 160) + 40})`;
+        bands.append(band);
+      }
+    </script>
+  </body>
+</html>

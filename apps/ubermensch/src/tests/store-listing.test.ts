@@ -50,6 +50,7 @@ describe('the store listing', () => {
       expect(description, code).not.toMatch(/[*#`]/);
       // The button the reader is told to click has the extension's own wording in that language.
       expect(description, code).toContain(readLocaleMessage(code, 'pathShowButton'));
+      expect(description, code).toContain(readLocaleMessage(code, 'cmdCaptureFullPage'));
     }
   });
 
@@ -67,6 +68,10 @@ describe('the store listing', () => {
       'optionsDocsAccess',
       'optionsSignOut',
       'optionsClearCache',
+      'cmdCaptureFullPage',
+      'previewDownload',
+      'previewCopy',
+      'optionsCaptureHeading',
     ] as const) {
       expect(TEST_INSTRUCTIONS).toContain(readLocaleMessage('en', key));
     }

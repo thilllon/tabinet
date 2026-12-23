@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  CAPTURE_COMMAND,
+  CAPTURE_SUGGESTED_KEY,
   DOCS_CONTENT_MATCHES,
   DOCS_ORIGINS,
   DRIVE_FILE_FIELDS,
@@ -15,6 +17,16 @@ describe('POLICY', () => {
       path: { maxDepth: 25, maxChars: 64, maxSegmentChars: 32 },
       auth: { expiryMarginMs: 60_000 },
       request: { timeoutMs: 15_000 },
+      capture: {
+        frameIntervalMs: 550,
+        maxFrames: 100,
+        maxCanvasSide: 16_384,
+        maxCanvasArea: 67_108_864,
+        keepMs: 21_600_000,
+        errorBadgeMs: 8_000,
+        defaultQuality: 'png',
+        jpegQuality: { high: 0.92, medium: 0.8, low: 0.6 },
+      },
     });
   });
 
@@ -24,7 +36,28 @@ describe('POLICY', () => {
   });
 });
 
+describe('the full-page capture limits', () => {
+  it('stays under Chrome: two screenshots a second, a canvas of at most 16384 x 16384', () => {
+    expect(POLICY.capture.frameIntervalMs).toBeGreaterThan(500);
+    expect(POLICY.capture.maxCanvasSide).toBeLessThanOrEqual(32_767);
+    expect(POLICY.capture.maxCanvasArea).toBeLessThanOrEqual(16_384 * 16_384);
+  });
+
+  it('keeps the JPEG choices in falling order', () => {
+    const { high, medium, low } = POLICY.capture.jpegQuality;
+    expect(high).toBeGreaterThan(medium);
+    expect(medium).toBeGreaterThan(low);
+    expect(low).toBeGreaterThan(0);
+    expect(high).toBeLessThanOrEqual(1);
+  });
+});
+
 describe('decided by the owner', () => {
+  it('captures with Alt+Shift+F (Option+Shift+F on a Mac)', () => {
+    expect(CAPTURE_COMMAND).toBe('capture-full-page');
+    expect(CAPTURE_SUGGESTED_KEY).toBe('Alt+Shift+F');
+  });
+
   it('reads metadata only, with the one restricted scope', () => {
     expect(DRIVE_FILE_FIELDS).toBe('id,name,parents,driveId,owners(displayName),mimeType');
     expect(GOOGLE_OAUTH.scopes).toEqual([

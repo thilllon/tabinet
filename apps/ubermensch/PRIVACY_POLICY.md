@@ -2,7 +2,7 @@
 
 **Übermensch** (Chrome extension)
 
-Last Updated: November 26, 2026
+Last Updated: December 23, 2026
 
 Übermensch collects nothing. It has no server of its own, no analytics, no ads and no tracking.
 This policy explains what the extension reads, where that goes, and how long it is kept.
@@ -14,6 +14,10 @@ file's title, for example "My Drive › Projects › 2026", each folder a link t
 does this only after you turn on "Access to Google Docs" in its settings and then click
 "Show folder" next to a title and sign in with Google.
 
+It also takes full-page screenshots: when you choose "Capture full page" on the toolbar icon's
+right-click menu or press its keyboard shortcut, it captures the whole page of that tab, top to
+bottom, as one image, and shows it in a new tab where you can download or copy it.
+
 ## What it reads
 
 - **From the Docs page:** the file id and account number in the page address, and the email
@@ -24,6 +28,11 @@ does this only after you turn on "Access to Google Docs" in its settings and the
   ids, shared drive id, the owners' display names and the file type
   (`fields=id,name,parents,driveId,owners(displayName),mimeType`); the name of a shared drive; and
   the email address of the account a sign-in belongs to. It never requests file content.
+- **For a full-page screenshot:** only the tab you started it on, and only at that moment. The
+  extension scrolls that page one screen at a time and takes a picture of each screen
+  (`chrome.tabs.captureVisibleTab`); while it does, fixed and sticky elements are hidden so they
+  appear once, and afterwards the page's styles and scroll position are put back exactly. It reads
+  the page's size, title and address, and nothing else from the page.
 
 ## Sign-in
 
@@ -41,11 +50,20 @@ click, never when a page loads.
 - File and folder names, with their parent ids, are kept in the same session storage for a few
   minutes (5 for a file, 10 for a folder, 30 for a shared drive's name), so the path is not
   requested again on every page. "Clear cached folder names" in the settings empties it.
-- Nothing is stored in Chrome's local or sync storage.
+- Full-page screenshots, with the page's title and address and the time, are kept in the
+  extension's own storage on this device (IndexedDB) only while their screenshot tab is open, and
+  deleted when that tab closes or reloads; one left behind by a crash is deleted the next time
+  Chrome starts, at most 6 hours after it was taken. A screenshot leaves this storage only when you
+  click Download (a file in your downloads) or Copy (the clipboard).
+- One preference, the default quality of screenshots, is kept in Chrome's sync storage, so it
+  follows your Chrome profile like any Chrome setting. Nothing else is stored in Chrome's local or
+  sync storage.
 
 ## Where data goes
 
-Only to Google: the extension's requests go to `accounts.google.com` (sign-in) and
+Screenshots never leave your device: they are not uploaded, not sent to the developer and not
+sent to Google. The only network requests the extension makes are for the Drive path, and only to
+Google: they go to `accounts.google.com` (sign-in) and
 `www.googleapis.com` (the Drive API), with your own token. Nothing is sent to the developer or to
 anyone else. Nothing is sold, used for advertising or analytics, or used to determine
 creditworthiness. Google's handling of your account is covered by Google's own privacy policy.
@@ -55,7 +73,12 @@ creditworthiness. Google's handling of your account is covered by Google's own p
 - `identity`: Google sign-in from your click on "Show folder".
 - `storage`: the in-memory session storage for the token and the short cache.
 - `scripting`: registering the extension's packaged script on docs.google.com once you grant
-  access, and adding it to Docs tabs already open at that moment.
+  access, and adding it to Docs tabs already open at that moment; and, for a full-page
+  screenshot, running the packaged scroll steps in the tab you capture.
+- `activeTab`: access to the one tab you capture, granted by Chrome only when you choose
+  "Capture full page" or press its shortcut, and only for that tab until it navigates. Chrome
+  shows no warning for it at install.
+- `contextMenus`: the "Capture full page" item on the toolbar icon's right-click menu.
 - `https://docs.google.com/*` (optional, asked for only when you turn on "Access to Google Docs",
   removable there): lets that script show the folder path next to the title of Docs, Sheets and
   Slides files.

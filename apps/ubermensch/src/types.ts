@@ -66,3 +66,27 @@ export interface StoredToken {
   /** The address Drive reported for the token. */
   email: string;
 }
+
+/** The four qualities a full-page screenshot can be saved in. */
+export type CaptureQuality = 'png' | 'jpeg-high' | 'jpeg-medium' | 'jpeg-low';
+
+/** Why a full-page screenshot could not be taken. */
+export type CaptureFailure = 'restricted' | 'file-access' | 'pdf' | 'interrupted' | 'failed';
+
+/** One full-page screenshot, kept in IndexedDB until its preview tab closes. */
+export interface CaptureRecord {
+  id: string;
+  /** The page's title and address when it was captured. */
+  title: string;
+  url: string;
+  /** Epoch milliseconds. */
+  capturedAt: number;
+  /** Width of every image, in pixels. */
+  width: number;
+  /** One lossless PNG per image, top to bottom; more than one when the page was split. */
+  parts: Blob[];
+  /** The height of each image, in pixels. */
+  heights: number[];
+  /** True when the page was longer than `POLICY.capture.maxFrames` viewports. */
+  truncated: boolean;
+}

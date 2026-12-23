@@ -4,7 +4,7 @@
     "description": "The extension's name. Keep it as it is in every language."
   },
   "extDescription": {
-    "message": "Small tools for everyday work. First: each Google Docs, Sheets or Slides file shows its Drive folder path next to the title.",
+    "message": "Small tools for everyday work: the Drive folder path next to each Google Docs title, and full-page screenshots.",
     "description": "The Chrome Web Store summary and the chrome://extensions description. At most 132 characters."
   },
   "actionTitle": {
@@ -174,5 +174,213 @@
   "optionsSupportLink": {
     "message": "Support",
     "description": "Footer link to the support page."
+  },
+  "cmdCaptureFullPage": {
+    "message": "Capture full page",
+    "description": "The command description at chrome://extensions/shortcuts and the item on the toolbar icon's right-click menu. Keep it short."
+  },
+  "captureProgressTitle": {
+    "message": "Übermensch: capturing the full page ($1)",
+    "description": "Tooltip of the toolbar icon while a full-page screenshot is being taken. $1 is how far along it is, such as 40%."
+  },
+  "captureErrorTitle": {
+    "message": "Übermensch: $1",
+    "description": "Tooltip of the toolbar icon for a few seconds after a full-page screenshot failed. $1 is the reason, one of the captureError* messages."
+  },
+  "captureErrorRestricted": {
+    "message": "Chrome does not let extensions capture this page.",
+    "description": "Reason a page cannot be captured: Chrome keeps it closed to extensions (chrome:// pages, the Chrome Web Store, other extensions' pages)."
+  },
+  "captureErrorFileAccess": {
+    "message": "To capture a file on this computer, turn on \"Allow access to file URLs\" for Übermensch at chrome://extensions.",
+    "description": "Reason a file on the computer cannot be captured. Quote Chrome's own label of that switch at chrome://extensions in this language."
+  },
+  "captureErrorPdf": {
+    "message": "A PDF cannot be captured as a full page.",
+    "description": "Reason a PDF shown in Chrome's viewer cannot be captured."
+  },
+  "captureErrorInterrupted": {
+    "message": "The capture stopped: the tab was switched, closed or reloaded.",
+    "description": "Reason a full-page screenshot stopped half way."
+  },
+  "captureErrorFailed": {
+    "message": "The page could not be captured.",
+    "description": "Reason for any other failure of a full-page screenshot."
+  },
+  "previewHeading": {
+    "message": "Full-page screenshot",
+    "description": "Heading of the tab that shows a full-page screenshot."
+  },
+  "previewDocTitle": {
+    "message": "Screenshot: $1",
+    "description": "Browser tab title of the screenshot tab. $1 is the captured page's title."
+  },
+  "previewLoading": {
+    "message": "Loading the screenshot...",
+    "description": "Shown while the screenshot tab loads the image."
+  },
+  "previewGone": {
+    "message": "This screenshot is no longer here: screenshots are deleted when their tab closes or reloads. Capture the page again.",
+    "description": "Shown in the screenshot tab when its image no longer exists."
+  },
+  "previewCapturedAt": {
+    "message": "Captured $1",
+    "description": "When the screenshot was taken. $1 is a date and time."
+  },
+  "previewDimensions": {
+    "message": "$1 × $2 pixels",
+    "description": "The size of the image. $1 is the width, $2 the height, both numbers of pixels."
+  },
+  "previewSplit": {
+    "message": "The page is taller than one image can be, so it is split into $1 images, top to bottom.",
+    "description": "Shown when a very tall page was cut into several images. $1 is how many, always 2 or more."
+  },
+  "previewTruncated": {
+    "message": "The page is very long: only its first $1 screens were captured.",
+    "description": "Shown when a page was too long to capture whole. $1 is the number of screens captured."
+  },
+  "previewLocalNote": {
+    "message": "Kept on this device only, and deleted when this tab closes.",
+    "description": "Note in the screenshot tab about where the image is kept."
+  },
+  "previewSourceTitle": {
+    "message": "Open the captured page in a new tab",
+    "description": "Tooltip of the captured page's address, a link."
+  },
+  "previewQuality": {
+    "message": "Quality",
+    "description": "Label of the menu that chooses the screenshot's file format and quality."
+  },
+  "previewQualityTitle": {
+    "message": "The format the screenshot is saved in. Changing it converts the image again, without capturing the page again.",
+    "description": "Tooltip of the quality menu in the screenshot tab."
+  },
+  "qualityPng": {
+    "message": "PNG (lossless)",
+    "description": "A quality choice: PNG, which keeps every pixel."
+  },
+  "qualityJpegHigh": {
+    "message": "JPEG, high quality",
+    "description": "A quality choice: JPEG at high quality."
+  },
+  "qualityJpegMedium": {
+    "message": "JPEG, medium quality",
+    "description": "A quality choice: JPEG at medium quality."
+  },
+  "qualityJpegLow": {
+    "message": "JPEG, low quality",
+    "description": "A quality choice: JPEG at low quality, the smallest file."
+  },
+  "previewFileSize": {
+    "message": "File size: $1",
+    "description": "The size of the file that Download saves. $1 is a size such as 1.2 MB."
+  },
+  "previewConverting": {
+    "message": "Converting...",
+    "description": "Shown while the image is converted to the chosen quality."
+  },
+  "previewDownload": {
+    "message": "Download",
+    "description": "Button that saves the screenshot as a file. Keep it short."
+  },
+  "previewDownloadTitle": {
+    "message": "Save the screenshot in the chosen quality to your downloads",
+    "description": "Tooltip of previewDownload."
+  },
+  "previewDownloadAll": {
+    "message": "Download all",
+    "description": "Button that saves every image of a split screenshot, one file each. Keep it short."
+  },
+  "previewDownloadAllTitle": {
+    "message": "Save every image in the chosen quality to your downloads, one file each",
+    "description": "Tooltip of previewDownloadAll."
+  },
+  "previewDownloadPart": {
+    "message": "Download image $1",
+    "description": "Button under one image of a split screenshot. $1 is the image number."
+  },
+  "previewDownloadPartTitle": {
+    "message": "Save image $1 in the chosen quality to your downloads",
+    "description": "Tooltip of previewDownloadPart. $1 is the image number."
+  },
+  "previewCopy": {
+    "message": "Copy",
+    "description": "Button that copies the screenshot to the clipboard. Keep it short."
+  },
+  "previewCopyTitle": {
+    "message": "Copy the screenshot to the clipboard, always as PNG whatever the quality chosen",
+    "description": "Tooltip of previewCopy."
+  },
+  "previewCopyPart": {
+    "message": "Copy image $1",
+    "description": "Button under one image of a split screenshot. $1 is the image number."
+  },
+  "previewCopyPartTitle": {
+    "message": "Copy image $1 to the clipboard, always as PNG whatever the quality chosen",
+    "description": "Tooltip of previewCopyPart. $1 is the image number."
+  },
+  "previewCopied": {
+    "message": "Copied to the clipboard.",
+    "description": "Confirmation after a copy."
+  },
+  "previewCopyFailed": {
+    "message": "The image could not be copied to the clipboard.",
+    "description": "Shown when the image could not be copied."
+  },
+  "previewConvertFailed": {
+    "message": "The image could not be converted to this quality.",
+    "description": "Shown when the image could not be converted to the chosen quality."
+  },
+  "previewImageAlt": {
+    "message": "Full-page screenshot of $1",
+    "description": "Text alternative of the screenshot image. $1 is the captured page's title."
+  },
+  "previewPartHeading": {
+    "message": "Image $1 of $2",
+    "description": "Heading above one image of a split screenshot. $1 is its number, $2 how many there are."
+  },
+  "previewPartAlt": {
+    "message": "Image $1 of $2 of the full-page screenshot of $3",
+    "description": "Text alternative of one image of a split screenshot. $1 is its number, $2 how many there are, $3 the page title."
+  },
+  "optionsCaptureHeading": {
+    "message": "Full-page screenshot",
+    "description": "Heading of the options page section about full-page screenshots."
+  },
+  "optionsCaptureLead": {
+    "message": "Captures the whole page, top to bottom, as one image: choose \"Capture full page\" on the toolbar icon's right-click menu, or press the keyboard shortcut. The screenshot opens in a new tab, stays on this device and is deleted when that tab closes.",
+    "description": "Explains the full-page screenshot under its heading. Quote cmdCaptureFullPage as it is in this language."
+  },
+  "optionsCaptureQuality": {
+    "message": "Default quality",
+    "description": "Label of the menu that chooses the default screenshot quality."
+  },
+  "optionsCaptureQualityTitle": {
+    "message": "The quality a new screenshot tab starts with; you can change it there before downloading",
+    "description": "Tooltip of optionsCaptureQuality."
+  },
+  "optionsShortcut": {
+    "message": "Keyboard shortcut",
+    "description": "Label of the row that shows the full-page screenshot's keyboard shortcut."
+  },
+  "optionsShortcutTitle": {
+    "message": "The keys Chrome reports for \"Capture full page\"",
+    "description": "Tooltip of the shortcut keys. Quote cmdCaptureFullPage as it is in this language."
+  },
+  "optionsShortcutNotSet": {
+    "message": "Not set",
+    "description": "Shown instead of keys when the command has no shortcut."
+  },
+  "optionsShortcutChange": {
+    "message": "Change shortcut",
+    "description": "Button that opens Chrome's keyboard shortcuts page."
+  },
+  "optionsShortcutChangeTitle": {
+    "message": "Open chrome://extensions/shortcuts to choose the keys",
+    "description": "Tooltip of optionsShortcutChange."
+  },
+  "optionsSaveFailed": {
+    "message": "The setting could not be saved.",
+    "description": "Shown when a setting could not be stored."
   }
 }

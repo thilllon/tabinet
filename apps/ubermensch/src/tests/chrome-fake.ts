@@ -3,8 +3,8 @@ import path from 'node:path';
 
 /**
  * In-memory fake of the `chrome.*` subset Übermensch uses (promise forms only): i18n read from
- * public/_locales, `storage.session`, `permissions`, `scripting`, `tabs.query`, `identity` and the
- * events the worker listens to. The single cast to `typeof chrome` is at the end of
+ * public/_locales, `storage.session` and `storage.sync`, `permissions`, `scripting`, `tabs`,
+ * `identity`, `contextMenus`, `commands`, the `action` badge and the events the worker listens to. The single cast to `typeof chrome` is at the end of
  * `createChromeFake()`.
  */
 
@@ -73,6 +73,13 @@ export interface FakeState {
   authRequests: string[];
   optionsOpened: number;
   language: string;
+  sync: Map<string, unknown>;
+  menus: chrome.contextMenus.CreateProperties[];
+  commands: chrome.commands.Command[];
+  /** Per tab id: the badge text and tooltip last set for that tab. */
+  badges: Map<number, { text?: string; title?: string; color?: string }>;
+  fileAccess: boolean;
+  createdTabs: chrome.tabs.CreateProperties[];
 }
 
 export interface ChromeFake {
@@ -82,6 +89,8 @@ export interface ChromeFake {
     installed(): void;
     startup(): void;
     actionClicked(): void;
+    command(name: string, tab?: chrome.tabs.Tab): void;
+    menuClicked(menuItemId: string, tab?: chrome.tabs.Tab): void;
     message(message: unknown, sender: chrome.runtime.MessageSender): Promise<unknown>;
   };
 }
@@ -101,6 +110,12 @@ export function createChromeFake(): ChromeFake {
     authRequests: [],
     optionsOpened: 0,
     language: 'en',
+    sync: new Map(),
+    menus: [],
+    commands: [],
+    badges: new Map(),
+    fileAccess: false,
+    createdTabs: [],
   };
 
   const storageChanged =
@@ -110,6 +125,15 @@ export function createChromeFake(): ChromeFake {
   const installed = makeEvent<(details: { reason: string }) => void>();
   const startup = makeEvent<() => void>();
   const actionClicked = makeEvent<(tab: unknown) => void>();
+  const commandEvent = makeEvent<(command: string, tab?: chrome.tabs.Tab) => void>();
+  const menuClicked =
+    makeEvent<(info: chrome.contextMenus.OnClickData, tab?: chrome.tabs.Tab) => void>();
+  const badge = (tabId: number | undefined) => {
+    const key = tabId ?? -1;
+    const entry = state.badges.get(key) ?? {};
+    state.badges.set(key, entry);
+    return entry;
+  };
   const messageEvent =
     makeEvent<
       (
@@ -153,6 +177,28 @@ export function createChromeFake(): ChromeFake {
     },
   };
 
+  const sync = {
+    get: async (keys: string | string[] | null): Promise<Record<string, unknown>> => {
+      const out: Record<string, unknown> = {};
+      const wanted =
+        keys === null ? [...state.sync.keys()] : typeof keys === 'string' ? [keys] : keys;
+      for (const key of wanted) {
+        if (state.sync.has(key)) {
+          out[key] = clone(state.sync.get(key));
+        }
+      }
+      return out;
+    },
+    set: async (items: Record<string, unknown>): Promise<void> => {
+      const changes: Record<string, chrome.storage.StorageChange> = {};
+      for (const [key, value] of Object.entries(items)) {
+        changes[key] = { oldValue: state.sync.get(key), newValue: clone(value) };
+        state.sync.set(key, clone(value));
+      }
+      storageChanged.emit(changes, 'sync');
+    },
+  };
+
   const originsOf = (permissions: chrome.permissions.Permissions): string[] =>
     permissions.origins ?? [];
 
@@ -170,7 +216,7 @@ export function createChromeFake(): ChromeFake {
       },
       getUILanguage: () => state.language,
     },
-    storage: { session, onChanged: storageChanged },
+    storage: { session, sync, onChanged: storageChanged },
     permissions: {
       contains: async (permissions: chrome.permissions.Permissions) =>
         originsOf(permissions).every((origin) => state.grantedOrigins.has(origin)),
@@ -256,6 +302,38 @@ export function createChromeFake(): ChromeFake {
           )
           .map((tab) => clone(tab));
       },
+      get: async (tabId: number) => {
+        const tab = state.tabs.find((candidate) => candidate.id === tabId);
+        if (tab === undefined) {
+          throw new Error(`No tab with id: ${tabId}.`);
+        }
+        return clone(tab);
+      },
+      create: async (properties: chrome.tabs.CreateProperties) => {
+        state.createdTabs.push(clone(properties));
+        const id = 1000 + state.createdTabs.length;
+        return { id, url: properties.url ?? '' };
+      },
+    },
+    contextMenus: {
+      removeAll: async () => {
+        state.menus = [];
+      },
+      create: (properties: chrome.contextMenus.CreateProperties) => {
+        if (state.menus.some((menu) => menu.id === properties.id)) {
+          throw new Error(`Cannot create item with duplicate id ${String(properties.id)}`);
+        }
+        state.menus.push(clone(properties));
+        return properties.id ?? '';
+      },
+      onClicked: menuClicked,
+    },
+    commands: {
+      getAll: async () => clone(state.commands),
+      onCommand: commandEvent,
+    },
+    extension: {
+      isAllowedFileSchemeAccess: async () => state.fileAccess,
     },
     identity: {
       getRedirectURL: (pathPart?: string) =>
@@ -279,7 +357,18 @@ export function createChromeFake(): ChromeFake {
         state.optionsOpened += 1;
       },
     },
-    action: { onClicked: actionClicked },
+    action: {
+      onClicked: actionClicked,
+      setBadgeText: async (details: { tabId?: number; text: string }) => {
+        badge(details.tabId).text = details.text;
+      },
+      setBadgeBackgroundColor: async (details: { tabId?: number; color: string }) => {
+        badge(details.tabId).color = details.color;
+      },
+      setTitle: async (details: { tabId?: number; title: string }) => {
+        badge(details.tabId).title = details.title;
+      },
+    },
   };
 
   return {
@@ -296,6 +385,12 @@ export function createChromeFake(): ChromeFake {
       },
       actionClicked: () => {
         actionClicked.emit({});
+      },
+      command: (name, tab) => {
+        commandEvent.emit(name, tab);
+      },
+      menuClicked: (menuItemId, tab) => {
+        menuClicked.emit({ menuItemId, editable: false, pageUrl: tab?.url }, tab);
       },
       message: (message, sender) =>
         new Promise((resolve) => {

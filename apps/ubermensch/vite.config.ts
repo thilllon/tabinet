@@ -6,7 +6,12 @@ import react from '@vitejs/plugin-react';
 import { configDefaults, defineConfig } from 'vitest/config';
 
 import packageJson from './package.json' with { type: 'json' };
-import { DEFAULT_LOCALE, DOCS_ORIGINS } from './src/constants.ts';
+import {
+  CAPTURE_COMMAND,
+  CAPTURE_SUGGESTED_KEY,
+  DEFAULT_LOCALE,
+  DOCS_ORIGINS,
+} from './src/constants.ts';
 
 const manifest = defineManifest((env) => ({
   // The user-visible text comes from public/_locales/<lang>/messages.json (English is the
@@ -39,9 +44,23 @@ const manifest = defineManifest((env) => ({
   // short cache in `chrome.storage.session`. `scripting`: registering the content script once
   // docs.google.com is granted, and injecting it into Docs tabs already open at that moment.
   // No `tabs`: the one tab query filters by docs.google.com, which the host permission covers.
-  permissions: ['identity', 'storage', 'scripting'],
+  // `activeTab`: the full-page screenshot, only of the tab its command or menu item was used on
+  // (`captureVisibleTab` and the injected scroll steps); no install warning. `contextMenus`: its
+  // item on the icon's right-click menu. `scripting` also injects those scroll steps.
+  permissions: ['identity', 'storage', 'scripting', 'activeTab', 'contextMenus'],
   // Granted from the options page's switch, never at install; removable there too.
   optional_host_permissions: [...DOCS_ORIGINS],
+  // The real-Chrome capture check cannot press a shortcut, so that build alone may capture any
+  // page it opens; scripts/qa-capture.ts builds it into node_modules/.cache, never dist/.
+  ...(env.mode === 'e2e' ? { host_permissions: ['<all_urls>'] } : {}),
+  commands: {
+    [CAPTURE_COMMAND]: {
+      // `Alt` is Option on a Mac. Chrome binds a suggested key on a fresh install only, and not at
+      // all when another extension holds it; the options page shows what Chrome reports.
+      suggested_key: { default: CAPTURE_SUGGESTED_KEY, mac: CAPTURE_SUGGESTED_KEY },
+      description: '__MSG_cmdCaptureFullPage__',
+    },
+  },
 }));
 
 /**
@@ -78,6 +97,8 @@ export default defineConfig({
     emptyOutDir: true,
     modulePreload: { polyfill: false },
     rollupOptions: {
+      // The capture preview is opened by URL only, so crxjs does not find it in the manifest.
+      input: { capture: path.resolve(import.meta.dirname, 'src/capture.html') },
       output: {
         chunkFileNames: 'assets/chunk-[hash].js',
       },

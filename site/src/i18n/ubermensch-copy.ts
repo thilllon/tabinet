@@ -24,6 +24,7 @@ export interface UbermenschCopy {
   };
   hero: { eyebrow: string; title: string; lead: string; status: string; imageAlt: string };
   features: { title: string; items: { title: string; text: string }[] };
+  capture: { title: string; lead: string; items: { title: string; text: string }[] };
   steps: { title: string; items: string[] };
   promises: { title: string; items: string[] };
   support: {
@@ -83,6 +84,28 @@ const en: UbermenschCopy = {
       },
     ],
   },
+  capture: {
+    title: 'Full-page screenshot',
+    lead: 'Right-click the Übermensch icon and choose "Capture full page", or press Alt+Shift+F (Option+Shift+F on a Mac). The whole page, top to bottom, opens as one image in a new tab.',
+    items: [
+      {
+        title: 'Top to bottom',
+        text: 'The page scrolls by itself and is stitched into one image. Fixed headers appear once, not on every screen.',
+      },
+      {
+        title: 'PNG or JPEG',
+        text: 'Lossless PNG, or JPEG in high, medium or low quality. Choose the default in the settings, or change it before downloading.',
+      },
+      {
+        title: 'Download or copy',
+        text: 'The file is named after the page and the date. Copy puts a PNG on the clipboard.',
+      },
+      {
+        title: 'Only on this device',
+        text: 'Nothing is uploaded. The screenshot is deleted when its tab closes.',
+      },
+    ],
+  },
   steps: {
     title: 'Getting started',
     items: [
@@ -97,7 +120,8 @@ const en: UbermenschCopy = {
     items: [
       'It never reads the content of a file: only file and folder names.',
       "It has no server of its own: requests go to Google's API with your own sign-in.",
-      'It keeps nothing on disk: the sign-in and the names live in memory and are gone when Chrome closes.',
+      'It keeps no sign-in or file names on disk: they live in memory and are gone when Chrome closes.',
+      'Screenshots never leave your device: they are deleted when their tab closes, unless you download them.',
     ],
   },
   support: {
@@ -128,6 +152,10 @@ const en: UbermenschCopy = {
       {
         q: 'Nothing appears next to the title.',
         a: 'Check that "Access to Google Docs" is on in the settings. If Google changed its page, Übermensch shows nothing rather than break it; please report it.',
+      },
+      {
+        q: 'Why can some pages not be captured?',
+        a: 'Chrome keeps its own pages (chrome://), the Chrome Web Store and PDFs closed to extensions. The icon then shows "!", and its tooltip says why. For a file on your computer, turn on "Allow access to file URLs" for Übermensch at chrome://extensions.',
       },
     ],
   },
@@ -180,6 +208,28 @@ const es: UbermenschCopy = {
       },
     ],
   },
+  capture: {
+    title: 'Captura de página completa',
+    lead: 'Haz clic derecho en el icono de Übermensch y elige "Capturar la página completa", o pulsa Alt+Mayús+F (Opción+Mayús+F en Mac). Toda la página, de arriba abajo, se abre como una sola imagen en una pestaña nueva.',
+    items: [
+      {
+        title: 'De arriba abajo',
+        text: 'La página se desplaza sola y se une en una imagen. Los encabezados fijos aparecen una vez, no en cada pantalla.',
+      },
+      {
+        title: 'PNG o JPEG',
+        text: 'PNG sin pérdida, o JPEG de calidad alta, media o baja. Elige la predeterminada en la configuración o cámbiala antes de descargar.',
+      },
+      {
+        title: 'Descargar o copiar',
+        text: 'El archivo lleva el nombre de la página y la fecha. Copiar pone un PNG en el portapapeles.',
+      },
+      {
+        title: 'Solo en este dispositivo',
+        text: 'No se sube nada. La captura se elimina al cerrar su pestaña.',
+      },
+    ],
+  },
   steps: {
     title: 'Primeros pasos',
     items: [
@@ -194,7 +244,8 @@ const es: UbermenschCopy = {
     items: [
       'Nunca lee el contenido de un archivo: solo nombres de archivos y carpetas.',
       'No tiene servidor propio: las solicitudes van a la API de Google con tu propio inicio de sesión.',
-      'No guarda nada en el disco: la sesión y los nombres viven en memoria y desaparecen al cerrar Chrome.',
+      'No guarda en el disco ni la sesión ni los nombres: viven en memoria y desaparecen al cerrar Chrome.',
+      'Las capturas nunca salen de tu dispositivo: se eliminan al cerrar su pestaña, salvo que las descargues.',
     ],
   },
   support: {
@@ -225,6 +276,10 @@ const es: UbermenschCopy = {
       {
         q: 'No aparece nada junto al título.',
         a: 'Comprueba que "Acceso a Documentos de Google" esté activado. Si Google cambió su página, Übermensch no muestra nada en lugar de romperla; avísanos.',
+      },
+      {
+        q: '¿Por qué no se pueden capturar algunas páginas?',
+        a: 'Chrome no deja a las extensiones entrar en sus propias páginas (chrome://), en Chrome Web Store ni en los PDF. El icono muestra entonces "!" y su descripción explica el motivo. Para un archivo de tu ordenador, activa "Permitir el acceso a URLs de archivo" para Übermensch en chrome://extensions.',
       },
     ],
   },
@@ -276,6 +331,28 @@ const ko: UbermenschCopy = {
       },
     ],
   },
+  capture: {
+    title: '전체 페이지 스크린샷',
+    lead: 'Übermensch 아이콘을 마우스 오른쪽 버튼으로 클릭해 "전체 페이지 캡처"를 고르거나 Alt+Shift+F(Mac에서는 Option+Shift+F)를 누르세요. 페이지 전체가 위에서 아래까지 이미지 한 장으로 새 탭에 열립니다.',
+    items: [
+      {
+        title: '위에서 아래까지',
+        text: '페이지가 저절로 스크롤되며 이미지 한 장으로 이어 붙습니다. 고정된 헤더는 화면마다가 아니라 한 번만 나옵니다.',
+      },
+      {
+        title: 'PNG 또는 JPEG',
+        text: '무손실 PNG, 또는 높음, 중간, 낮음 품질의 JPEG. 기본값은 설정에서 고르고, 다운로드하기 전에 바꿀 수도 있습니다.',
+      },
+      {
+        title: '다운로드 또는 복사',
+        text: '파일 이름은 페이지 제목과 날짜로 붙습니다. 복사하면 PNG가 클립보드에 들어갑니다.',
+      },
+      {
+        title: '이 기기에만',
+        text: '아무것도 업로드하지 않습니다. 스크린샷은 탭을 닫으면 삭제됩니다.',
+      },
+    ],
+  },
   steps: {
     title: '시작하기',
     items: [
@@ -290,7 +367,8 @@ const ko: UbermenschCopy = {
     items: [
       '파일 내용은 읽지 않습니다. 파일과 폴더 이름만 읽습니다.',
       '자체 서버가 없습니다. 요청은 내 로그인으로 Google API에만 갑니다.',
-      '디스크에 아무것도 저장하지 않습니다. 로그인과 이름은 메모리에만 있고 Chrome을 닫으면 사라집니다.',
+      '로그인과 파일 이름을 디스크에 저장하지 않습니다. 메모리에만 있고 Chrome을 닫으면 사라집니다.',
+      '스크린샷은 기기 밖으로 나가지 않습니다. 다운로드하지 않으면 탭을 닫을 때 삭제됩니다.',
     ],
   },
   support: {
@@ -321,6 +399,10 @@ const ko: UbermenschCopy = {
       {
         q: '제목 옆에 아무것도 안 보입니다.',
         a: '설정에서 "Google 문서 접근"이 켜져 있는지 확인하세요. Google이 페이지를 바꾸면 Übermensch는 페이지를 망가뜨리지 않고 아무것도 표시하지 않습니다. 알려 주세요.',
+      },
+      {
+        q: '캡처되지 않는 페이지가 있어요.',
+        a: 'Chrome은 자체 페이지(chrome://), Chrome 웹 스토어, PDF를 확장 프로그램에 열어 주지 않습니다. 그럴 때 아이콘에 "!"가 뜨고, 아이콘 툴팁에 이유가 나옵니다. 컴퓨터에 있는 파일은 chrome://extensions에서 Übermensch의 "파일 URL에 대한 액세스 허용"을 켜세요.',
       },
     ],
   },
@@ -372,6 +454,28 @@ const ja: UbermenschCopy = {
       },
     ],
   },
+  capture: {
+    title: 'ページ全体のスクリーンショット',
+    lead: 'Übermensch のアイコンを右クリックして「ページ全体をキャプチャ」を選ぶか、Alt+Shift+F (Mac では Option+Shift+F) を押します。ページ全体が上から下まで 1 枚の画像として新しいタブで開きます。',
+    items: [
+      {
+        title: '上から下まで',
+        text: 'ページが自動でスクロールし、1 枚の画像につなぎ合わされます。固定ヘッダーは画面ごとではなく 1 回だけ写ります。',
+      },
+      {
+        title: 'PNG または JPEG',
+        text: '劣化なしの PNG、または高画質、中画質、低画質の JPEG。既定は設定で選べ、ダウンロードの前に変えることもできます。',
+      },
+      {
+        title: 'ダウンロードまたはコピー',
+        text: 'ファイル名はページのタイトルと日付から付きます。コピーすると PNG がクリップボードに入ります。',
+      },
+      {
+        title: 'このデバイスにだけ',
+        text: '何もアップロードしません。スクリーンショットはタブを閉じると削除されます。',
+      },
+    ],
+  },
   steps: {
     title: 'はじめかた',
     items: [
@@ -386,7 +490,8 @@ const ja: UbermenschCopy = {
     items: [
       'ファイルの内容は読みません。読むのはファイル名とフォルダ名だけです。',
       '独自のサーバーはありません。リクエストはあなたのログインで Google の API にだけ送ります。',
-      'ディスクには何も保存しません。ログインと名前はメモリにだけあり、Chrome を閉じると消えます。',
+      'ログインとファイル名はディスクに保存しません。メモリにだけあり、Chrome を閉じると消えます。',
+      'スクリーンショットがデバイスの外に出ることはありません。ダウンロードしなければ、タブを閉じると削除されます。',
     ],
   },
   support: {
@@ -417,6 +522,10 @@ const ja: UbermenschCopy = {
       {
         q: 'タイトルの横に何も表示されません。',
         a: '設定で「Google ドキュメントへのアクセス」がオンか確認してください。Google がページを変えた場合、Übermensch はページを壊さずに何も表示しません。報告してください。',
+      },
+      {
+        q: 'キャプチャできないページがあります。',
+        a: 'Chrome は自身のページ (chrome://)、Chrome ウェブストア、PDF を拡張機能に開いていません。そのときはアイコンに「!」が出て、ツールチップに理由が表示されます。パソコン上のファイルは、chrome://extensions で Übermensch の「ファイルの URL へのアクセスを許可する」をオンにしてください。',
       },
     ],
   },

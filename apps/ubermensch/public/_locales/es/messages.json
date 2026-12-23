@@ -1,72 +1,290 @@
 {
-  "extName": { "message": "Übermensch" },
-  "extDescription": {
-    "message": "Herramientas pequeñas para el día a día. Primero: los archivos de Documentos, Hojas y Presentaciones muestran su carpeta de Drive."
+  "extName": {
+    "message": "Übermensch"
   },
-  "actionTitle": { "message": "Übermensch: abrir la configuración" },
-  "localeCode": { "message": "es" },
-  "commonFactJoin": { "message": "$1 · $2" },
-  "pathMyDrive": { "message": "Mi unidad" },
-  "pathSharedDrive": { "message": "Unidad compartida" },
-  "pathUntitled": { "message": "Carpeta sin nombre" },
-  "pathHidden": { "message": "Ubicación no visible" },
-  "pathOwner": { "message": "propietario: $1" },
+  "extDescription": {
+    "message": "Herramientas pequeñas para el día a día: la carpeta de Drive junto al título en Documentos de Google y capturas de página completa."
+  },
+  "actionTitle": {
+    "message": "Übermensch: abrir la configuración"
+  },
+  "localeCode": {
+    "message": "es"
+  },
+  "commonFactJoin": {
+    "message": "$1 · $2"
+  },
+  "pathMyDrive": {
+    "message": "Mi unidad"
+  },
+  "pathSharedDrive": {
+    "message": "Unidad compartida"
+  },
+  "pathUntitled": {
+    "message": "Carpeta sin nombre"
+  },
+  "pathHidden": {
+    "message": "Ubicación no visible"
+  },
+  "pathOwner": {
+    "message": "propietario: $1"
+  },
   "pathHiddenTitle": {
     "message": "El archivo no está en una carpeta que tu cuenta pueda abrir, por ejemplo porque te lo compartieron."
   },
-  "pathShowButton": { "message": "Ver carpeta" },
+  "pathShowButton": {
+    "message": "Ver carpeta"
+  },
   "pathShowTitle": {
     "message": "Inicia sesión con Google para ver la carpeta de Drive de este archivo. Übermensch solo lee nombres de archivos y carpetas."
   },
-  "pathNotConfigured": { "message": "Ruta de carpeta: inicio de sesión no configurado" },
+  "pathNotConfigured": {
+    "message": "Ruta de carpeta: inicio de sesión no configurado"
+  },
   "pathNotConfiguredTitle": {
     "message": "Esta copia de Übermensch no tiene un cliente de inicio de sesión de Google, así que no puede leer la carpeta de Drive."
   },
-  "pathLoading": { "message": "Buscando la carpeta..." },
-  "pathError": { "message": "Carpeta no disponible" },
+  "pathLoading": {
+    "message": "Buscando la carpeta..."
+  },
+  "pathError": {
+    "message": "Carpeta no disponible"
+  },
   "pathErrorTitle": {
     "message": "No se pudo leer la carpeta: $1. Haz clic para intentarlo de nuevo."
   },
-  "pathWrongAccount": { "message": "Sesión iniciada con otra cuenta" },
+  "pathWrongAccount": {
+    "message": "Sesión iniciada con otra cuenta"
+  },
   "pathWrongAccountTitle": {
     "message": "Elige la cuenta con la que está abierto este documento. Haz clic para iniciar sesión de nuevo."
   },
-  "pathFullTitle": { "message": "Carpeta de Drive: $1" },
+  "pathFullTitle": {
+    "message": "Carpeta de Drive: $1"
+  },
   "pathPartialTitle": {
     "message": "Las carpetas por encima de la primera que se muestra no son visibles para tu cuenta."
   },
-  "pathOpenInDrive": { "message": "Abrir $1 en Google Drive" },
-  "errorNetwork": { "message": "no se pudo conectar con Google Drive" },
-  "errorUnknown": { "message": "algo salió mal" },
-  "optionsTitle": { "message": "Configuración de Übermensch" },
-  "optionsDrivePathHeading": { "message": "Ruta de Drive en Documentos de Google" },
+  "pathOpenInDrive": {
+    "message": "Abrir $1 en Google Drive"
+  },
+  "errorNetwork": {
+    "message": "no se pudo conectar con Google Drive"
+  },
+  "errorUnknown": {
+    "message": "algo salió mal"
+  },
+  "optionsTitle": {
+    "message": "Configuración de Übermensch"
+  },
+  "optionsDrivePathHeading": {
+    "message": "Ruta de Drive en Documentos de Google"
+  },
   "optionsDrivePathLead": {
     "message": "Muestra la carpeta de Drive del archivo abierto de Documentos, Hojas o Presentaciones junto a su título, con un enlace en cada carpeta. Solo se leen nombres de archivos y carpetas, nunca el contenido."
   },
-  "optionsDocsAccess": { "message": "Acceso a Documentos de Google" },
+  "optionsDocsAccess": {
+    "message": "Acceso a Documentos de Google"
+  },
   "optionsDocsAccessTitle": {
     "message": "Permite que Übermensch añada la ruta de la carpeta en las páginas de docs.google.com. Chrome te lo pregunta antes."
   },
   "optionsDocsAccessOn": {
     "message": "Activado: la ruta aparece junto al título de los archivos de Documentos, Hojas y Presentaciones."
   },
-  "optionsDocsAccessOff": { "message": "Desactivado: nada se ejecuta en Documentos de Google." },
-  "optionsAccessRefused": { "message": "Chrome no concedió el acceso a Documentos de Google." },
+  "optionsDocsAccessOff": {
+    "message": "Desactivado: nada se ejecuta en Documentos de Google."
+  },
+  "optionsAccessRefused": {
+    "message": "Chrome no concedió el acceso a Documentos de Google."
+  },
   "optionsNotConfigured": {
     "message": "El inicio de sesión de Google no está configurado en esta copia de Übermensch, así que aún no se puede leer la ruta de la carpeta."
   },
-  "optionsAccountsHeading": { "message": "Cuentas con sesión iniciada" },
+  "optionsAccountsHeading": {
+    "message": "Cuentas con sesión iniciada"
+  },
   "optionsAccountsNone": {
     "message": "No hay ninguna cuenta con sesión iniciada. Haz clic en Ver carpeta junto al título de un documento para iniciar sesión."
   },
-  "optionsAccountUntil": { "message": "Sesión iniciada hasta las $1, o hasta que cierres Chrome" },
-  "optionsSignOut": { "message": "Cerrar sesión" },
-  "optionsSignOutTitle": { "message": "Olvidar el inicio de sesión de $1 en este dispositivo" },
-  "optionsClearCache": { "message": "Borrar los nombres de carpetas guardados" },
+  "optionsAccountUntil": {
+    "message": "Sesión iniciada hasta las $1, o hasta que cierres Chrome"
+  },
+  "optionsSignOut": {
+    "message": "Cerrar sesión"
+  },
+  "optionsSignOutTitle": {
+    "message": "Olvidar el inicio de sesión de $1 en este dispositivo"
+  },
+  "optionsClearCache": {
+    "message": "Borrar los nombres de carpetas guardados"
+  },
   "optionsClearCacheTitle": {
     "message": "Los nombres de carpetas se guardan en memoria unos minutos; bórralos para volver a leerlos de Drive"
   },
-  "optionsCacheCleared": { "message": "Borrado." },
-  "optionsPrivacyLink": { "message": "Política de privacidad" },
-  "optionsSupportLink": { "message": "Ayuda" }
+  "optionsCacheCleared": {
+    "message": "Borrado."
+  },
+  "optionsPrivacyLink": {
+    "message": "Política de privacidad"
+  },
+  "optionsSupportLink": {
+    "message": "Ayuda"
+  },
+  "cmdCaptureFullPage": {
+    "message": "Capturar la página completa"
+  },
+  "captureProgressTitle": {
+    "message": "Übermensch: capturando la página completa ($1)"
+  },
+  "captureErrorTitle": {
+    "message": "Übermensch: $1"
+  },
+  "captureErrorRestricted": {
+    "message": "Chrome no permite que las extensiones capturen esta página."
+  },
+  "captureErrorFileAccess": {
+    "message": "Para capturar un archivo de este ordenador, activa \"Permitir el acceso a URLs de archivo\" para Übermensch en chrome://extensions."
+  },
+  "captureErrorPdf": {
+    "message": "Un PDF no se puede capturar como página completa."
+  },
+  "captureErrorInterrupted": {
+    "message": "La captura se detuvo: se cambió, cerró o recargó la pestaña."
+  },
+  "captureErrorFailed": {
+    "message": "No se pudo capturar la página."
+  },
+  "previewHeading": {
+    "message": "Captura de página completa"
+  },
+  "previewDocTitle": {
+    "message": "Captura: $1"
+  },
+  "previewLoading": {
+    "message": "Cargando la captura..."
+  },
+  "previewGone": {
+    "message": "Esta captura ya no está: las capturas se eliminan cuando su pestaña se cierra o se recarga. Vuelve a capturar la página."
+  },
+  "previewCapturedAt": {
+    "message": "Capturada el $1"
+  },
+  "previewDimensions": {
+    "message": "$1 × $2 píxeles"
+  },
+  "previewSplit": {
+    "message": "La página es más alta de lo que admite una imagen, así que se divide en $1 imágenes, de arriba abajo."
+  },
+  "previewTruncated": {
+    "message": "La página es muy larga: solo se capturaron sus primeras $1 pantallas."
+  },
+  "previewLocalNote": {
+    "message": "Se guarda solo en este dispositivo y se elimina al cerrar esta pestaña."
+  },
+  "previewSourceTitle": {
+    "message": "Abrir la página capturada en una pestaña nueva"
+  },
+  "previewQuality": {
+    "message": "Calidad"
+  },
+  "previewQualityTitle": {
+    "message": "El formato en que se guarda la captura. Al cambiarlo, la imagen se convierte de nuevo sin volver a capturar la página."
+  },
+  "qualityPng": {
+    "message": "PNG (sin pérdida)"
+  },
+  "qualityJpegHigh": {
+    "message": "JPEG, calidad alta"
+  },
+  "qualityJpegMedium": {
+    "message": "JPEG, calidad media"
+  },
+  "qualityJpegLow": {
+    "message": "JPEG, calidad baja"
+  },
+  "previewFileSize": {
+    "message": "Tamaño del archivo: $1"
+  },
+  "previewConverting": {
+    "message": "Convirtiendo..."
+  },
+  "previewDownload": {
+    "message": "Descargar"
+  },
+  "previewDownloadTitle": {
+    "message": "Guardar la captura con la calidad elegida en tus descargas"
+  },
+  "previewDownloadAll": {
+    "message": "Descargar todo"
+  },
+  "previewDownloadAllTitle": {
+    "message": "Guardar cada imagen con la calidad elegida en tus descargas, un archivo por imagen"
+  },
+  "previewDownloadPart": {
+    "message": "Descargar imagen $1"
+  },
+  "previewDownloadPartTitle": {
+    "message": "Guardar la imagen $1 con la calidad elegida en tus descargas"
+  },
+  "previewCopy": {
+    "message": "Copiar"
+  },
+  "previewCopyTitle": {
+    "message": "Copiar la captura al portapapeles, siempre como PNG sea cual sea la calidad elegida"
+  },
+  "previewCopyPart": {
+    "message": "Copiar imagen $1"
+  },
+  "previewCopyPartTitle": {
+    "message": "Copiar la imagen $1 al portapapeles, siempre como PNG sea cual sea la calidad elegida"
+  },
+  "previewCopied": {
+    "message": "Copiada al portapapeles."
+  },
+  "previewCopyFailed": {
+    "message": "No se pudo copiar la imagen al portapapeles."
+  },
+  "previewConvertFailed": {
+    "message": "No se pudo convertir la imagen a esta calidad."
+  },
+  "previewImageAlt": {
+    "message": "Captura de página completa de $1"
+  },
+  "previewPartHeading": {
+    "message": "Imagen $1 de $2"
+  },
+  "previewPartAlt": {
+    "message": "Imagen $1 de $2 de la captura de página completa de $3"
+  },
+  "optionsCaptureHeading": {
+    "message": "Captura de página completa"
+  },
+  "optionsCaptureLead": {
+    "message": "Captura la página entera, de arriba abajo, en una sola imagen: elige \"Capturar la página completa\" en el menú del botón derecho del icono de la barra de herramientas o pulsa la combinación de teclas. La captura se abre en una pestaña nueva, se queda en este dispositivo y se elimina al cerrar esa pestaña."
+  },
+  "optionsCaptureQuality": {
+    "message": "Calidad predeterminada"
+  },
+  "optionsCaptureQualityTitle": {
+    "message": "La calidad con la que empieza cada pestaña de captura; puedes cambiarla allí antes de descargar"
+  },
+  "optionsShortcut": {
+    "message": "Combinación de teclas"
+  },
+  "optionsShortcutTitle": {
+    "message": "Las teclas que Chrome indica para \"Capturar la página completa\""
+  },
+  "optionsShortcutNotSet": {
+    "message": "Sin asignar"
+  },
+  "optionsShortcutChange": {
+    "message": "Cambiar combinación"
+  },
+  "optionsShortcutChangeTitle": {
+    "message": "Abrir chrome://extensions/shortcuts para elegir las teclas"
+  },
+  "optionsSaveFailed": {
+    "message": "No se pudo guardar el ajuste."
+  }
 }
