@@ -15,7 +15,7 @@ import { schemaReport } from '../../scripts/schema-check.js';
 import { runStreamCheck } from '../../scripts/stream-check.js';
 import { createApp } from '../app.js';
 import { importKeyEncryptionKey, keyEncryptionKeyIdOfSync } from '../envelope.js';
-import { createTestDb, createTestDeps, signUp } from './helpers.js';
+import { client, createTestDb, createTestDeps, request, signUp } from './helpers.js';
 
 describe('keyEncryptionKey', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'tabinet-key-encryption-key-'));
@@ -102,6 +102,21 @@ describe('stream-check', () => {
     await close();
   });
 
+  /** The app behind a line that breaks: `fail` gets the number of each write, to answer or throw. */
+  function failing(fail: (write: number) => Response | undefined): typeof fetch {
+    const app = createApp(deps);
+    let writes = 0;
+    return async (input, init) => {
+      const req = new Request(String(input), init);
+      return (req.method === 'POST' ? fail(++writes) : undefined) ?? app.fetch(req);
+    };
+  }
+
+  const refused = () => new Response(null, { status: 503 });
+  const dropped = () => {
+    throw new TypeError('fetch failed');
+  };
+
   it('writes 40 MiB of junk, cuts, resumes, cancels and tombstones it all', async () => {
     const account = await signUp(deps);
     const app = createApp(deps);
@@ -113,12 +128,14 @@ describe('stream-check', () => {
       fetch: async (input, init) => app.fetch(new Request(String(input), init)),
       log: (line) => lines.push(line),
     });
-    expect(lines).toHaveLength(6);
+    expect(lines).toHaveLength(8);
     expect(lines[1]).toMatch(/^Wrote 40 records/);
     expect(lines[2]).toMatch(/^Cut a pull after \d+ bytes/);
     expect(lines[3]).toMatch(/^Resumed and completed/);
     expect(lines[4]).toMatch(/^Cancelled a pull after its first batch: 1 records/);
     expect(lines[5]).toMatch(/^Tombstoned 40 of 40/);
+    expect(lines[6]).toBe('Stream check passed');
+    expect(lines[7]).toMatch(/^Now use Settings > Account > Delete cloud data/);
     expect(lines.join('\n')).not.toContain(account.token);
     const me = await app.fetch(
       new Request('https://sync.example.test/v2/me', {
@@ -128,6 +145,55 @@ describe('stream-check', () => {
     const { usage } = (await me.json()) as { usage: { bytes: number } };
     expect(usage.bytes).toBe(40 * 640);
   }, 60_000);
+
+  it.each([
+    { upload: 'refused', fail: refused, message: 'POST /v2/records answered 503' },
+    { upload: 'dropped', fail: dropped, message: 'fetch failed' },
+  ])(
+    'tombstones what it wrote when an upload is $upload, and can run again',
+    async ({ upload, fail, message }) => {
+      const account = await signUp(deps, `sub-${upload}`);
+      const lines: string[] = [];
+      const options = {
+        apiBase: 'https://sync.example.test',
+        token: account.token,
+        keyId: account.keyId,
+        fetch: failing((write) => (write === 21 ? fail() : undefined)),
+        log: (line: string) => lines.push(line),
+      };
+      await expect(runStreamCheck(options)).rejects.toThrow(message);
+      expect(lines.at(-1)).toMatch(/^Tombstoned 20 of 20/);
+      const me = await client(deps).call(request('GET', '/v2/me', { token: account.token }));
+      expect(me.body.usage.bytes).toBe(20 * 640);
+      await runStreamCheck(options);
+      expect(lines).toContain('Stream check passed');
+    },
+    60_000,
+  );
+
+  it.each([
+    { after: 'a good run', drop: 0, refuse: 45, message: 'answered 503', count: '39 of 40' },
+    { after: 'a dropped upload', drop: 21, refuse: 25, message: 'fetch failed', count: '19 of 20' },
+  ])(
+    'goes on when a tombstone fails after $after, and reports the first failure',
+    async ({ after, drop, refuse, message, count }) => {
+      const account = await signUp(deps, `sub-tombstone-${after}`);
+      const lines: string[] = [];
+      await expect(
+        runStreamCheck({
+          apiBase: 'https://sync.example.test',
+          token: account.token,
+          keyId: account.keyId,
+          fetch: failing((write) =>
+            write === drop ? dropped() : write === refuse ? refused() : undefined,
+          ),
+          log: (line) => lines.push(line),
+        }),
+      ).rejects.toThrow(message);
+      expect(lines.at(-1)).toMatch(new RegExp(`^Tombstoned ${count}`));
+    },
+    60_000,
+  );
 
   it('refuses an account already holding more than 5 MiB, writing nothing', async () => {
     const account = await signUp(deps, 'sub-full');
