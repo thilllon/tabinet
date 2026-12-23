@@ -98,11 +98,12 @@ export async function answerPath(
   if (!isSignInConfigured()) {
     return { state: 'not-configured' };
   }
-  const account = accountKey(hint);
-  const token = await readToken(account, deps.now());
+  const token = await readToken(accountKey(hint), deps.now());
   if (token === undefined) {
     return { state: 'needs-sign-in' };
   }
+  // The names are the token's account's: another one may have had the page's number before.
+  const account = accountKey({ email: token.email });
   try {
     return { state: 'ready', path: await walk(doc, account, token.accessToken, deps) };
   } catch (err) {

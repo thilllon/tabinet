@@ -91,6 +91,8 @@ export interface PageFake {
   click(): void;
   /** Another file in the same page, without a load. */
   goTo(href: string): void;
+  /** Google's account button is drawn, with this address on it, or taken away. */
+  signedInAs(email: string | undefined): void;
   /** Another tab comes to the front, or this one does. */
   hidden(): void;
   shown(): void;
@@ -112,13 +114,23 @@ export function installPageFake(href: string): PageFake {
     host?.shadow?.children.at(-1)?.children ?? [];
 
   const body = new FakeElement('body', page);
+  const accountButton = new FakeElement('a', page);
+  const elements = (selector: string): FakeElement[] => {
+    if (selector === `[${HOST_ATTRIBUTE}]`) {
+      return hosts();
+    }
+    return selector.includes('accounts.google.com') ? [accountButton] : [];
+  };
+  const pageChanged = (): void => {
+    observers.forEach((changed) => changed());
+  };
   Object.assign(page, {
     documentElement: new FakeElement('html', page),
     activeElement: body,
     visibilityState: 'visible',
     createElement: (tagName: string) => new FakeElement(tagName, page),
     querySelector: (selector: string) => (selector === MOUNT_ANCHORS[0] ? titleRow : null),
-    querySelectorAll: (selector: string) => (selector === `[${HOST_ATTRIBUTE}]` ? hosts() : []),
+    querySelectorAll: elements,
   });
 
   const globals = {
@@ -159,7 +171,14 @@ export function installPageFake(href: string): PageFake {
     },
     goTo: (next) => {
       globals.location.href = next;
-      observers.forEach((changed) => changed());
+      pageChanged();
+    },
+    signedInAs: (email) => {
+      accountButton.setAttribute(
+        'aria-label',
+        email === undefined ? '' : `Google Account: ${email}`,
+      );
+      pageChanged();
     },
     hidden: () => {
       visibility('hidden');

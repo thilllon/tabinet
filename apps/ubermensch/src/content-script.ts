@@ -31,6 +31,8 @@ function start(): void {
   });
   const { host, root } = createHost(document);
   let current: DocRef | undefined;
+  /** The account's address when the page was last asked for; Google may draw its button later. */
+  let email: string | undefined;
   let request = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let stopped = false;
@@ -46,10 +48,11 @@ function start(): void {
   };
 
   const ask = async (doc: DocRef, interactive: boolean): Promise<PathAnswer | undefined> => {
+    email = findAccountEmail(document);
     const message: PathRequest = {
       type: interactive ? 'ubermensch:sign-in' : 'ubermensch:get-path',
       doc,
-      account: { index: doc.accountIndex, email: findAccountEmail(document) },
+      account: { index: doc.accountIndex, email },
     };
     try {
       const answer: unknown = await chrome.runtime.sendMessage(message);
@@ -65,7 +68,7 @@ function start(): void {
     }
   };
 
-  /** `again` keeps what is shown until a new path is here: a sign-in that ran out takes none away. */
+  /** `again`: the page shows an answer already, and it stays until the new one is here. */
   const load = async (interactive: boolean, again = false): Promise<void> => {
     if (!isConnected()) {
       stop();
@@ -77,6 +80,7 @@ function start(): void {
     }
     request += 1;
     const mine = request;
+    const unknownAccount = email === undefined;
     if (!again) {
       draw(loadingView());
     }
@@ -84,7 +88,9 @@ function start(): void {
     if (answer === undefined || mine !== request || stopped) {
       return;
     }
-    if (again && answer.state !== 'ready') {
+    schedule(); // the account button may have come meanwhile
+    // A sign-in that ran out takes no path away; one that may be another account's does go.
+    if (again && answer.state !== 'ready' && !(unknownAccount && email !== undefined)) {
       return;
     }
     const next = pathView(answer, doc);
@@ -138,8 +144,11 @@ function start(): void {
     ) {
       current = doc;
       void load(false);
-    } else if (stale && view.kind !== 'loading') {
+    } else if (
       // While loading, an answer is on its way already, a sign-in's too: asking would drop it.
+      view.kind !== 'loading' &&
+      (stale || (email === undefined && findAccountEmail(document) !== undefined))
+    ) {
       void load(false, true);
     }
     stale = false;

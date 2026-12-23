@@ -153,6 +153,37 @@ describe('answerPath', () => {
     expect(await answerPath(DOC, HINT, deps)).toEqual({ state: 'ready', path: { kind: 'hidden' } });
   });
 
+  it("takes an account's names from its own cache, whatever number the page has", async () => {
+    const { drive, deps } = setup();
+    const token = { accessToken: drive.token, email: drive.email, expiresAt: 1e9 };
+    await saveToken(['e.kim@example.com', 'u.0'], token);
+    expect(await answerPath(DOC, { index: 0 }, deps)).toMatchObject({
+      path: { segments: [{ kind: 'my-drive' }, { name: 'Projects' }] },
+    });
+    // Lee signs in for the same number. Kim shares that folder with Lee, who cannot see above it.
+    const lee = createFakeDrive(
+      [
+        { id: 'doc-1234567890', name: 'Plan', parents: ['f1'] },
+        { id: 'f1', name: 'Projects' },
+        { id: 'root-lee', name: 'My Drive' },
+      ],
+      { email: 'lee@example.com', token: 'token-2', rootId: 'root-lee' },
+    );
+    await saveToken(['e.lee@example.com', 'u.0'], {
+      ...token,
+      accessToken: 'token-2',
+      email: 'lee@example.com',
+    });
+    expect(await answerPath(DOC, { index: 0 }, { ...deps, fetch: lee.fetch })).toEqual({
+      state: 'ready',
+      path: {
+        kind: 'path',
+        partial: true,
+        segments: [{ id: 'f1', name: 'Projects', kind: 'folder' }],
+      },
+    });
+  });
+
   it('keeps what one account sees apart from another', async () => {
     const { drive, deps } = setup();
     await signedIn(drive);

@@ -134,6 +134,76 @@ describe('the content script', () => {
     });
   });
 
+  describe("when Google's account button is drawn after the path was asked for", () => {
+    /** Kim signed in for this account number; the page is Lee's. */
+    const byAddress = (message: unknown): PathAnswer =>
+      isPathRequest(message) && message.account.email === 'lee@example.com'
+        ? { state: 'needs-sign-in' }
+        : folder("Kim's folder");
+
+    it('asks again for its account', async () => {
+      const { state } = getChromeFake();
+      state.answer = byAddress;
+      await inject();
+      expect(page.labels()).toEqual(["Kim's folder"]);
+      page.signedInAs('lee@example.com');
+      await settle();
+      expect(page.labels()).toEqual(['Show folder']);
+      page.goTo(DOC_A);
+      await settle();
+      expect(state.asked).toHaveLength(2);
+    });
+
+    it('asks again also when it came while the path was read', async () => {
+      const { state } = getChromeFake();
+      let answerNow = (_answer: PathAnswer): void => undefined;
+      state.answer = () =>
+        new Promise((resolve) => {
+          answerNow = resolve;
+        });
+      await inject();
+      page.signedInAs('lee@example.com');
+      await settle();
+      state.answer = byAddress;
+      answerNow(folder("Kim's folder"));
+      await settle();
+      expect(page.labels()).toEqual(['Show folder']);
+    });
+
+    it('keeps the path when the button goes away again', async () => {
+      const { state } = getChromeFake();
+      state.answer = () => folder('Projects');
+      page.signedInAs('kim@example.com');
+      await inject();
+      state.answer = () => ({ state: 'needs-sign-in' });
+      page.signedInAs(undefined);
+      page.focused();
+      await settle();
+      expect(state.asked).toHaveLength(2);
+      expect(page.labels()).toEqual(['Projects']);
+    });
+
+    it('does not drop the answer to a sign-in for it', async () => {
+      const { state } = getChromeFake();
+      state.answer = () => ({ state: 'needs-sign-in' });
+      await inject();
+      let signedIn = (_answer: PathAnswer): void => undefined;
+      state.answer = (message) =>
+        isPathRequest(message) && message.type === 'ubermensch:sign-in'
+          ? new Promise((resolve) => {
+              signedIn = resolve;
+            })
+          : { state: 'needs-sign-in' };
+      page.click();
+      page.signedInAs('lee@example.com');
+      await settle();
+      expect(state.asked).toHaveLength(2);
+      signedIn(folder('Projects'));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(page.labels()).toEqual(['Projects']);
+    });
+  });
+
   it('does not let a returning focus drop the answer to a sign-in', async () => {
     const { state } = getChromeFake();
     state.answer = () => ({ state: 'needs-sign-in' });
