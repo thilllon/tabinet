@@ -51,32 +51,31 @@ export function MemoEditor({
   callbacks.current = { onSaved, onSaveFailed, onGone };
 
   useEffect(() => {
-    const read = () => box.current?.value ?? '';
+    // The element itself: React has already cleared `box` when this effect is cleaned up, and the
+    // last save would then store an empty text over the memo.
+    const element = box.current;
+    const read = () => element?.value ?? '';
     const flush = (leaving = false): Promise<void> => {
       if (timer.current !== undefined) {
         clearTimeout(timer.current);
         timer.current = undefined;
       }
-      // The text as it is now, also when the box is already gone (the editor is closing).
       const text = read();
-      return session
-        .save(() => box.current?.value ?? text)
-        .then(
-          (done) => {
-            if (done !== undefined) {
-              callbacks.current.onSaved(done);
-            }
-          },
-          (err: unknown) => {
-            callbacks.current.onSaveFailed(err, text, leaving);
-            throw err;
-          },
-        );
+      return session.save(read).then(
+        (done) => {
+          if (done !== undefined) {
+            callbacks.current.onSaved(done);
+          }
+        },
+        (err: unknown) => {
+          callbacks.current.onSaveFailed(err, text, leaving);
+          throw err;
+        },
+      );
     };
     const quietFlush = () => {
       flush().catch(() => undefined);
     };
-    const element = box.current;
     // The memo view exists to type in this box; a new memo starts there.
     if (element !== null && element.value === '') {
       element.focus();

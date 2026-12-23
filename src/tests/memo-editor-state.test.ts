@@ -136,9 +136,17 @@ describe('memoEditorFor', () => {
     const fresh = memoEditorFor(null, undefined, make);
     expect(fresh.isNew).toBe(true);
     expect(memoEditorFor(fresh, undefined, make)).toBe(fresh);
-    const followed = followedSlot(fresh, 'saved-id');
+    const followed = followedSlot(fresh, fresh.editorId, 'saved-id');
+    expect(followed).toEqual({ ...fresh, memoId: 'saved-id', routeId: 'saved-id' });
     expect(memoEditorFor(followed, 'saved-id', make)).toBe(followed);
-    expect(followed.editorId).toBe(fresh.editorId);
+  });
+
+  it('follows nothing once the view is left, shows another editor, or is already there', () => {
+    const left = memoEditorFor(null, 'a', make);
+    const next = memoEditorFor(left, 'b', make);
+    expect(followedSlot(null, left.editorId, 'a')).toBeNull();
+    expect(followedSlot(next, left.editorId, 'a')).toBeNull();
+    expect(followedSlot(next, next.editorId, 'b')).toBeNull();
   });
 
   it('makes a new editor for another memo, or for New memo after a save', () => {

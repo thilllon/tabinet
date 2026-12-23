@@ -197,7 +197,18 @@ export function memoEditorFor(
     : { editorId: make(), memoId: routeId, routeId, isNew: false };
 }
 
-/** The slot after its editor started writing to `memoId` (its first save, or a copy). Pure. */
-export function followedSlot(slot: MemoEditorSlot, memoId: string): MemoEditorSlot {
-  return { ...slot, memoId, routeId: memoId };
+/**
+ * The slot after the editor `editorId` wrote to `memoId` (its first save, or a copy), or `null`
+ * when nothing has to move: the view was left or shows another editor by now, or the address is
+ * right already. Pure.
+ */
+export function followedSlot(
+  current: MemoEditorSlot | null,
+  editorId: string,
+  memoId: string,
+): MemoEditorSlot | null {
+  if (current === null || current.editorId !== editorId || current.routeId === memoId) {
+    return null;
+  }
+  return { ...current, memoId, routeId: memoId };
 }
