@@ -26,6 +26,9 @@ export interface ServiceDeps {
 /** Thrown inside a walk when the token was refused, to end it and drop the token. */
 class TokenRefused extends Error {}
 
+/** Thrown inside a walk when the open file is out of reach and the page did not name its account. */
+class AccountUnclear extends Error {}
+
 function isString(value: unknown): value is string {
   return typeof value === 'string';
 }
@@ -56,7 +59,7 @@ async function walk(
       if (err instanceof DriveApiError && err.status === 401) {
         throw new TokenRefused();
       }
-      if (err instanceof DriveApiError && (err.status === 403 || err.status === 404)) {
+      if (err instanceof DriveApiError && err.status === 404) {
         return undefined;
       }
       throw err;
@@ -74,7 +77,11 @@ async function walk(
   return resolvePath(doc.fileId, {
     getFile: async (id) => {
       if (id === doc.fileId) {
-        return guard(() => getFile(token, id, deps.fetch));
+        const file = await guard(() => getFile(token, id, deps.fetch));
+        if (file === undefined && hint.email === undefined) {
+          throw new AccountUnclear();
+        }
+        return file;
       }
       const key = cacheKey('folder', account, id);
       const cached = await readCache(key, POLICY.cache.folderTtlMs, deps.now(), isCachedFile);
@@ -120,6 +127,9 @@ export async function answerPath(
       await dropTokens((stored) => stored.accessToken === token.accessToken);
       return { state: 'needs-sign-in' };
     }
+    if (err instanceof AccountUnclear) {
+      return { state: 'error', reason: 'wrong-account' };
+    }
     if (err instanceof DriveNetworkError || err instanceof DriveApiError) {
       return { state: 'error', reason: 'network' };
     }
@@ -136,12 +146,20 @@ export async function signInAndAnswer(
   if (!isSignInConfigured()) {
     return { state: 'not-configured' };
   }
+  // Another tab may have signed in for this account since the button was drawn.
+  const known = await answerPath(doc, hint, deps);
+  if (known.state === 'ready') {
+    return known;
+  }
   try {
     const result = await signIn(hint, deps.fetch, deps.now);
     if (result.outcome === 'wrong-account') {
       return { state: 'error', reason: 'wrong-account' };
     }
   } catch (err) {
+    if (err instanceof AuthError && err.reason === 'unreachable') {
+      return { state: 'error', reason: 'network' };
+    }
     if (err instanceof AuthError) {
       return {
         state: 'error',

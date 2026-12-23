@@ -10,7 +10,10 @@ import type { DriveFile } from '@/types';
 
 const API = 'https://www.googleapis.com/drive/v3';
 
-/** Drive answered with an HTTP error. 401 means the token is no good; 403 and 404, not visible. */
+/**
+ * Drive answered with an HTTP error. 401 means the token is no good and 404 that the account cannot
+ * see the file. A 403 is a limit or an administrator's policy, not a missing right.
+ */
 export class DriveApiError extends Error {
   readonly status: number;
   constructor(status: number) {

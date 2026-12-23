@@ -129,10 +129,12 @@ describe('signIn', () => {
     expect(await readToken('e.other@example.com', 0)).toBeDefined();
   });
 
-  it('turns a closed window into a cancelled sign-in', async () => {
+  it('tells a closed window from a sign-in page that could not be opened', async () => {
     overrideOAuthConfig(() => ({ clientId: 'c', scopes: ['s'] }));
-    await expect(signIn({}, createFakeDrive().fetch, () => 0)).rejects.toMatchObject({
-      reason: 'cancelled',
-    });
+    const failed = signIn({}, createFakeDrive().fetch, () => 0);
+    await expect(failed).rejects.toMatchObject({ reason: 'cancelled' });
+    getChromeFake().state.authAnswer = new Error('Authorization page could not be loaded.');
+    const unreachable = signIn({}, createFakeDrive().fetch, () => 0);
+    await expect(unreachable).rejects.toMatchObject({ reason: 'unreachable' });
   });
 });

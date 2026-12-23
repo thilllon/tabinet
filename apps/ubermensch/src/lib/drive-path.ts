@@ -3,8 +3,8 @@ import type { DriveFile, DrivePath, PathSegment } from '@/types';
 
 /**
  * Walks a file's parents up to My Drive or its shared drive. Pure: the Drive calls come in as
- * `deps`, which return `undefined` for a file or folder the account cannot see (403 / 404) and
- * throw for anything else (no token, network), which ends the walk.
+ * `deps`, which return `undefined` for a file or folder the account cannot see (404) and throw for
+ * anything else (no token, a limit, network), which ends the walk.
  */
 export interface PathDeps {
   getFile(id: string): Promise<DriveFile | undefined>;

@@ -149,8 +149,31 @@ describe('answerPath', () => {
   it('hides the location of a file the account cannot read', async () => {
     const { drive, deps } = setup();
     await signedIn(drive);
-    drive.forbidden.add('doc-1234567890');
+    drive.files.delete('doc-1234567890');
     expect(await answerPath(DOC, HINT, deps)).toEqual({ state: 'ready', path: { kind: 'hidden' } });
+  });
+
+  it('takes it for the wrong account when the page did not name one, and offers another', async () => {
+    const { drive, deps } = setup();
+    await saveToken(['u.0'], { accessToken: drive.token, email: drive.email, expiresAt: 1e9 });
+    drive.files.delete('doc-1234567890');
+    const page = { index: 0 };
+    const wrong = { state: 'error', reason: 'wrong-account' };
+    expect(await answerPath(DOC, page, deps)).toEqual(wrong);
+    await signInAndAnswer(DOC, page, deps);
+    expect(getChromeFake().state.authRequests).toHaveLength(1);
+  });
+
+  it('offers to try again when Drive refuses for now, and remembers nothing of it', async () => {
+    const { drive, deps } = setup();
+    await signedIn(drive);
+    // A limit or a policy, not a missing right: Google answers that with a 404.
+    for (const id of ['f1', 'doc-1234567890']) {
+      drive.forbidden.add(id);
+      expect(await answerPath(DOC, HINT, deps)).toEqual({ state: 'error', reason: 'network' });
+      drive.forbidden.clear();
+      expect(await answerPath(DOC, HINT, deps)).toMatchObject({ path: { kind: 'path' } });
+    }
   });
 
   it("takes an account's names from its own cache, whatever number the page has", async () => {
@@ -206,8 +229,23 @@ describe('signInAndAnswer', () => {
     ).toBe('kim@example.com');
   });
 
+  it('opens no window when another tab has signed in already', async () => {
+    const { drive, deps } = setup();
+    await signedIn(drive);
+    expect((await signInAndAnswer(DOC, HINT, deps)).state).toBe('ready');
+    expect(getChromeFake().state.authRequests).toEqual([]);
+  });
+
+  it('says so when the sign-in page cannot be reached', async () => {
+    const { deps } = setup();
+    getChromeFake().state.authAnswer = new Error('Authorization page could not be loaded.');
+    expect(await signInAndAnswer(DOC, HINT, deps)).toEqual({ state: 'error', reason: 'network' });
+  });
+
   it('reports a cancelled window, and a sign-in to another account', async () => {
     const { deps } = setup();
+    expect(await signInAndAnswer(DOC, HINT, deps)).toEqual({ state: 'error', reason: 'cancelled' });
+    getChromeFake().state.authAnswer = `https://${FAKE_EXTENSION_ID}.chromiumapp.org/#error=access_denied`;
     expect(await signInAndAnswer(DOC, HINT, deps)).toEqual({ state: 'error', reason: 'cancelled' });
     getChromeFake().state.authAnswer = (url) =>
       `https://${FAKE_EXTENSION_ID}.chromiumapp.org/#access_token=token-1&expires_in=3600&state=${new URL(url).searchParams.get('state') ?? ''}`;
