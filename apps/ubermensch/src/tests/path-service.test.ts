@@ -236,6 +236,26 @@ describe('signInAndAnswer', () => {
     expect(getChromeFake().state.authRequests).toEqual([]);
   });
 
+  it('opens no window for an account that is signed in when only Drive fails', async () => {
+    const { drive, deps } = setup();
+    await signedIn(drive);
+    const failure = { state: 'error', reason: 'network' };
+    drive.failNetwork = true;
+    expect(await signInAndAnswer(DOC, HINT, deps)).toEqual(failure);
+    drive.failNetwork = false;
+    drive.forbidden.add('doc-1234567890');
+    expect(await signInAndAnswer(DOC, HINT, deps)).toEqual(failure);
+    expect(getChromeFake().state.authRequests).toEqual([]);
+  });
+
+  it('opens one when Drive refuses the stored sign-in', async () => {
+    const { drive, deps } = setup();
+    await signedIn(drive);
+    drive.token = 'rotated';
+    await signInAndAnswer(DOC, HINT, deps);
+    expect(getChromeFake().state.authRequests).toHaveLength(1);
+  });
+
   it('says so when the sign-in page cannot be reached', async () => {
     const { deps } = setup();
     getChromeFake().state.authAnswer = new Error('Authorization page could not be loaded.');

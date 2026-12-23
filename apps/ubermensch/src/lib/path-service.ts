@@ -146,9 +146,13 @@ export async function signInAndAnswer(
   if (!isSignInConfigured()) {
     return { state: 'not-configured' };
   }
-  // Another tab may have signed in for this account since the button was drawn.
+  // Google's window helps only when the sign-in is missing, refused or another account's: not when
+  // another tab has signed in since the button was drawn, nor when it is Drive that fails.
   const known = await answerPath(doc, hint, deps);
-  if (known.state === 'ready') {
+  if (
+    known.state !== 'needs-sign-in' &&
+    !(known.state === 'error' && known.reason === 'wrong-account')
+  ) {
     return known;
   }
   try {
