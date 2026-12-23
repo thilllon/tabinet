@@ -22,7 +22,10 @@
  *  - the Sync row does not move what is under it while its status changes (SteadyText);
  *  - typing in the memo box and the passphrase fields commits no React render per keystroke
  *    (counted through React's DevTools hook, installed before the page's scripts);
- *  - Enter (or Ctrl+Enter in a memo) during IME composition neither submits nor saves.
+ *  - Enter (or Ctrl+Enter in a memo) during IME composition neither submits nor saves;
+ *  - the account dialogs give focus back to the button that opened them (after Delete cloud data,
+ *    which takes that button away, to Settings), stay with their fields when Google's window is
+ *    closed, and open again without the error of last time.
  *
  * No real account is ever used: Google's token is answered by a stub in the page, and the server
  * is the fake one. Exits 1 when any check fails. `ACCOUNT_UI_ONLY=<scenario,...>` runs a subset,
@@ -325,6 +328,15 @@ async function openChange(page: Page, lang: SupportedLocale): Promise<void> {
   await page.locator('#change-passphrase').waitFor({ timeout: UI_TIMEOUT });
 }
 
+/** Opens the dialog that asks before `key`'s action (Sign out, Delete cloud data). */
+async function openConfirm(page: Page, lang: SupportedLocale, key: string): Promise<void> {
+  await page
+    .getByRole('button', { name: msg(lang, key), exact: true })
+    .first()
+    .click();
+  await page.getByRole('alertdialog').or(page.getByRole('dialog').nth(1)).first().waitFor();
+}
+
 const LONG_MEMO = [
   'Quarterly planning notes for the reading group, with a title long enough to wrap onto a second line of the heading and then some more words to be cut',
   '',
@@ -586,8 +598,13 @@ const SCENARIOS: Scenario[] = [
     dialog: true,
     seed: (context) => ready(context),
     act: async ({ page, lang }) => openChange(page, lang),
-    probe: async ({ page }) => {
+    probe: async ({ page, lang }) => {
       await typingCommits(page, '#change-passphrase', 'change dialog: new passphrase field');
+      await googleClosed(page, 'Enter', 'change dialog: Google closed, sent from a field');
+      await googleClosed(page, 'Space', 'change dialog: Google closed, sent with the button');
+      await escapeReturnsFocus(page, lang, 'settingsAccountChangePassphrase', 'change dialog');
+      await openChange(page, lang);
+      // Last: its control leaves the dialog waiting for Google.
       await imeEnter(page, '#change-passphrase-repeat', 'change dialog: Enter in composition');
     },
   },
@@ -604,6 +621,16 @@ const SCENARIOS: Scenario[] = [
       await page.locator('#change-passphrase-repeat').press('Enter');
       await page.getByRole('alert').waitFor({ timeout: UI_TIMEOUT });
     },
+    probe: async ({ page, lang }) => {
+      const where = 'change dialog: opened again after an error';
+      await escapeReturnsFocus(page, lang, 'settingsAccountChangePassphrase', where);
+      await openChange(page, lang);
+      probes += 1;
+      const left = await page.getByRole('alert').count();
+      if (left > 0) {
+        fail(where, 'old error', `${left} error lines from last time`);
+      }
+    },
   },
   {
     name: 'delete-dialog',
@@ -611,12 +638,11 @@ const SCENARIOS: Scenario[] = [
     view: 'settings',
     dialog: true,
     seed: (context) => ready(context),
-    act: async ({ page, lang }) => {
-      await page
-        .getByRole('button', { name: msg(lang, 'settingsAccountDelete'), exact: true })
-        .first()
-        .click();
-      await page.getByRole('alertdialog').or(page.getByRole('dialog').nth(1)).first().waitFor();
+    act: async ({ page, lang }) => openConfirm(page, lang, 'settingsAccountDelete'),
+    probe: async ({ page, lang }) => {
+      await escapeReturnsFocus(page, lang, 'settingsAccountDelete', 'delete dialog');
+      await openConfirm(page, lang, 'settingsAccountDelete');
+      await deletedKeepsFocus(page, lang);
     },
   },
   {
@@ -625,13 +651,9 @@ const SCENARIOS: Scenario[] = [
     view: 'settings',
     dialog: true,
     seed: (context) => ready(context),
-    act: async ({ page, lang }) => {
-      await page
-        .getByRole('button', { name: msg(lang, 'settingsAccountSignOut'), exact: true })
-        .first()
-        .click();
-      await page.getByRole('alertdialog').or(page.getByRole('dialog').nth(1)).first().waitFor();
-    },
+    act: async ({ page, lang }) => openConfirm(page, lang, 'settingsAccountSignOut'),
+    probe: async ({ page, lang }) =>
+      escapeReturnsFocus(page, lang, 'settingsAccountSignOut', 'sign-out dialog'),
   },
   {
     name: 'memo-new',
@@ -1236,6 +1258,97 @@ async function imeEnter(page: Page, selector: string, where: string): Promise<vo
   const control = await page.evaluate(() => (window as unknown as { __submits: number }).__submits);
   if (control <= submits) {
     fail(where, 'IME composition', 'a plain Enter did not submit either: the check proves nothing');
+  }
+}
+
+/** Escape closes the dialog over Settings, and focus is on the button that opened it. */
+async function escapeReturnsFocus(
+  page: Page,
+  lang: SupportedLocale,
+  opener: string,
+  where: string,
+): Promise<void> {
+  probes += 1;
+  await page.keyboard.press('Escape');
+  const button = page.getByRole('button', { name: msg(lang, opener), exact: true }).first();
+  const back = await until(
+    async () =>
+      (await page.getByRole('dialog').count()) === 1 &&
+      (await button.evaluate((el) => el === document.activeElement)),
+    (done) => done,
+  );
+  if (!back) {
+    fail(where, 'focus', 'after Escape focus is not on the button that opened the dialog');
+  }
+}
+
+/** Whether focus is on or in a dialog (Settings, or one over it). */
+async function focusInDialog(page: Page): Promise<boolean> {
+  return page.evaluate(() => (document.activeElement?.closest('[role="dialog"]') ?? null) !== null);
+}
+
+/** Google's window closed without an answer: the change dialog, its fields and the focus stay. */
+async function googleClosed(page: Page, by: 'Enter' | 'Space', where: string): Promise<void> {
+  probes += 1;
+  await page.evaluate(() => {
+    const w = window as unknown as { __google: number };
+    w.__google = 0;
+    const identity = chrome.identity as unknown as Record<string, unknown>;
+    identity.getAuthToken = () => {
+      w.__google += 1;
+      // Not at once: a button that waits for less than a frame would keep the focus anyway.
+      return new Promise((_, reject) => {
+        setTimeout(() => reject(new Error('The user did not approve access.')), 300);
+      });
+    };
+  });
+  await page.locator('#change-passphrase').fill(PASSPHRASE);
+  await page.locator('#change-passphrase-repeat').fill(PASSPHRASE);
+  if (by === 'Space') {
+    await page.getByRole('dialog').last().locator('button[type="submit"]').focus();
+  }
+  await page.keyboard.press(by);
+  const asked = await until(
+    () => page.evaluate(() => (window as unknown as { __google: number }).__google),
+    (count) => count > 0,
+  );
+  // Long enough for a dialog that closes to be gone, its fade included.
+  await new Promise((resolve) => setTimeout(resolve, 900));
+  const fields = await page
+    .locator('#change-passphrase, #change-passphrase-repeat')
+    .evaluateAll((els) => els.map((el) => (el as HTMLInputElement).value));
+  if (asked !== 1) {
+    fail(where, 'cancelled', `Google was asked ${asked} times: the check proves nothing`);
+  }
+  if (fields.length !== 2 || fields.some((value) => value !== PASSPHRASE)) {
+    fail(where, 'cancelled', `the dialog closed or lost its fields (${fields.length} left)`);
+  } else if (!(await focusInDialog(page))) {
+    fail(where, 'focus', 'focus left the dialog');
+  }
+}
+
+/** Delete cloud data, confirmed with the mouse, takes its button away: focus stays in Settings. */
+async function deletedKeepsFocus(page: Page, lang: SupportedLocale): Promise<void> {
+  probes += 1;
+  const where = 'delete dialog: after the deletion';
+  await stubGoogle(page);
+  await page.evaluate(() => {
+    const identity = chrome.identity as unknown as Record<string, unknown>;
+    identity.clearAllCachedAuthTokens = () => Promise.resolve();
+  });
+  await page
+    .getByRole('dialog')
+    .last()
+    .getByRole('button', { name: msg(lang, 'settingsAccountDelete'), exact: true })
+    .click();
+  const signIn = page.getByRole('button', {
+    name: msg(lang, 'settingsAccountSignIn'),
+    exact: true,
+  });
+  await signIn.waitFor({ timeout: UI_TIMEOUT });
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  if (!(await focusInDialog(page))) {
+    fail(where, 'focus', 'focus is behind the open Settings dialog');
   }
 }
 

@@ -210,6 +210,28 @@ export function App() {
   const memoSlot = useRef<MemoEditorSlot | null>(null);
   // None once the view is left: a save that ends later must not bring the person back.
   memoSlot.current = page.view === 'memo' ? memoEditorFor(memoSlot.current, page.id) : null;
+  // The first save of a new memo can end while the address is not the memo's (Settings opened over
+  // it): the address then follows once it is the memo's again, or Settings would close by itself.
+  const lateFollow = useRef<{ editorId: string; id: string } | null>(null);
+  const followMemo = (editorId: string, id: string) => {
+    const followed = followedSlot(memoSlot.current, editorId, id);
+    if (followed === null) {
+      return;
+    }
+    if (window.location.hash !== formatRoute({ view: 'memo', id: memoSlot.current?.routeId })) {
+      lateFollow.current = { editorId, id };
+      return;
+    }
+    memoSlot.current = followed;
+    navigate({ view: 'memo', id }, true);
+  };
+  useEffect(() => {
+    const late = lateFollow.current;
+    if (route.view === 'memo' && late !== null) {
+      lateFollow.current = null;
+      followMemo(late.editorId, late.id);
+    }
+  });
 
   const { saved, history } = useMemo(() => splitByKind(sessions), [sessions]);
   const recovered = recoveredSnapshot(history);
@@ -633,15 +655,10 @@ export function App() {
           editorId={slot.editorId}
           memoId={slot.memoId}
           isNew={slot.isNew}
-          onFollow={(id) => {
-            const followed = followedSlot(memoSlot.current, slot.editorId, id);
-            if (followed !== null) {
-              memoSlot.current = followed;
-              navigate({ view: 'memo', id }, true);
-            }
-          }}
+          onFollow={(id) => followMemo(slot.editorId, id)}
           onDeleted={memoDeleted}
-          onGone={() => navigate(HOME, true)}
+          // Deleted elsewhere: with Settings open over it, only the pane behind changes.
+          onGone={() => (settingsOpen ? resetPage(HOME) : navigate(HOME, true))}
           onNotice={announce}
           onLeftUnsaved={memoLeftUnsaved}
         />

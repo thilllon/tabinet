@@ -53,6 +53,9 @@ export function ChangePassphraseDialog({
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (busy) {
+      return;
+    }
     const form = new FormData(event.currentTarget);
     const passphrase = formText(form, 'passphrase');
     const found = newPassphraseProblem(passphrase, formText(form, 'repeated'));
@@ -114,7 +117,14 @@ export function ChangePassphraseDialog({
             >
               {t('commonCancel')}
             </Button>
-            <Button type="submit" disabled={busy} title={t('settingsAccountChangeTitle')}>
+            {/* Not `disabled`: that drops the focus, and the dialog stays when Google's window is
+              closed without an answer. */}
+            <Button
+              type="submit"
+              aria-disabled={busy || undefined}
+              className="aria-disabled:cursor-default aria-disabled:opacity-50"
+              title={t('settingsAccountChangeTitle')}
+            >
               <KeyRound />
               {t('settingsAccountChangePassphrase')}
             </Button>

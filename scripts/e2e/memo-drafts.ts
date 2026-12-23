@@ -3,7 +3,8 @@
  * draft synchronously on `pagehide` and the worker adopts it, so closing the tab, reloading it or
  * navigating away within the autosave interval loses nothing; and a language change synced while
  * typing saves the text before the page reloads into the new language. Leaving a memo for another
- * view of the app keeps its text too, leaves no extra memo, and stays where the person went.
+ * view of the app keeps its text too, leaves no extra memo, and stays where the person went; so
+ * does Settings opened over a memo that is still being saved, or deleted meanwhile.
  *
  *   pnpm build && pnpm e2e:memo-drafts
  *
@@ -26,6 +27,8 @@ const RUNS = Number.parseInt(process.env.MEMO_RUNS ?? '30', 10);
 const INSIDE_RUNS = Number.parseInt(process.env.MEMO_INSIDE_RUNS ?? '3', 10);
 /** Long enough for a save that ends after the view was left. */
 const SETTLE_MS = 400;
+/** A person's press lasts a while: the memo is saved, and its row moves, while the button is down. */
+const PRESS = { delay: 80 };
 
 interface StoredMemo {
   id: string;
@@ -113,13 +116,13 @@ const sidebarLink = (page: Page, name: string) =>
 
 /** The ways out of a memo that stay inside the app, and the address each leads to. */
 const WAYS_OUT: { name: string; go(page: Page): Promise<unknown>; hash: string }[] = [
-  { name: 'Open tabs', go: (page) => sidebarLink(page, 'Open tabs').click(), hash: '#open' },
+  { name: 'Open tabs', go: (page) => sidebarLink(page, 'Open tabs').click(PRESS), hash: '#open' },
   {
     name: 'another memo',
-    go: (page) => sidebarLink(page, 'the other memo').click(),
+    go: (page) => sidebarLink(page, 'the other memo').click(PRESS),
     hash: `#memo/${OTHER}`,
   },
-  { name: 'New memo', go: (page) => sidebarLink(page, 'New memo').click(), hash: '#memo/new' },
+  { name: 'New memo', go: (page) => sidebarLink(page, 'New memo').click(PRESS), hash: '#memo/new' },
   { name: 'Back', go: (page) => page.goBack(), hash: '#open' },
   {
     name: 'a search',
@@ -127,6 +130,18 @@ const WAYS_OUT: { name: string; go(page: Page): Promise<unknown>; hash: string }
     hash: '#search/memo',
   },
 ];
+
+const settingsLink = (page: Page) => page.getByRole('link', { name: 'Settings' }).first();
+
+/** Settings is still open a while later: nothing that ends behind it may close it. */
+async function settingsStays(page: Page): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+  const { hash } = new URL(page.url());
+  const dialogs = await page.getByRole('dialog').count();
+  if (hash !== '#settings' || dialogs !== 1) {
+    throw new Error(`Settings closed by itself: on ${hash}, ${dialogs} dialogs`);
+  }
+}
 
 const results: { name: string; ok: boolean; detail: string }[] = [];
 
@@ -221,7 +236,7 @@ async function main(): Promise<void> {
             });
             await seedMemos(home, { [MINE]: 'my memo', [OTHER]: 'the other memo' });
             await inside.goto(ext.pageUrl('app.html#open'));
-            await sidebarLink(inside, start === MINE ? 'my memo' : 'New memo').click();
+            await sidebarLink(inside, start === MINE ? 'my memo' : 'New memo').click(PRESS);
             const box = inside.getByRole('textbox', { name: 'Memo text' });
             await box.waitFor({ timeout: UI_TIMEOUT });
             await box.press('End');
@@ -241,6 +256,93 @@ async function main(): Promise<void> {
       }
     }
     await inside.close();
+
+    await check('Settings opened over a memo still being saved stays open', async () => {
+      const typed = 'typed before Settings';
+      const page = await ext.context.newPage();
+      await page.goto(ext.pageUrl('app.html#memo/new'));
+      const box = page.getByRole('textbox', { name: 'Memo text' });
+      await box.waitFor({ timeout: UI_TIMEOUT });
+      await box.pressSequentially(typed);
+      // No delay, like the tap of a finger: the memo's first save ends after Settings has opened.
+      await settingsLink(page).click();
+      await settingsStays(page);
+      await page.keyboard.press('Escape');
+      const hash = await until(
+        async () => new URL(page.url()).hash,
+        (value) => value.startsWith('#memo/') && value !== '#memo/new',
+      );
+      const memo = await storedMemo(ext, hash.slice('#memo/'.length));
+      if (memo?.text !== typed) {
+        throw new Error(`after Settings: on ${hash} with ${JSON.stringify(memo)}`);
+      }
+      await sidebarLink(page, 'New memo').click(PRESS);
+      const next = await until(
+        () => box.inputValue(),
+        (value) => value === '',
+      );
+      if (next !== '') {
+        throw new Error(`New memo still shows ${JSON.stringify(next)}`);
+      }
+      await page.close();
+      return 'stayed, then showed the stored memo';
+    });
+
+    await check('Settings stays open when the memo behind it is deleted elsewhere', async () => {
+      const id = 'e2e-gone';
+      await seedMemo(home, id, 'going away');
+      const page = await openMemo(ext, id);
+      await settingsLink(page).click(PRESS);
+      await page.getByRole('dialog').waitFor({ timeout: UI_TIMEOUT });
+      const other = await openMemo(ext, id);
+      await other.getByRole('button', { name: 'Delete', exact: true }).click(PRESS);
+      await until(
+        () => storedMemo(ext, id),
+        (value) => value === undefined,
+      );
+      await settingsStays(page);
+      await page.keyboard.press('Escape');
+      const hash = await until(
+        async () => new URL(page.url()).hash,
+        (value) => value === '#open',
+      );
+      if (hash !== '#open') {
+        throw new Error(`after Settings: on ${hash}`);
+      }
+      await page.close();
+      await other.close();
+      return 'stayed, then showed the open tabs';
+    });
+
+    await check('closing the tab while the last save still waits keeps the text', async () => {
+      const id = 'e2e-late-save';
+      const typed = 'typed before the tab closed';
+      await seedMemo(home, id, 'before');
+      const page = await openMemo(ext, id);
+      await page.getByRole('textbox', { name: 'Memo text' }).fill(typed);
+      // The lock every write takes last, held for a moment as a sync holds it.
+      await home.evaluate(() => {
+        void navigator.locks.request(
+          'tab-organizer:sessions',
+          () => new Promise((resolve) => setTimeout(resolve, 1500)),
+        );
+      });
+      await sidebarLink(page, 'Open tabs').click(PRESS);
+      await page.getByRole('heading', { name: 'Open tabs' }).waitFor({ timeout: UI_TIMEOUT });
+      await leave(page, 'close');
+      const early = await storedMemo(ext, id);
+      if (early?.text !== 'before') {
+        throw new Error('the save did not wait: the check proves nothing');
+      }
+      const memo = await until(
+        () => storedMemo(ext, id),
+        (value) => value?.text === typed,
+      );
+      if (memo?.text !== typed) {
+        throw new Error(`stored ${JSON.stringify(memo?.text)}`);
+      }
+      return 'left as a draft and adopted';
+    });
 
     for (const how of ['close', 'reload', 'navigate'] as const) {
       for (const [label, size] of [

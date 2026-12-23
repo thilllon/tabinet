@@ -135,9 +135,11 @@ export function MemoEditor({
       element?.removeEventListener('blur', quietFlush);
       element?.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('pagehide', onPageHide);
       window.removeEventListener('pageshow', onPageShow);
-      flush(true).catch(() => undefined);
+      // The draft stays possible until this last save has settled: the tab may close before.
+      flush(true)
+        .catch(() => undefined)
+        .finally(() => window.removeEventListener('pagehide', onPageHide));
     };
   }, [editorId, session]);
 
