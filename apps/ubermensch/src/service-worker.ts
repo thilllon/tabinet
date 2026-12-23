@@ -55,8 +55,9 @@ async function resync(inject: boolean): Promise<void> {
   }
 }
 
-chrome.runtime.onInstalled.addListener(() => {
-  void resync(false);
+chrome.runtime.onInstalled.addListener((details) => {
+  // The copies in open Docs tabs lost their extension with the update: put new ones in.
+  void resync(details.reason === 'update');
 });
 
 chrome.runtime.onStartup.addListener(() => {

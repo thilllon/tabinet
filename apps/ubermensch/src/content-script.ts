@@ -8,14 +8,26 @@ import { findAccountEmail, findMountAnchor } from '@/lib/docs-dom';
 import { parseDocUrl } from '@/lib/docs-url';
 import { isPathAnswer, isStopMessage, type PathRequest } from '@/lib/messages';
 import { loadingView, pathView, type PathView } from '@/lib/path-format';
-import { createHost, renderView } from '@/lib/path-mount';
+import { createHost, HOST_ATTRIBUTE, renderView } from '@/lib/path-mount';
 import type { DocRef, PathAnswer } from '@/types';
 
 const RUNNING_FLAG = '__ubermenschDrivePath';
 /** How long DOM changes are let settle before the mount is checked again. */
 const SETTLE_MS = 250;
 
+/**
+ * Whether the extension is still there. An update, a reload or its removal leaves this copy running
+ * in the page without one, and from then on reading a message or sending one throws.
+ */
+function isConnected(): boolean {
+  return chrome.runtime?.id !== undefined;
+}
+
 function start(): void {
+  // What such a copy left behind: it ran in a world of its own, so its flag is not seen here.
+  document.querySelectorAll(`[${HOST_ATTRIBUTE}]`).forEach((left) => {
+    left.remove();
+  });
   const { host, root } = createHost(document);
   let current: DocRef | undefined;
   let request = 0;
@@ -51,6 +63,10 @@ function start(): void {
   };
 
   const load = async (interactive: boolean): Promise<void> => {
+    if (!isConnected()) {
+      stop();
+      return;
+    }
     const doc = current;
     if (doc === undefined) {
       return;
@@ -67,6 +83,10 @@ function start(): void {
   const check = (): void => {
     timer = undefined;
     if (stopped) {
+      return;
+    }
+    if (!isConnected()) {
+      stop();
       return;
     }
     const doc = parseDocUrl(location.href);

@@ -72,6 +72,22 @@ describe('the service worker', () => {
     expect(state.authRequests).toEqual([]);
   });
 
+  it('puts the new version into open Docs tabs after an update, and only then', async () => {
+    await loadWorker();
+    const { state, fire } = getChromeFake();
+    state.grantedOrigins.add('https://docs.google.com/*');
+    state.tabs = [{ id: 1, url: 'https://docs.google.com/document/d/abc/edit' }];
+    fire.installed('install');
+    await vi.waitFor(() => {
+      expect(state.registered.size).toBe(1);
+    });
+    expect(state.injected).toEqual([]);
+    fire.installed('update');
+    await vi.waitFor(() => {
+      expect(state.injected).toEqual([{ tabId: 1, files: ['assets/content-script.js'] }]);
+    });
+  });
+
   it('opens the options page on an icon click', async () => {
     await loadWorker();
     getChromeFake().fire.actionClicked();

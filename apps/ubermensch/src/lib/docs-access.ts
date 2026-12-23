@@ -59,8 +59,9 @@ export async function syncContentScript(file: string): Promise<'registered' | 'u
 }
 
 /**
- * Right after access is granted, the Docs tabs already open get the script too, so the person does
- * not have to reload them. A tab that refuses (still loading, an error page) is skipped.
+ * Right after access is granted, and after an update, the Docs tabs already open get the script too,
+ * so the person does not have to reload them. A tab that refuses (still loading, an error page) is
+ * skipped.
  */
 export async function injectIntoOpenDocs(file: string): Promise<number> {
   const tabs = await chrome.tabs.query({ url: [...DOCS_CONTENT_MATCHES] });

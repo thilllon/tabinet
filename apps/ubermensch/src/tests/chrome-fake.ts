@@ -89,10 +89,12 @@ export interface ChromeFake {
   chrome: typeof chrome;
   state: FakeState;
   fire: {
-    installed(): void;
+    installed(reason?: 'install' | 'update'): void;
     startup(): void;
     actionClicked(): void;
     message(message: unknown, sender?: chrome.runtime.MessageSender): Promise<unknown>;
+    /** The extension goes away under its pages: what a copy left in one still sees of `chrome`. */
+    invalidated(): void;
   };
 }
 
@@ -316,8 +318,8 @@ export function createChromeFake(): ChromeFake {
     chrome: fake as unknown as typeof chrome,
     state,
     fire: {
-      installed: () => {
-        installed.emit({ reason: 'install' });
+      installed: (reason = 'install') => {
+        installed.emit({ reason });
       },
       startup: () => {
         startup.emit();
@@ -332,6 +334,13 @@ export function createChromeFake(): ChromeFake {
             resolve(undefined);
           }
         }),
+      invalidated: () => {
+        const gone = (): never => {
+          throw new Error('Extension context invalidated.');
+        };
+        Object.assign(fake.runtime, { id: undefined, sendMessage: gone });
+        Object.assign(fake.i18n, { getMessage: gone });
+      },
     },
   };
 }

@@ -55,8 +55,8 @@ creditworthiness. Google's handling of your account is covered by Google's own p
 - `identity`: Google sign-in from your click on "Show folder".
 - `storage`: the in-memory session storage for the token and the short cache.
 - `scripting`: registering the extension's packaged script on docs.google.com once you grant
-  access, and adding it to Docs tabs already open at that moment. When you turn access off, it is
-  taken out of open tabs too.
+  access, and adding it to Docs tabs already open at that moment or when the extension updates.
+  When you turn access off, it is taken out of open tabs too.
 - `https://docs.google.com/*` (optional, asked for only when you turn on "Access to Google Docs",
   removable there): lets that script show the folder path next to the title of Docs, Sheets and
   Slides files.

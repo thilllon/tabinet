@@ -63,6 +63,8 @@ export interface PageFake {
   click(): void;
   /** Another file in the same page, without a load. */
   goTo(href: string): void;
+  /** The next copy of the script gets a world of its own, as after an update of the extension. */
+  newWorld(): void;
 }
 
 export function installPageFake(href: string): PageFake {
@@ -114,6 +116,9 @@ export function installPageFake(href: string): PageFake {
     goTo: (next) => {
       globals.location.href = next;
       observers.forEach((changed) => changed());
+    },
+    newWorld: () => {
+      Reflect.set(globalThis, 'window', new EventTarget());
     },
   };
 }

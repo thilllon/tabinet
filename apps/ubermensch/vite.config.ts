@@ -37,7 +37,8 @@ const manifest = defineManifest((env) => ({
   },
   // `identity`: `launchWebAuthFlow`, only from a click on "Show folder". `storage`: tokens and the
   // short cache in `chrome.storage.session`. `scripting`: registering the content script once
-  // docs.google.com is granted, and injecting it into Docs tabs already open at that moment.
+  // docs.google.com is granted, and injecting it into Docs tabs already open at that moment or
+  // when the extension updates.
   // No `tabs`: one tab query filters by docs.google.com, which the host permission covers; the
   // other, to tell every tab that access is gone, uses no address.
   permissions: ['identity', 'storage', 'scripting'],

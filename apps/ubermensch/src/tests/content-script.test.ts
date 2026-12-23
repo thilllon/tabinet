@@ -83,4 +83,34 @@ describe('the content script', () => {
       expect(page.labels()).toEqual(['Projects']);
     });
   });
+
+  describe('when the extension was updated, reloaded or removed under the page', () => {
+    it('leaves instead of keeping a button that does nothing', async () => {
+      const { state, fire } = getChromeFake();
+      state.answer = () => ({ state: 'needs-sign-in' });
+      await inject();
+      fire.invalidated();
+      page.click();
+      await settle();
+      expect(page.labels()).toEqual([]);
+    });
+
+    it('does not keep the folder of one file next to the title of another', async () => {
+      const { state, fire } = getChromeFake();
+      state.answer = () => folder('Projects');
+      await inject();
+      fire.invalidated();
+      page.goTo(DOC_B);
+      await settle();
+      expect(page.labels()).toEqual([]);
+    });
+
+    it('gives way to the copy of the next version', async () => {
+      getChromeFake().state.answer = () => ({ state: 'needs-sign-in' });
+      await inject();
+      page.newWorld();
+      await inject();
+      expect(page.labels()).toEqual(['Show folder']);
+    });
+  });
 });
