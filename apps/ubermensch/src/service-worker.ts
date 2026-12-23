@@ -1,5 +1,17 @@
-import { injectIntoOpenDocs, syncContentScript, touchesDocsAccess } from '@/lib/docs-access';
-import { isOwnContentScript, isPathRequest, type PathRequest } from '@/lib/messages';
+import {
+  hasDocsAccess,
+  injectIntoOpenDocs,
+  stopInOpenTabs,
+  syncContentScript,
+  touchesDocsAccess,
+} from '@/lib/docs-access';
+import {
+  isOwnContentScript,
+  isPathRequest,
+  type PathRequest,
+  STOP_MESSAGE,
+  type StopMessage,
+} from '@/lib/messages';
 import { answerPath, type ServiceDeps, signInAndAnswer } from '@/lib/path-service';
 import type { PathAnswer } from '@/types';
 
@@ -8,8 +20,8 @@ import contentScriptFile from './content-script.ts?iife';
 /*
  * The service worker: event wiring only, every listener registered synchronously at module top
  * level. The work is in src/lib/. It answers the content script's questions (Drive is called from
- * here, never from the page), keeps the content script registered exactly while docs.google.com
- * access is granted, and opens the options page on an icon click.
+ * here, never from the page), keeps the content script registered, and running in open tabs,
+ * exactly while docs.google.com access is granted, and opens the options page on an icon click.
  */
 
 const deps: ServiceDeps = {
@@ -18,8 +30,11 @@ const deps: ServiceDeps = {
 };
 
 /** Answers one request from the content script. Never throws: a failure is an `error` answer. */
-export async function handleRequest(request: PathRequest): Promise<PathAnswer> {
+export async function handleRequest(request: PathRequest): Promise<PathAnswer | StopMessage> {
   try {
+    if (!(await hasDocsAccess())) {
+      return STOP_MESSAGE; // a copy that has not heard yet: no sign-in and no Drive for it either
+    }
     return request.type === 'ubermensch:sign-in'
       ? await signInAndAnswer(request.doc, request.account, deps)
       : await answerPath(request.doc, request.account, deps);
@@ -57,6 +72,7 @@ chrome.permissions.onAdded.addListener((permissions) => {
 chrome.permissions.onRemoved.addListener((permissions) => {
   if (touchesDocsAccess(permissions)) {
     void resync(false);
+    void stopInOpenTabs();
   }
 });
 

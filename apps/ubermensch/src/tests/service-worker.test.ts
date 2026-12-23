@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { STOP_MESSAGE } from '@/lib/messages';
+
 import { getChromeFake } from './setup';
 
 vi.mock('../content-script.ts?iife', () => ({ default: 'assets/content-script.js' }));
@@ -22,6 +24,8 @@ const REQUEST = {
   account: {},
 };
 
+const DOCS_ACCESS = { origins: ['https://docs.google.com/*'] };
+
 describe('the service worker', () => {
   it('registers the content script on install only when access is granted', async () => {
     await loadWorker();
@@ -30,14 +34,42 @@ describe('the service worker', () => {
     await vi.waitFor(() => {
       expect(fake.state.registered.size).toBe(0);
     });
-    await chrome.permissions.request({ origins: ['https://docs.google.com/*'] });
+    await chrome.permissions.request(DOCS_ACCESS);
     await vi.waitFor(() => {
       expect(fake.state.registered.get('drive-path')?.js).toEqual(['assets/content-script.js']);
     });
-    await chrome.permissions.remove({ origins: ['https://docs.google.com/*'] });
+    await chrome.permissions.remove(DOCS_ACCESS);
     await vi.waitFor(() => {
       expect(fake.state.registered.size).toBe(0);
     });
+  });
+
+  it('tells every open tab to stop when access is switched off', async () => {
+    await loadWorker();
+    const { state } = getChromeFake();
+    await chrome.permissions.request(DOCS_ACCESS);
+    state.tabs = [
+      { id: 1, url: 'https://example.com/' },
+      { id: 2, url: 'https://docs.google.com/document/d/abc/edit', script: 'frozen' },
+      { id: 3, url: 'https://docs.google.com/document/d/def/edit', script: 'running' },
+    ];
+    await chrome.permissions.remove(DOCS_ACCESS);
+    // Neither the tab without a script nor the one that never answers holds up the last.
+    await vi.waitFor(() => {
+      expect(state.tabMessages).toEqual(
+        [1, 2, 3].map((tabId) => ({ tabId, message: STOP_MESSAGE })),
+      );
+    });
+  });
+
+  it('refuses a page that still asks, or signs in, after access was switched off', async () => {
+    await loadWorker('client');
+    const { state, fire } = getChromeFake();
+    expect(await fire.message(REQUEST, DOCS_SENDER)).toEqual(STOP_MESSAGE);
+    expect(await fire.message({ ...REQUEST, type: 'ubermensch:sign-in' }, DOCS_SENDER)).toEqual(
+      STOP_MESSAGE,
+    );
+    expect(state.authRequests).toEqual([]);
   });
 
   it('opens the options page on an icon click', async () => {
@@ -49,6 +81,7 @@ describe('the service worker', () => {
   it('answers its own content script on Docs and ignores everyone else', async () => {
     await loadWorker('');
     const fake = getChromeFake();
+    await chrome.permissions.request(DOCS_ACCESS);
     expect(await fake.fire.message(REQUEST, DOCS_SENDER)).toEqual({ state: 'not-configured' });
     expect(
       await fake.fire.message(REQUEST, { ...DOCS_SENDER, url: 'https://example.com/' }),
@@ -59,6 +92,7 @@ describe('the service worker', () => {
   it('asks for a sign-in, and never opens one, for a plain request', async () => {
     await loadWorker('client');
     const fake = getChromeFake();
+    await chrome.permissions.request(DOCS_ACCESS);
     expect(await fake.fire.message(REQUEST, DOCS_SENDER)).toEqual({ state: 'needs-sign-in' });
     expect(fake.state.authRequests).toEqual([]);
   });

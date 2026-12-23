@@ -6,7 +6,7 @@
  */
 import { findAccountEmail, findMountAnchor } from '@/lib/docs-dom';
 import { parseDocUrl } from '@/lib/docs-url';
-import { isPathAnswer, type PathRequest } from '@/lib/messages';
+import { isPathAnswer, isStopMessage, type PathRequest } from '@/lib/messages';
 import { loadingView, pathView, type PathView } from '@/lib/path-format';
 import { createHost, renderView } from '@/lib/path-mount';
 import type { DocRef, PathAnswer } from '@/types';
@@ -38,6 +38,10 @@ function start(): void {
     };
     try {
       const answer: unknown = await chrome.runtime.sendMessage(message);
+      if (isStopMessage(answer)) {
+        stop();
+        return undefined;
+      }
       return isPathAnswer(answer) ? answer : { state: 'error', reason: 'unknown' };
     } catch {
       // The extension was reloaded or removed under this page: take our element away and stop.
@@ -95,18 +99,29 @@ function start(): void {
 
   const observer = new MutationObserver(schedule);
 
+  const onMessage = (message: unknown): void => {
+    if (isStopMessage(message)) {
+      stop();
+    }
+  };
+
   function stop(): void {
     stopped = true;
     observer.disconnect();
+    window.removeEventListener('popstate', schedule);
+    chrome.runtime?.onMessage?.removeListener(onMessage);
     if (timer !== undefined) {
       clearTimeout(timer);
     }
     host.remove();
+    // Access may come back while this page stays open: let a new copy in.
+    Reflect.deleteProperty(window, RUNNING_FLAG);
   }
 
   draw(view);
   observer.observe(document.documentElement, { childList: true, subtree: true });
   window.addEventListener('popstate', schedule);
+  chrome.runtime.onMessage.addListener(onMessage);
   check();
 }
 

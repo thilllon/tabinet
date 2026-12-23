@@ -1,4 +1,5 @@
 import { DOCS_CONTENT_MATCHES, DOCS_ORIGINS } from '@/constants';
+import { STOP_MESSAGE } from '@/lib/messages';
 
 /**
  * Access to docs.google.com is an optional host permission: nothing runs on Google Docs until the
@@ -76,4 +77,21 @@ export async function injectIntoOpenDocs(file: string): Promise<number> {
     }
   }
   return injected;
+}
+
+/**
+ * Right after access is taken away, the copies already running in open tabs are told to remove
+ * themselves: unregistering only keeps the script out of later page loads. Every tab is asked,
+ * because without access Chrome no longer says which ones show Docs, and all at once, because a
+ * frozen tab answers only when it is next looked at.
+ */
+export async function stopInOpenTabs(): Promise<void> {
+  const tabs = await chrome.tabs.query({});
+  await Promise.allSettled(
+    tabs.map(async (tab) => {
+      if (tab.id !== undefined) {
+        await chrome.tabs.sendMessage(tab.id, STOP_MESSAGE);
+      }
+    }),
+  );
 }
