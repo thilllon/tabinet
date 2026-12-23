@@ -26,6 +26,9 @@ export interface PageMetrics {
   devicePixelRatio: number;
   /** Whether the whole document scrolls (else the largest scrolling element). */
   documentScrolls: boolean;
+  /** The page's own address and title, for when the tab Chrome handed over carries neither. */
+  url: string;
+  title: string;
 }
 
 export type PrepareResult = PageMetrics | { ok: false; reason: 'pdf' };
@@ -35,7 +38,8 @@ export type PrepareResult = PageMetrics | { ok: false; reason: 'pdf' };
  * - `prepare`: picks the scrolling area (the document, else the largest visible scrolling
  *   element), turns smooth scrolling off, hides an overlay scrollbar, and measures.
  * - `scroll`: scrolls the area to `arg`, waits two frames for paint, returns where it really is.
- * - `hide`: hides every fixed and sticky element (visibility only, so nothing moves).
+ * - `hide`: hides every fixed element (visibility only, so nothing moves) and unsticks every
+ *   sticky one, leaving out the scrolling area and the boxes around it.
  * - `restore`: puts every style back and scrolls to where the page was. Safe to run twice.
  */
 export async function capturePageStep(
@@ -86,13 +90,22 @@ export async function capturePageStep(
       return { ok: false, reason: 'pdf' } as const;
     }
     const root = document.scrollingElement ?? document.documentElement;
-    const viewport = document.documentElement;
+    const html = document.documentElement;
+    // The element whose client size is the viewport, scrollbars left out: the html element, but
+    // the body in quirks mode (no doctype), where the html element measures its whole content.
+    const viewport =
+      document.compatMode === 'BackCompat' && document.body !== null ? document.body : html;
     let scroller: Element = root;
     let documentScrolls = root.scrollHeight > viewport.clientHeight + 1;
     if (!documentScrolls) {
-      // An app that scrolls inside an element: take the largest one that is on screen.
+      // An app that scrolls inside an element: take the largest one that is on screen. The body
+      // and the html element count too (a page whose body scrolls), the root itself does not.
+      const candidates = [html, document.body, ...Array.from(document.querySelectorAll('body *'))];
       let bestArea = 0;
-      for (const element of Array.from(document.querySelectorAll('body *'))) {
+      for (const element of candidates) {
+        if (element === null || element === root) {
+          continue;
+        }
         if (!(element instanceof HTMLElement) || element.scrollHeight <= element.clientHeight + 1) {
           continue;
         }
@@ -124,7 +137,7 @@ export async function capturePageStep(
     };
 
     // Smooth scrolling would animate every step; the screenshot must see the final position.
-    const target = documentScrolls ? viewport : scroller;
+    const target = documentScrolls ? html : scroller;
     if (target instanceof HTMLElement) {
       setStyle(target, 'scroll-behavior', 'auto');
     }
@@ -178,6 +191,8 @@ export async function capturePageStep(
       innerHeight: window.innerHeight,
       devicePixelRatio: window.devicePixelRatio,
       documentScrolls,
+      url: location.href,
+      title: document.title,
     };
   }
 
@@ -191,19 +206,36 @@ export async function capturePageStep(
       return true;
     }
     state.hidden = true;
+    const change = (element: HTMLElement, property: string, value: string): void => {
+      state.saved.push({
+        element,
+        property,
+        value: element.style.getPropertyValue(property),
+        priority: element.style.getPropertyPriority(property),
+      });
+      element.style.setProperty(property, value, 'important');
+    };
     for (const element of Array.from(document.querySelectorAll('body *'))) {
-      if (!(element instanceof HTMLElement)) {
+      // The scrolling area itself, or a box around it (an app laid out in a fixed frame), is what
+      // is being captured: hiding it would blank every frame after the first.
+      if (
+        !(element instanceof HTMLElement) ||
+        element === state.scroller ||
+        element.contains(state.scroller)
+      ) {
         continue;
       }
       const position = getComputedStyle(element).position;
-      if (position === 'fixed' || position === 'sticky') {
-        state.saved.push({
-          element,
-          property: 'visibility',
-          value: element.style.getPropertyValue('visibility'),
-          priority: element.style.getPropertyPriority('visibility'),
-        });
-        element.style.setProperty('visibility', 'hidden', 'important');
+      if (position === 'fixed') {
+        change(element, 'visibility', 'hidden');
+      } else if (position === 'sticky') {
+        // Unstuck rather than hidden: a relative box with no offset takes exactly the room the
+        // sticky one took (so nothing moves) and keeps being the containing block of what is
+        // inside it, but stays at its own place, where the frame that shows that place draws it.
+        change(element, 'position', 'relative');
+        for (const side of ['top', 'right', 'bottom', 'left']) {
+          change(element, side, 'auto');
+        }
       }
     }
     return true;

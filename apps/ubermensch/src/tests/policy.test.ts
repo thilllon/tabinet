@@ -22,7 +22,7 @@ describe('POLICY', () => {
         maxFrames: 100,
         maxCanvasSide: 16_384,
         maxCanvasArea: 67_108_864,
-        keepMs: 21_600_000,
+        keepMs: 60_000,
         errorBadgeMs: 8_000,
         defaultQuality: 'png',
         jpegQuality: { high: 0.92, medium: 0.8, low: 0.6 },

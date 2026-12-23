@@ -46,17 +46,51 @@ describe('the full-page capture wiring', () => {
     expect(fake.state.menus).toHaveLength(1);
   });
 
-  it('sweeps captures older than the keep time', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(10 * POLICY.capture.keepMs);
+  it('deletes every stored capture when Chrome starts, whatever its age', async () => {
     await loadWorker();
     getChromeFake().fire.startup();
     await vi.waitFor(() => {
       expect(capture.swept).toHaveBeenCalledTimes(1);
     });
+    expect(capture.swept.mock.calls[0]?.[0]).toBe(Number.POSITIVE_INFINITY);
+  });
+
+  it('deletes captures older than the keep time before each capture', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(10 * POLICY.capture.keepMs);
+    await loadWorker();
+    getChromeFake().fire.command('capture-full-page', tab('https://example.com/'));
+    await vi.waitFor(() => {
+      expect(capture.run).toHaveBeenCalledTimes(1);
+    });
+    expect(capture.swept).toHaveBeenCalledTimes(1);
+    expect(capture.swept.mock.invocationCallOrder[0]).toBeLessThan(
+      capture.run.mock.invocationCallOrder[0] ?? 0,
+    );
     const cutoff = capture.swept.mock.calls[0]?.[0] ?? 0;
-    expect(cutoff).toBeGreaterThanOrEqual(9 * POLICY.capture.keepMs);
-    expect(cutoff).toBeLessThan(9 * POLICY.capture.keepMs + 5_000);
+    expect(cutoff).toBe(9 * POLICY.capture.keepMs);
+  });
+
+  it('still captures when the sweep fails', async () => {
+    await loadWorker();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    capture.swept.mockRejectedValueOnce(new Error('no IndexedDB'));
+    getChromeFake().fire.command('capture-full-page', tab('https://example.com/'));
+    await vi.waitFor(() => {
+      expect(capture.run).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('tries the page itself when the event tab carries no url', async () => {
+    await loadWorker();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const fake = getChromeFake();
+    fake.fire.command('capture-full-page', tab(undefined, 8));
+    await vi.waitFor(() => {
+      expect(capture.run).toHaveBeenCalledTimes(1);
+    });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('without its url'));
+    expect(fake.state.badges.get(8)?.text ?? '').toBe('');
   });
 
   it('captures from the command and from the menu item', async () => {

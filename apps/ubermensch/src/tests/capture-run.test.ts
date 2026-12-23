@@ -20,6 +20,8 @@ const METRICS: PageMetrics = {
   innerHeight: 600,
   devicePixelRatio: 2,
   documentScrolls: true,
+  url: 'https://example.com/long',
+  title: 'Long page',
 };
 
 interface Run {
@@ -118,7 +120,7 @@ describe('runCapture', () => {
       'scroll 0',
       'shot 0',
       'hide',
-      'scroll 600',
+      'scroll 594',
       'shot 1',
       'scroll 900',
       'shot 2',
@@ -128,6 +130,8 @@ describe('runCapture', () => {
     expect(result.heights).toEqual([3000]);
     expect(result.parts).toHaveLength(1);
     expect(result.truncated).toBe(false);
+    expect(result.url).toBe('https://example.com/long');
+    expect(result.title).toBe('Long page');
     expect(run.released).toEqual([1, 2, 3]);
     expect(run.progress).toEqual([
       [1, 3],
@@ -199,7 +203,8 @@ describe('runCapture', () => {
     expect(result.truncated).toBe(true);
     expect(run.drawn).toHaveLength(POLICY.capture.maxFrames);
     expect(result.heights.reduce((sum, height) => sum + height, 0)).toBe(
-      POLICY.capture.maxFrames * 600 * 2,
+      // Each frame keeps the viewport less a 2 px margin at its top and bottom edge.
+      POLICY.capture.maxFrames * 596 * 2,
     );
     // Images are encoded as soon as the frames have passed them.
     expect(run.log).toContain('complete 0');

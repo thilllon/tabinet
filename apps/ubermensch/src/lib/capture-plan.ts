@@ -20,9 +20,18 @@ export interface CapturePlan {
 }
 
 /**
- * Viewport by viewport from the top. Every frame but the last scrolls to its own start; the last
- * scrolls to the bottom (it cannot scroll further) and keeps only the rows below the previous
- * frame, so the overlap is cropped rather than repeated.
+ * CSS pixels a frame keeps clear of the screenshot's top and bottom edge. At a fractional scale
+ * (125 %, say) a viewport is not a whole number of device rows, so the rows a frame keeps can
+ * round to one more than the screenshot has; with this margin the frame is cut from rows the
+ * screenshot really shows, and the next one starts exactly where it ended.
+ */
+const EDGE_MARGIN = 2;
+
+/**
+ * Viewport by viewport from the top, each frame keeping `view - 2 * EDGE_MARGIN` rows: the first
+ * scrolls to 0, the others to `EDGE_MARGIN` above their own start, and the last to the bottom (it
+ * cannot scroll further), each keeping only the rows below the previous frame, so the overlap is
+ * cropped rather than repeated.
  */
 export function planFrames(
   scrollHeight: number,
@@ -30,18 +39,21 @@ export function planFrames(
   maxFrames: number,
 ): CapturePlan {
   const view = Math.max(1, Math.floor(viewHeight));
+  // A viewport too small for the margin to matter (or to leave rows) goes without it.
+  const margin = view > EDGE_MARGIN * 4 ? EDGE_MARGIN : 0;
+  const step = view - margin * 2;
   const full = Math.max(0, Math.floor(scrollHeight));
-  const height = Math.min(full, view * Math.max(1, Math.floor(maxFrames)));
+  const height = Math.min(full, Math.max(view, step * Math.max(1, Math.floor(maxFrames))));
   if (height <= view) {
-    return { frames: [{ scrollTop: 0, start: 0, end: height }], height, truncated: false };
+    return { frames: [{ scrollTop: 0, start: 0, end: height }], height, truncated: full > height };
   }
   const maxScroll = height - view;
   const frames: FramePlan[] = [];
-  for (let start = 0; start < height; start += view) {
+  for (let start = 0; start < height; start += step) {
     frames.push({
-      scrollTop: Math.min(start, maxScroll),
+      scrollTop: Math.max(0, Math.min(start - margin, maxScroll)),
       start,
-      end: Math.min(start + view, height),
+      end: Math.min(start + step, height),
     });
   }
   return { frames, height, truncated: full > height };
@@ -80,9 +92,13 @@ export interface CanvasLimits {
   maxArea: number;
 }
 
-/** The row (or column) a CSS coordinate lands on in device pixels. */
+/**
+ * The row (or column) a CSS coordinate lands on in device pixels: rounded down, as Chrome sizes a
+ * screenshot (a 614 px viewport at 125 % is 767 rows, not 768), with a little room for the error
+ * of the multiplication itself.
+ */
 export function toDevice(css: number, scale: number): number {
-  return Math.round(css * scale);
+  return Math.floor(css * scale + 1e-6);
 }
 
 /**

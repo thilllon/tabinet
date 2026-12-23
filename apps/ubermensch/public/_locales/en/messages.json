@@ -240,7 +240,7 @@
     "description": "Shown when a page was too long to capture whole. $1 is the number of screens captured."
   },
   "previewLocalNote": {
-    "message": "Kept on this device only, and deleted when this tab closes.",
+    "message": "Kept in this tab only, on this device: it is gone once the tab closes or reloads.",
     "description": "Note in the screenshot tab about where the image is kept."
   },
   "previewSourceTitle": {

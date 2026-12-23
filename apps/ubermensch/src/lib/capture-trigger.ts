@@ -20,12 +20,24 @@ export async function triggerCapture(tab: chrome.tabs.Tab | undefined): Promise<
     return;
   }
   capturing = true;
+  // A capture its preview never took (Chrome closed first, say) goes now, once it is old enough
+  // that no preview can still be opening it.
+  await sweepCaptures(Date.now() - POLICY.capture.keepMs).catch((err: unknown) => {
+    console.error('Übermensch: sweeping old captures failed', err);
+  });
   try {
-    const fileAccess = await chrome.extension.isAllowedFileSchemeAccess().catch(() => false);
-    const blocked = captureBlockReason(tab.url, fileAccess);
-    if (blocked !== undefined) {
-      await fail(tabId, blocked, 'refused before capturing');
-      return;
+    if (tab.url === undefined) {
+      // The command or menu event normally carries the url, since `activeTab` is granted before
+      // it is sent. Without it nothing can be decided here: Chrome itself refuses the script on a
+      // page closed to extensions, which ends as the same "restricted" reason.
+      console.warn('Übermensch: the triggering tab came without its url; trying the page itself');
+    } else {
+      const fileAccess = await chrome.extension.isAllowedFileSchemeAccess().catch(() => false);
+      const blocked = captureBlockReason(tab.url, fileAccess);
+      if (blocked !== undefined) {
+        await fail(tabId, blocked, 'refused before capturing');
+        return;
+      }
     }
     await captureFullPage(tab);
     await clearCaptureBadge(tabId).catch(() => undefined);
@@ -47,7 +59,12 @@ async function fail(tabId: number, reason: CaptureFailure, detail: unknown): Pro
 
 /** "Capture full page" on the icon's right-click menu, made again in the current language. */
 export async function registerCaptureMenu(): Promise<void> {
-  await chrome.contextMenus.removeAll();
+  // The callback form: the promise form is Chrome 123+, above this extension's floor (106).
+  await new Promise<void>((resolve) => {
+    chrome.contextMenus.removeAll(() => {
+      resolve();
+    });
+  });
   chrome.contextMenus.create({
     id: CAPTURE_COMMAND,
     title: t('cmdCaptureFullPage'),
@@ -55,7 +72,10 @@ export async function registerCaptureMenu(): Promise<void> {
   });
 }
 
-/** Deletes the captures a preview tab did not delete itself (Chrome crashed, say). */
-export async function sweepOldCaptures(now: number): Promise<void> {
-  await sweepCaptures(now - POLICY.capture.keepMs);
+/**
+ * Deletes every stored capture. Run when Chrome starts and when the extension is installed or
+ * updated: no capture is running then, and a preview restored with its tab finds it gone.
+ */
+export async function sweepAllCaptures(): Promise<void> {
+  await sweepCaptures(Number.POSITIVE_INFINITY);
 }

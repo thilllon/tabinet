@@ -2,7 +2,9 @@ import type { CaptureRecord } from '@/types';
 
 /**
  * Full-page screenshots on this device only: the extension's own IndexedDB (shared by the worker,
- * which writes, and the preview tab, which reads and deletes). Nothing here is synced or sent.
+ * which writes, and the preview tab, which takes the capture out as it opens). A capture is kept
+ * here only between the worker storing it and its preview reading it, normally well under a
+ * second; from then on it exists in that tab's memory alone. Nothing here is synced or sent.
  */
 const DB_NAME = 'ubermensch-captures';
 const STORE = 'captures';
@@ -31,7 +33,7 @@ function open(): Promise<IDBDatabase> {
 
 async function withStore<T>(
   mode: IDBTransactionMode,
-  run: (store: IDBObjectStore) => IDBRequest<T>,
+  run: (store: IDBObjectStore) => IDBRequest<T> | Promise<T>,
 ): Promise<T> {
   const db = await open();
   try {
@@ -49,7 +51,8 @@ async function withStore<T>(
     });
     // A failed request aborts the transaction too; its error is the one reported.
     committed.catch(() => undefined);
-    const result = await request(run(tx.objectStore(STORE)));
+    const step = run(tx.objectStore(STORE));
+    const result = step instanceof Promise ? await step : await request(step);
     await committed;
     return result;
   } finally {
@@ -61,17 +64,25 @@ export async function putCapture(record: CaptureRecord): Promise<void> {
   await withStore('readwrite', (store) => store.put(record));
 }
 
-/** The capture, or `undefined` when it is gone (its tab closed, or swept). */
-export async function getCapture(id: string): Promise<CaptureRecord | undefined> {
-  const value: unknown = await withStore('readonly', (store) => store.get(id));
+/**
+ * Reads the capture and deletes it in one transaction: the preview keeps it in memory from here,
+ * so a reload, a navigation or a closed tab leaves nothing behind (the Blobs it holds stay
+ * readable while the page has them). `undefined` when it is gone.
+ */
+export async function takeCapture(id: string): Promise<CaptureRecord | undefined> {
+  const value: unknown = await withStore('readwrite', async (store) => {
+    const found: unknown = await request(store.get(id));
+    await request(store.delete(id));
+    return found;
+  });
   return isCaptureRecord(value) ? value : undefined;
 }
 
-export async function deleteCapture(id: string): Promise<void> {
+async function deleteCapture(id: string): Promise<void> {
   await withStore('readwrite', (store) => store.delete(id));
 }
 
-/** Deletes every capture made before `cutoff` (epoch ms); the preview normally deletes its own. */
+/** Deletes every capture made before `cutoff` (epoch ms); the preview normally takes its own. */
 export async function sweepCaptures(cutoff: number): Promise<number> {
   const all: unknown[] = await withStore('readonly', (store) => store.getAll());
   const stale = all.filter(

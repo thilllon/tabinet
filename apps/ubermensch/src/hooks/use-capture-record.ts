@@ -1,31 +1,39 @@
 import { useEffect, useState } from 'react';
 
-import { deleteCapture, getCapture } from '@/lib/capture-store';
+import { takeCapture } from '@/lib/capture-store';
 import type { CaptureRecord } from '@/types';
 
 /**
- * The capture this preview shows: `undefined` while reading, `null` when it is gone. The stored
- * copy is deleted when the tab is closed, reloaded or navigated away (`pagehide`); what this page
- * already read stays usable until then.
+ * One take per capture id and page: the stored copy is deleted as it is read, so a second read
+ * (React's development double effect, a remount) must reuse the first rather than find nothing.
+ */
+const taken = new Map<string, Promise<CaptureRecord | undefined>>();
+
+function takeOnce(id: string): Promise<CaptureRecord | undefined> {
+  let pending = taken.get(id);
+  if (pending === undefined) {
+    pending = takeCapture(id).catch(() => undefined);
+    taken.set(id, pending);
+  }
+  return pending;
+}
+
+/**
+ * The capture this preview shows: `undefined` while reading, `null` when it is gone. Reading it
+ * takes it out of storage, so it lives in this page's memory only: a reload, a navigation away or
+ * closing the tab leaves nothing stored, and a reload shows that it is gone.
  */
 export function useCaptureRecord(id: string): CaptureRecord | null | undefined {
   const [record, setRecord] = useState<CaptureRecord | null | undefined>(undefined);
   useEffect(() => {
     let live = true;
-    void getCapture(id)
-      .catch(() => undefined)
-      .then((found) => {
-        if (live) {
-          setRecord(found ?? null);
-        }
-      });
-    const onHide = (): void => {
-      void deleteCapture(id).catch(() => undefined);
-    };
-    window.addEventListener('pagehide', onHide);
+    void takeOnce(id).then((found) => {
+      if (live) {
+        setRecord(found ?? null);
+      }
+    });
     return () => {
       live = false;
-      window.removeEventListener('pagehide', onHide);
     };
   }, [id]);
   return record;

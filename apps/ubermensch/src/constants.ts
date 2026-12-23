@@ -51,8 +51,12 @@ export const POLICY = {
      * quarter of Chrome's own canvas limit. A taller page is split into several images.
      */
     maxCanvasArea: 8192 * 8192,
-    /** A capture the preview tab did not delete (a crash) is removed this long after it was made. */
-    keepMs: 6 * 60 * 60 * 1000,
+    /**
+     * A capture its preview never took out of storage (Chrome closed first, say) is deleted by
+     * the next capture once it is this old, and by the next start of Chrome whatever its age. A
+     * preview takes its capture within a second of it being stored.
+     */
+    keepMs: 60 * 1000,
     /** How long the error badge and its explanation stay on the toolbar icon. */
     errorBadgeMs: 8 * 1000,
     /** The quality a new install starts with. */

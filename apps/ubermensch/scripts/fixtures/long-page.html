@@ -27,6 +27,13 @@
         height: 40px;
         background: #0000ff;
       }
+      /* A second sticky bar, far below the first screen: it must show once, at its own place. */
+      #sticky-low {
+        position: sticky;
+        top: 60px;
+        height: 40px;
+        background: #00ff00;
+      }
       .band {
         height: 100px;
       }
@@ -36,14 +43,20 @@
     <div id="header"></div>
     <div id="bands"></div>
     <script>
-      // 40 bands of 100px, each its own colour (never pure red or blue), the sticky bar after the
-      // second: 4040px in all, not a multiple of any viewport height the check uses.
+      // 40 bands of 100px, each its own colour (never pure red, green or blue), a sticky bar after
+      // the second and another after the 20th: 4080px in all, not a multiple of any viewport
+      // height the check uses.
       const bands = document.getElementById('bands');
       for (let index = 0; index < 40; index += 1) {
         if (index === 2) {
           const sticky = document.createElement('div');
           sticky.id = 'sticky';
           bands.append(sticky);
+        }
+        if (index === 20) {
+          const low = document.createElement('div');
+          low.id = 'sticky-low';
+          bands.append(low);
         }
         const band = document.createElement('div');
         band.className = 'band';

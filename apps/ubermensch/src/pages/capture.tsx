@@ -105,7 +105,7 @@ export function CapturePage({ id }: Props) {
           href={record.url}
           target="_blank"
           rel="noreferrer"
-          title={t('previewSourceTitle')}
+          title={`${record.url}\n${t('previewSourceTitle')}`}
         >
           {record.url}
         </a>

@@ -180,7 +180,7 @@
     "message": "La página es muy larga: solo se capturaron sus primeras $1 pantallas."
   },
   "previewLocalNote": {
-    "message": "Se guarda solo en este dispositivo y se elimina al cerrar esta pestaña."
+    "message": "Solo se guarda en esta pestaña, en este dispositivo: desaparece cuando la pestaña se cierra o se recarga."
   },
   "previewSourceTitle": {
     "message": "Abrir la página capturada en una pestaña nueva"

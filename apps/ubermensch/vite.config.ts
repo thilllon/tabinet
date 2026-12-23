@@ -23,7 +23,8 @@ const manifest = defineManifest((env) => ({
   manifest_version: 3,
   // Floor for the APIs used without a runtime guard: the promise form of
   // `chrome.identity.launchWebAuthFlow` (106), `AbortSignal.timeout` (103), `chrome.storage.session`
-  // (102) and `chrome.scripting.registerContentScripts` (96).
+  // (102) and `chrome.scripting.registerContentScripts` (96). `chrome.contextMenus.removeAll` is
+  // called in its callback form on purpose: its promise form would raise this to 123.
   minimum_chrome_version: '106',
   icons: {
     16: 'img/logo-16.png',

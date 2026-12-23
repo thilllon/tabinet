@@ -50,11 +50,13 @@ click, never when a page loads.
 - File and folder names, with their parent ids, are kept in the same session storage for a few
   minutes (5 for a file, 10 for a folder, 30 for a shared drive's name), so the path is not
   requested again on every page. "Clear cached folder names" in the settings empties it.
-- Full-page screenshots, with the page's title and address and the time, are kept in the
-  extension's own storage on this device (IndexedDB) only while their screenshot tab is open, and
-  deleted when that tab closes or reloads; one left behind by a crash is deleted the next time
-  Chrome starts, at most 6 hours after it was taken. A screenshot leaves this storage only when you
-  click Download (a file in your downloads) or Copy (the clipboard).
+- Full-page screenshots, with the page's title and address and the time, are written to the
+  extension's own storage on this device (IndexedDB) only for the moment it takes their
+  screenshot tab to open, and deleted from it as that tab reads them. From then on a screenshot
+  exists only in that tab's memory and is gone when the tab closes, reloads or goes to another
+  page. One that never reached its tab (Chrome closed first, say) is deleted the next time Chrome
+  starts, or the next time you take a screenshot a minute or more later. A screenshot leaves the
+  extension only when you click Download (a file in your downloads) or Copy (the clipboard).
 - One preference, the default quality of screenshots, is kept in Chrome's sync storage, so it
   follows your Chrome profile like any Chrome setting. Nothing else is stored in Chrome's local or
   sync storage.
@@ -71,7 +73,8 @@ creditworthiness. Google's handling of your account is covered by Google's own p
 ## Permissions
 
 - `identity`: Google sign-in from your click on "Show folder".
-- `storage`: the in-memory session storage for the token and the short cache.
+- `storage`: the in-memory session storage for the token and the short cache, and Chrome's sync
+  storage for the one screenshot preference (the default quality).
 - `scripting`: registering the extension's packaged script on docs.google.com once you grant
   access, and adding it to Docs tabs already open at that moment; and, for a full-page
   screenshot, running the packaged scroll steps in the tab you capture.

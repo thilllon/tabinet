@@ -42,35 +42,48 @@ describe('planFrames', () => {
     expect(planFrames(600, 600, 100).frames).toEqual([{ scrollTop: 0, start: 0, end: 600 }]);
   });
 
-  it('a page one row taller takes a second frame scrolled to the bottom, keeping one row', () => {
+  it('a page one row taller takes a second frame scrolled to the bottom', () => {
     expect(planFrames(601, 600, 100).frames).toEqual([
-      { scrollTop: 0, start: 0, end: 600 },
-      { scrollTop: 1, start: 600, end: 601 },
+      { scrollTop: 0, start: 0, end: 596 },
+      { scrollTop: 1, start: 596, end: 601 },
     ]);
   });
 
-  it('a height that is not a multiple of the viewport ends on a bottom-aligned partial frame', () => {
+  it('keeps 2 px clear of both screenshot edges, the last frame aligned to the bottom', () => {
     const plan = planFrames(1500, 600, 100);
     expect(plan.frames).toEqual([
-      { scrollTop: 0, start: 0, end: 600 },
-      { scrollTop: 600, start: 600, end: 1200 },
-      { scrollTop: 900, start: 1200, end: 1500 },
+      { scrollTop: 0, start: 0, end: 596 },
+      { scrollTop: 594, start: 596, end: 1192 },
+      { scrollTop: 900, start: 1192, end: 1500 },
     ]);
     expect(plan.height).toBe(1500);
+    for (const frame of plan.frames.slice(1, -1)) {
+      expect(frame.start - frame.scrollTop).toBe(2);
+      expect(frame.scrollTop + 600 - frame.end).toBe(2);
+    }
   });
 
-  it('an exact multiple needs no overlap', () => {
-    expect(planFrames(1800, 600, 100).frames.map((frame) => frame.scrollTop)).toEqual([
-      0, 600, 1200,
-    ]);
+  it('frames meet without a gap or an overlap', () => {
+    for (const height of [601, 1192, 1193, 4040, 99_999]) {
+      const { frames } = planFrames(height, 614, 1000);
+      expect(frames[0]?.start).toBe(0);
+      expect(frames.at(-1)?.end).toBe(height);
+      for (let index = 1; index < frames.length; index += 1) {
+        expect(frames[index]?.start).toBe(frames[index - 1]?.end);
+      }
+    }
   });
 
-  it('stops at maxFrames viewports and says so', () => {
+  it('stops at maxFrames frames and says so', () => {
     const plan = planFrames(100_000, 600, 3);
-    expect(plan.height).toBe(1800);
+    expect(plan.height).toBe(1788);
     expect(plan.truncated).toBe(true);
     expect(plan.frames).toHaveLength(3);
-    expect(plan.frames.at(-1)).toEqual({ scrollTop: 1200, start: 1200, end: 1800 });
+    expect(plan.frames.at(-1)).toEqual({ scrollTop: 1188, start: 1192, end: 1788 });
+  });
+
+  it('a tiny viewport goes without the margin', () => {
+    expect(planFrames(20, 8, 100).frames.map((frame) => frame.scrollTop)).toEqual([0, 8, 12]);
   });
 
   it('survives nonsense sizes', () => {
@@ -80,14 +93,17 @@ describe('planFrames', () => {
 });
 
 describe('deviceLayout and frameSlices', () => {
-  for (const scale of [1, 2, 1.25, 1.5, 3]) {
-    it(`covers every row exactly once at scale ${scale}`, () => {
-      for (const height of [1, 599, 600, 601, 1234, 2999, 5000]) {
-        const plan = planFrames(height, VIEW.height, 100);
-        const imageHeight = Math.round(VIEW.height * scale);
-        const { layout, rows } = coverage(plan, VIEW, scale, imageHeight);
-        expect(layout.height).toBe(Math.round(height * scale));
-        expect(rows.every((count) => count === 1)).toBe(true);
+  for (const scale of [1, 2, 1.25, 1.5, 3, 0.9, 1.1]) {
+    it(`writes every row exactly once at scale ${scale}, from screenshots as tall as Chrome makes them`, () => {
+      for (const view of [600, 614, 601, 700]) {
+        for (const height of [1, 599, view, view + 1, 1234, 2999, 4040, 5000]) {
+          const plan = planFrames(height, view, 100);
+          // Chrome rounds a screenshot down: 614 CSS px at 125 % are 767 rows.
+          const imageHeight = Math.floor(view * scale);
+          const { layout, rows } = coverage(plan, { ...VIEW, height: view }, scale, imageHeight);
+          expect(layout.height).toBe(Math.floor(height * scale + 1e-6));
+          expect(rows.every((count) => count === 1)).toBe(true);
+        }
       }
     });
   }
@@ -104,11 +120,11 @@ describe('deviceLayout and frameSlices', () => {
     const layout = deviceLayout(plan, view, 1, LIMITS);
     expect(layout.sourceX).toBe(200);
     expect(frameSlices(plan.frames[0]!, 0, layout, 800)).toEqual([
-      { part: 0, sourceY: 64, destY: 0, height: 500 },
+      { part: 0, sourceY: 64, destY: 0, height: 496 },
     ]);
-    // The last frame keeps its lower 200 rows, from 64 + 300 down.
+    // The last frame keeps its lower 208 rows, from 64 + 292 down.
     expect(frameSlices(plan.frames[2]!, 700, layout, 800)).toEqual([
-      { part: 0, sourceY: 364, destY: 1000, height: 200 },
+      { part: 0, sourceY: 356, destY: 992, height: 208 },
     ]);
   });
 
@@ -121,9 +137,9 @@ describe('deviceLayout and frameSlices', () => {
       { top: 1000, height: 1000 },
       { top: 2000, height: 500 },
     ]);
-    expect(frameSlices(plan.frames[1]!, 600, layout, 600)).toEqual([
-      { part: 0, sourceY: 0, destY: 600, height: 400 },
-      { part: 1, sourceY: 400, destY: 0, height: 200 },
+    expect(frameSlices(plan.frames[1]!, 594, layout, 600)).toEqual([
+      { part: 0, sourceY: 2, destY: 596, height: 404 },
+      { part: 1, sourceY: 406, destY: 0, height: 192 },
     ]);
     expect(lastPartOf(plan.frames[0]!, layout)).toBe(0);
     expect(lastPartOf(plan.frames[1]!, layout)).toBe(1);
@@ -140,50 +156,41 @@ describe('deviceLayout and frameSlices', () => {
   });
 
   it('an image boundary exactly at a frame end leaves nothing for the next image', () => {
-    const layout = deviceLayout(planFrames(1200, 600, 100), VIEW, 1, {
-      maxSide: 600,
-      maxArea: 10_000_000,
-    });
-    const plan = planFrames(1200, 600, 100);
+    const plan = planFrames(1192, 600, 100);
+    const layout = deviceLayout(plan, VIEW, 1, { maxSide: 596, maxArea: 10_000_000 });
     expect(frameSlices(plan.frames[0]!, 0, layout, 600)).toEqual([
-      { part: 0, sourceY: 0, destY: 0, height: 600 },
+      { part: 0, sourceY: 0, destY: 0, height: 596 },
     ]);
     expect(lastPartOf(plan.frames[0]!, layout)).toBe(0);
   });
 
-  it('covers every row when the screenshot is a row taller than the rounded viewport', () => {
-    const plan = planFrames(1201, 601, 100);
-    const { layout, rows } = coverage(plan, { ...VIEW, height: 601 }, 1.25, 752);
-    expect(rows.length).toBe(layout.height);
+  it('leaves no blank seam at 125 % with a 614 px viewport (767.5 device rows)', () => {
+    const plan = planFrames(3080, 614, 100);
+    const { layout, rows } = coverage(plan, { ...VIEW, height: 614 }, 1.25, 767);
+    expect(layout.height).toBe(3850);
     expect(rows.every((count) => count === 1)).toBe(true);
   });
 
-  it('never reads past a screenshot a row shorter than the rounded viewport', () => {
+  it('still writes every row from a screenshot a row shorter than expected', () => {
     const plan = planFrames(1201, 601, 100);
-    const layout = deviceLayout(plan, { ...VIEW, height: 601 }, 1.25, LIMITS);
-    const imageHeight = Math.round(601 * 1.25) - 1;
-    for (const frame of plan.frames) {
-      for (const slice of frameSlices(frame, frame.scrollTop, layout, imageHeight)) {
-        expect(slice.sourceY + slice.height).toBeLessThanOrEqual(imageHeight);
-      }
-    }
-    const rows = plan.frames.flatMap((frame) =>
-      frameSlices(frame, frame.scrollTop, layout, imageHeight),
-    );
-    // At most the one row the screenshot lacks is missing.
-    expect(rows.reduce((sum, slice) => sum + slice.height, 0)).toBeGreaterThanOrEqual(
-      layout.height - 1,
-    );
+    const imageHeight = Math.floor(601 * 1.25) - 1;
+    const { layout, rows } = coverage(plan, { ...VIEW, height: 601 }, 1.25, imageHeight);
+    expect(rows.length).toBe(layout.height);
+    expect(rows.every((count) => count === 1)).toBe(true);
   });
 
   it('leaves a gap rather than wrong rows when the page did not scroll as asked', () => {
     const plan = planFrames(1500, 600, 100);
     const layout = deviceLayout(plan, VIEW, 1, LIMITS);
-    // Asked for 600, stayed at 0: rows 600..1199 are not on screen.
-    expect(frameSlices(plan.frames[1]!, 0, layout, 600)).toEqual([]);
-    // Stopped at 500: rows 600..1099 are, the rest is not.
-    expect(frameSlices(plan.frames[1]!, 500, layout, 600)).toEqual([
-      { part: 0, sourceY: 100, destY: 600, height: 500 },
+    // Asked for 594, stayed at 0: of rows 596..1191 only 596..599 are on screen.
+    expect(frameSlices(plan.frames[1]!, 0, layout, 600)).toEqual([
+      { part: 0, sourceY: 596, destY: 596, height: 4 },
     ]);
+    // Stopped at 500: rows 596..1099 are, the rest is not.
+    expect(frameSlices(plan.frames[1]!, 500, layout, 600)).toEqual([
+      { part: 0, sourceY: 96, destY: 596, height: 504 },
+    ]);
+    // Did not move at all from a page further down: nothing of these rows is on screen.
+    expect(frameSlices(plan.frames[1]!, 1200, layout, 600)).toEqual([]);
   });
 });

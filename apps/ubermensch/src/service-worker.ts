@@ -1,5 +1,5 @@
 import { CAPTURE_COMMAND } from '@/constants';
-import { registerCaptureMenu, sweepOldCaptures, triggerCapture } from '@/lib/capture-trigger';
+import { registerCaptureMenu, sweepAllCaptures, triggerCapture } from '@/lib/capture-trigger';
 import { injectIntoOpenDocs, syncContentScript, touchesDocsAccess } from '@/lib/docs-access';
 import { isOwnContentScript, isPathRequest, type PathRequest } from '@/lib/messages';
 import { answerPath, type ServiceDeps, signInAndAnswer } from '@/lib/path-service';
@@ -43,12 +43,12 @@ async function resync(inject: boolean): Promise<void> {
   }
 }
 
-/** The icon menu and the sweep of captures no preview deleted; failures are only logged. */
+/** The icon menu and the sweep of captures no preview took; failures are only logged. */
 async function setUpCapture(): Promise<void> {
   await registerCaptureMenu().catch((err: unknown) => {
     console.error('Übermensch: menu registration failed', err);
   });
-  await sweepOldCaptures(Date.now()).catch((err: unknown) => {
+  await sweepAllCaptures().catch((err: unknown) => {
     console.error('Übermensch: sweeping old captures failed', err);
   });
 }
@@ -106,6 +106,11 @@ if (import.meta.env.MODE === 'e2e') {
   Reflect.set(globalThis, '__ubermenschE2e', {
     capture: async (tabId: number) => {
       await triggerCapture(await chrome.tabs.get(tabId));
+    },
+    // The tab as an activeTab-only event may hand it over: no url, no title.
+    captureBare: async (tabId: number) => {
+      const { id, index, windowId, active } = await chrome.tabs.get(tabId);
+      await triggerCapture({ id, index, windowId, active } as chrome.tabs.Tab);
     },
   });
 }

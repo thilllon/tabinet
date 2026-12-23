@@ -316,8 +316,14 @@ export function createChromeFake(): ChromeFake {
       },
     },
     contextMenus: {
-      removeAll: async () => {
-        state.menus = [];
+      // The callback form only, as in Chrome before 123 (the floor is 106): no promise comes
+      // back, and the items go a moment later, so code that awaits it races its own create().
+      removeAll: (callback?: () => void): undefined => {
+        setTimeout(() => {
+          state.menus = [];
+          callback?.();
+        }, 0);
+        return undefined;
       },
       create: (properties: chrome.contextMenus.CreateProperties) => {
         if (state.menus.some((menu) => menu.id === properties.id)) {

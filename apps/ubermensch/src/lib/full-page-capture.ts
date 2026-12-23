@@ -3,6 +3,7 @@ import { capturePageStep, type PageStep } from '@/lib/capture-page';
 import { CaptureError, runCapture } from '@/lib/capture-run';
 import { createCanvasStitcher, decodeScreenshot } from '@/lib/capture-stitch';
 import { putCapture } from '@/lib/capture-store';
+import type { CaptureRecord } from '@/types';
 
 /** The preview page of one capture. */
 export function previewUrl(id: string): string {
@@ -58,16 +59,22 @@ export async function captureFullPage(tab: chrome.tabs.Tab): Promise<void> {
   });
 
   const id = crypto.randomUUID();
-  await putCapture({
+  const record: CaptureRecord = {
     id,
-    title: tab.title ?? '',
-    url: tab.url ?? '',
+    title: tab.title ?? result.title,
+    url: tab.url ?? result.url,
     capturedAt: Date.now(),
     width: result.width,
     parts: result.parts,
     heights: result.heights,
     truncated: result.truncated,
-  });
+  };
+  await putCapture(record);
+  // The headless check (scripts/qa-capture.ts) measures the images here, since the preview takes
+  // the stored copy away as it opens. Only a `vite build --mode e2e` build keeps this.
+  if (import.meta.env.MODE === 'e2e') {
+    Reflect.set(globalThis, '__ubermenschE2eLast', record);
+  }
   await chrome.tabs.create({
     url: previewUrl(id),
     windowId,

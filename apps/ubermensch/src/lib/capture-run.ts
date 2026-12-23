@@ -45,6 +45,9 @@ export interface CaptureResult {
   width: number;
   heights: number[];
   truncated: boolean;
+  /** The page's address and title as the page itself reported them. */
+  url: string;
+  title: string;
 }
 
 /** A failure the person is told about, with its reason. */
@@ -172,5 +175,7 @@ export async function runCapture<F extends Frame>(deps: CaptureDeps<F>): Promise
     width: layout.width,
     heights: layout.parts.map((part) => part.height),
     truncated: plan.truncated,
+    url: typeof measured.url === 'string' ? measured.url : '',
+    title: typeof measured.title === 'string' ? measured.title : '',
   };
 }
