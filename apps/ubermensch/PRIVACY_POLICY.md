@@ -43,8 +43,8 @@ click, never when a page loads.
   it is not requested again on every page. It is used for at most 10 minutes, the id of your My
   Drive for 30, and then read again. It may stay in memory after that, but it is gone when Chrome
   closes, when you sign out, or when you click "Clear cached folder names" in the settings.
-- The open file itself is read each time: when its page loads and when you come back to its tab.
-  Nothing about it is stored.
+- The open file itself is read each time: when its page loads, whenever you come back to the page,
+  and when you move between its toolbar and its text. Nothing about it is stored.
 - Nothing is stored in Chrome's local or sync storage.
 
 ## Where data goes
