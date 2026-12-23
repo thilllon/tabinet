@@ -1,4 +1,5 @@
-// The owner's scripts: keyEncryptionKey, schema:check and stream-check (against the real app on PGlite).
+// The owner's scripts: keyEncryptionKey, migrate, schema:check and stream-check (against the real app on PGlite).
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, statSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -57,6 +58,41 @@ describe('keyEncryptionKey', () => {
     const file = path.join(dir, 'bad.keyEncryptionKey');
     writeFileSync(file, `${Buffer.alloc(32).toString('base64')}\n`);
     expect(() => keyEncryptionKeyIdOfFile(file)).toThrow('base64 of 32 bytes');
+  });
+});
+
+describe('migrate', () => {
+  /** The real script, with this connection string and nothing else of this environment. */
+  function migrate(connectionString: string) {
+    const { status, stdout, stderr } = spawnSync(
+      process.execPath,
+      ['--import', 'tsx', 'scripts/migrate.ts'],
+      {
+        cwd: path.join(REPOSITORY, 'server'),
+        env: { PATH: process.env.PATH, DATABASE_URL: connectionString },
+        encoding: 'utf8',
+        timeout: 15_000,
+      },
+    );
+    return { status, output: stdout + stderr };
+  }
+
+  it.each([
+    ['in quotes', '"postgres://fakeuser:hunter2-fake@127.0.0.1/db"'],
+    ['with a bad port', 'postgres://fakeuser:hunter2-fake@127.0.0.1:bad/db'],
+    ['with a host only the driver refuses', 'postgres://fakeuser:hunter2-fake@10.0.0.256/db'],
+  ])('refuses a connection string %s without repeating it', (_name, value) => {
+    expect(migrate(value)).toEqual({
+      status: 1,
+      output: 'Set DATABASE_URL to the Postgres connection string first.\n',
+    });
+  });
+
+  it('takes one with a space before it, and does not repeat it when nothing answers', () => {
+    const { status, output } = migrate(' postgres://fakeuser:hunter2-fake@127.0.0.1/db');
+    expect(status).toBe(1);
+    expect(output).not.toContain('Set DATABASE_URL');
+    expect(output).not.toContain('hunter2-fake');
   });
 });
 
