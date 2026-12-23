@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { signOut } from '@/lib/account-actions';
 import { overrideOAuthConfig } from '@/lib/google-oauth';
@@ -34,5 +34,29 @@ describe('signOut', () => {
     await saveToken(['e.lee@example.com', 'u.0'], LEE);
     await signOut(KIM);
     expect(stored()).toEqual(['token:e.lee@example.com', 'token:u.0']);
+  });
+
+  it('forgets every sign-in of the account', async () => {
+    await saveToken(['e.kim@example.com'], KIM);
+    await saveToken(['u.1'], { ...KIM, accessToken: 'token-3' });
+    await signOut(KIM);
+    expect(stored()).toEqual([]);
+  });
+
+  it('leaves nothing either while a path is being read', async () => {
+    const drive = kimsDrive();
+    await saveToken(['e.kim@example.com', 'u.0'], KIM);
+    const { set } = chrome.storage.session;
+    let writes = 0;
+    vi.spyOn(chrome.storage.session, 'set').mockImplementation(async (items: object) => {
+      writes += 1;
+      if (writes === 2) {
+        await signOut(KIM); // at the last moment before a folder's name is stored
+      }
+      await set(items);
+    });
+    await answerPath(DOC, { email: KIM.email }, { fetch: drive.fetch, now: () => 0 });
+    expect(writes).toBeGreaterThan(2);
+    expect(stored()).toEqual([]);
   });
 });

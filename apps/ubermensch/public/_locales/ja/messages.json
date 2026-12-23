@@ -66,7 +66,7 @@
   "optionsSignOutTitle": { "message": "このデバイスで $1 のログインを消去します" },
   "optionsClearCache": { "message": "保存したフォルダ名を消去" },
   "optionsClearCacheTitle": {
-    "message": "フォルダ名は数分間メモリに保存されます。消去すると Drive からもう一度読みます"
+    "message": "フォルダ名は Chrome を閉じるまでメモリに保存されます。消去するとすぐに消え、必要なときに Drive からもう一度読みます。"
   },
   "optionsCacheCleared": { "message": "消去しました。" },
   "optionsPrivacyLink": { "message": "プライバシーポリシー" },

@@ -157,10 +157,10 @@
   },
   "optionsClearCache": {
     "message": "Clear cached folder names",
-    "description": "Button that forgets the folder names kept for a few minutes."
+    "description": "Button that forgets the folder names kept in memory."
   },
   "optionsClearCacheTitle": {
-    "message": "Folder names are kept in memory for a few minutes; clear them to read them from Drive again",
+    "message": "Folder names are kept in memory until Chrome closes. Clear them to forget them now; they are read from Drive again when needed.",
     "description": "Tooltip of optionsClearCache."
   },
   "optionsCacheCleared": {

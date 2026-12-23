@@ -16,21 +16,23 @@ describe('isFresh', () => {
 });
 
 describe('the session cache', () => {
-  it('reads back what it wrote until it expires', async () => {
+  it('reads back what it wrote until it expires, then forgets it', async () => {
     const key = cacheKey('folder', 'e.kim@example.com', 'F1');
     expect(key).toBe('cache:folder:e.kim@example.com:F1');
     await writeCache(key, 'Projects', 1000);
     expect(await readCache(key, 100, 1050, isString)).toBe('Projects');
     expect(await readCache(key, 100, 1100, isString)).toBeUndefined();
+    expect([...getChromeFake().state.session.keys()]).toEqual([]);
   });
 
-  it('treats a malformed entry as absent', async () => {
+  it('treats a malformed entry as absent, and forgets it', async () => {
     await chrome.storage.session.set({
       'cache:folder:u.0:x': { value: 3, storedAt: 1 },
       'cache:folder:u.0:y': 'junk',
     });
     expect(await readCache('cache:folder:u.0:x', 100, 2, isString)).toBeUndefined();
     expect(await readCache('cache:folder:u.0:y', 100, 2, isString)).toBeUndefined();
+    expect([...getChromeFake().state.session.keys()]).toEqual([]);
   });
 
   it('clears everything, or one account, and never touches tokens', async () => {

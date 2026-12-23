@@ -8,9 +8,9 @@ import {
 } from '@/lib/drive-api';
 import { resolvePath } from '@/lib/drive-path';
 import { AuthError, isSignInConfigured, signIn } from '@/lib/google-oauth';
-import { cacheKey, readCache, writeCache } from '@/lib/session-cache';
-import { accountKey, dropToken, readToken } from '@/lib/token-store';
-import type { AccountHint, DocRef, DriveFile, DrivePath, PathAnswer } from '@/types';
+import { cacheKey, clearCache, readCache, writeCache } from '@/lib/session-cache';
+import { accountKey, dropTokens, readToken } from '@/lib/token-store';
+import type { AccountHint, DocRef, DriveFile, DrivePath, PathAnswer, StoredToken } from '@/types';
 
 /**
  * The worker's side of the feature: answer "where is this file?" for one account. The file itself is
@@ -42,10 +42,13 @@ function isCachedFile(value: unknown): value is CachedFile {
 
 async function walk(
   doc: DocRef,
-  account: string,
-  token: string,
+  hint: AccountHint,
+  { accessToken: token, email }: StoredToken,
   deps: ServiceDeps,
 ): Promise<DrivePath> {
+  // The names are the token's account's: another one may have had the page's number before.
+  const account = accountKey({ email });
+
   const guard = async <T>(call: () => Promise<T>): Promise<T | undefined> => {
     try {
       return await call();
@@ -60,6 +63,14 @@ async function walk(
     }
   };
 
+  const remember = async <T>(key: string, value: T): Promise<void> => {
+    await writeCache(key, value, deps.now());
+    // Signed out meanwhile? Asked after the write, so that no sign-out falls between the two.
+    if ((await readToken(accountKey(hint), deps.now()))?.accessToken !== token) {
+      await clearCache(account);
+    }
+  };
+
   return resolvePath(doc.fileId, {
     getFile: async (id) => {
       if (id === doc.fileId) {
@@ -71,7 +82,7 @@ async function walk(
         return 'missing' in cached ? undefined : cached;
       }
       const file = await guard(() => getFile(token, id, deps.fetch));
-      await writeCache<CachedFile>(key, file ?? { missing: true }, deps.now());
+      await remember<CachedFile>(key, file ?? { missing: true });
       return file;
     },
     getRootId: async () => {
@@ -82,7 +93,7 @@ async function walk(
       }
       const root = await guard(() => getFile(token, 'root', deps.fetch));
       if (root !== undefined) {
-        await writeCache(key, root.id, deps.now());
+        await remember(key, root.id);
       }
       return root?.id;
     },
@@ -102,13 +113,11 @@ export async function answerPath(
   if (token === undefined) {
     return { state: 'needs-sign-in' };
   }
-  // The names are the token's account's: another one may have had the page's number before.
-  const account = accountKey({ email: token.email });
   try {
-    return { state: 'ready', path: await walk(doc, account, token.accessToken, deps) };
+    return { state: 'ready', path: await walk(doc, hint, token, deps) };
   } catch (err) {
     if (err instanceof TokenRefused) {
-      await dropToken(token.accessToken);
+      await dropTokens((stored) => stored.accessToken === token.accessToken);
       return { state: 'needs-sign-in' };
     }
     if (err instanceof DriveNetworkError || err instanceof DriveApiError) {

@@ -60,7 +60,7 @@
   "optionsSignOutTitle": { "message": "이 기기에서 $1의 로그인 정보를 지웁니다" },
   "optionsClearCache": { "message": "저장된 폴더 이름 지우기" },
   "optionsClearCacheTitle": {
-    "message": "폴더 이름은 몇 분 동안 메모리에 보관됩니다. 지우면 Drive에서 다시 읽습니다"
+    "message": "폴더 이름은 Chrome을 닫을 때까지 메모리에 보관됩니다. 지우면 바로 사라지고, 필요할 때 Drive에서 다시 읽습니다."
   },
   "optionsCacheCleared": { "message": "지웠습니다." },
   "optionsPrivacyLink": { "message": "개인정보처리방침" },

@@ -36,11 +36,14 @@ click, never when a page loads.
 ## Where it is kept, and for how long
 
 - The access token is kept in Chrome's session storage, which lives in memory only: it is never
-  written to disk, never synced, and is gone when Chrome closes or the token expires. "Sign out"
-  in the settings forgets it at once.
-- Folder names, with their parent ids, are kept in the same session storage for 10 minutes, so they
-  are not requested again on every page. "Clear cached folder names" in the settings empties it.
-  The open file itself is read each time: when its page loads and when you come back to its tab.
+  written to disk or synced, and it is gone when Chrome closes. Once it has expired it is no longer
+  used. "Sign out" in the settings forgets it at once, together with that account's folder names.
+- What Google answers about a folder (the fields above) is kept in the same session storage, so that
+  it is not requested again on every page. It is used for at most 10 minutes, the id of your My
+  Drive for 30, and then read again. It may stay in memory after that, but it is gone when Chrome
+  closes, when you sign out, or when you click "Clear cached folder names" in the settings.
+- The open file itself is read each time: when its page loads and when you come back to its tab.
+  Nothing about it is stored.
 - Nothing is stored in Chrome's local or sync storage.
 
 ## Where data goes

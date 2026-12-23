@@ -64,7 +64,7 @@
   "optionsSignOutTitle": { "message": "Olvidar el inicio de sesión de $1 en este dispositivo" },
   "optionsClearCache": { "message": "Borrar los nombres de carpetas guardados" },
   "optionsClearCacheTitle": {
-    "message": "Los nombres de carpetas se guardan en memoria unos minutos; bórralos para volver a leerlos de Drive"
+    "message": "Los nombres de carpetas se guardan en memoria hasta que cierres Chrome. Bórralos para olvidarlos ya; se vuelven a leer de Drive cuando haga falta."
   },
   "optionsCacheCleared": { "message": "Borrado." },
   "optionsPrivacyLink": { "message": "Política de privacidad" },

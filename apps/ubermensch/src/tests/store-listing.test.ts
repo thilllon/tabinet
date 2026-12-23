@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { DOCS_ORIGINS } from '@/constants';
+import { DOCS_ORIGINS, POLICY } from '@/constants';
 
 import {
   CWS_SUMMARY_MAX_CHARS,
@@ -32,6 +32,19 @@ function manifestPermissions(): string[] {
   }
   return [...block[1].matchAll(/'([^']+)'/g)].map((match) => match[1] ?? '');
 }
+
+describe('the privacy policy', () => {
+  const policy = readFileSync(path.join(ROOT, 'PRIVACY_POLICY.md'), 'utf-8').replaceAll(
+    /\s+/g,
+    ' ',
+  );
+
+  it('quotes how long the names are used', () => {
+    expect(policy).toContain(
+      `used for at most ${POLICY.cache.folderTtlMs / 60_000} minutes, the id of your My Drive for ${POLICY.cache.rootTtlMs / 60_000},`,
+    );
+  });
+});
 
 describe('the store listing', () => {
   it('justifies exactly the permissions the manifest asks for', () => {

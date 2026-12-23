@@ -34,7 +34,7 @@ function isEntry(value: unknown): value is CacheEntry<unknown> {
 
 /**
  * The cached value for `key` when it is fresh and passes `guard`; a stale or malformed entry reads
- * as absent (and is left for the next write to replace).
+ * as absent and is removed.
  */
 export async function readCache<T>(
   key: string,
@@ -44,7 +44,11 @@ export async function readCache<T>(
 ): Promise<T | undefined> {
   const stored = await chrome.storage.session.get(key);
   const entry: unknown = stored[key];
+  if (entry === undefined) {
+    return undefined;
+  }
   if (!isEntry(entry) || !isFresh(entry.storedAt, now, ttlMs) || !guard(entry.value)) {
+    await chrome.storage.session.remove(key);
     return undefined;
   }
   return entry.value;

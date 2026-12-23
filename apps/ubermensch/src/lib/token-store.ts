@@ -47,7 +47,7 @@ export function isStoredToken(value: unknown): value is StoredToken {
   );
 }
 
-/** The live token for `account`, or `undefined`; an expired one is removed. */
+/** The live token for `account`, or `undefined`; when it has expired, every expired one is removed. */
 export async function readToken(account: string, now: number): Promise<StoredToken | undefined> {
   const key = TOKEN_PREFIX + account;
   const stored = await chrome.storage.session.get(key);
@@ -56,7 +56,7 @@ export async function readToken(account: string, now: number): Promise<StoredTok
     return undefined;
   }
   if (!isTokenLive(token, now)) {
-    await chrome.storage.session.remove(key);
+    await dropTokens((expired) => !isTokenLive(expired, now));
     return undefined;
   }
   return token;
@@ -68,19 +68,15 @@ export async function saveToken(accounts: string[], token: StoredToken): Promise
   );
 }
 
-/** Forgets a token everywhere it is stored (a 401, or sign-out). Returns the accounts it was under. */
-export async function dropToken(accessToken: string): Promise<string[]> {
+/** Forgets every token `isGone` picks (refused, expired or signed out), under all of its keys. */
+export async function dropTokens(isGone: (token: StoredToken) => boolean): Promise<void> {
   const all = await chrome.storage.session.get(null);
   const keys = Object.entries(all)
-    .filter(
-      ([key, value]) =>
-        key.startsWith(TOKEN_PREFIX) && isStoredToken(value) && value.accessToken === accessToken,
-    )
+    .filter(([key, value]) => key.startsWith(TOKEN_PREFIX) && isStoredToken(value) && isGone(value))
     .map(([key]) => key);
   if (keys.length > 0) {
     await chrome.storage.session.remove(keys);
   }
-  return keys.map((key) => key.slice(TOKEN_PREFIX.length));
 }
 
 /** The signed-in accounts, one entry per address, for the options page. */
