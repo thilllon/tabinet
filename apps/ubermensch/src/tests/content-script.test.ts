@@ -30,6 +30,27 @@ async function settle(): Promise<void> {
   await vi.advanceTimersByTimeAsync(SETTLED_MS);
 }
 
+interface Question {
+  answer(answer: PathAnswer): void;
+  /** The worker ended before it answered, or the extension went away. */
+  lose(): void;
+}
+
+/** From now on the worker leaves every question open; the list has them in the order asked. */
+function leaveOpen(): Question[] {
+  const open: Question[] = [];
+  getChromeFake().state.answer = () =>
+    new Promise((resolve, reject) => {
+      open.push({
+        answer: resolve,
+        lose: () => {
+          reject(new Error('The message channel closed before a response was received.'));
+        },
+      });
+    });
+  return open;
+}
+
 describe('the content script', () => {
   let page: PageFake;
 
@@ -48,6 +69,32 @@ describe('the content script', () => {
     await inject();
     expect(page.labels()).toEqual(['Projects']);
     expect(state.asked).toHaveLength(1);
+  });
+
+  it('never shows the folder of a file the person has left, however late its answer', async () => {
+    const open = leaveOpen();
+    await inject();
+    page.goTo(DOC_B);
+    await settle();
+    expect(open).toHaveLength(2);
+    open[1]?.answer(folder("B's folder"));
+    open[0]?.answer(folder("A's folder"));
+    await settle();
+    expect(page.labels()).toEqual(["B's folder"]);
+  });
+
+  it('lets a click ask at once, also while a question is open', async () => {
+    const { state } = getChromeFake();
+    state.answer = () => ({ state: 'needs-sign-in' });
+    await inject();
+    const open = leaveOpen();
+    page.focused();
+    await settle();
+    page.click();
+    expect(open).toHaveLength(2);
+    open[1]?.answer(folder('Projects'));
+    await settle();
+    expect(page.labels()).toEqual(['Projects']);
   });
 
   describe('when the person comes back to an open tab', () => {
@@ -107,6 +154,21 @@ describe('the content script', () => {
       answerNow(folder('Finance'));
       await settle();
       expect(page.labels()).toEqual(['Finance']);
+    });
+
+    it('asks one question at a time, and one more for all returns meanwhile', async () => {
+      const { state } = getChromeFake();
+      const open = leaveOpen();
+      for (let i = 0; i < 20; i += 1) {
+        page.focused();
+        await settle();
+      }
+      expect(open).toHaveLength(1);
+      state.answer = () => folder('Finance');
+      open[0]?.answer(folder('Projects'));
+      await settle();
+      expect(page.labels()).toEqual(['Finance']);
+      expect(state.asked).toHaveLength(3); // on load, for the first return, for the others
     });
 
     it('keeps the path when Drive has no other to give', async () => {
@@ -170,6 +232,36 @@ describe('the content script', () => {
       expect(page.labels()).toEqual(['Show folder']);
     });
 
+    it('takes the other path away also when a return falls into that question', async () => {
+      const { state } = getChromeFake();
+      state.answer = byAddress;
+      await inject();
+      const open = leaveOpen();
+      page.signedInAs('lee@example.com');
+      await settle();
+      page.focused();
+      await settle();
+      state.answer = byAddress;
+      open.forEach((question) => {
+        question.answer({ state: 'needs-sign-in' });
+      });
+      await settle();
+      expect(page.labels()).toEqual(['Show folder']);
+    });
+
+    it('takes it away also when that question was lost with the page left meanwhile', async () => {
+      const { state } = getChromeFake();
+      state.answer = byAddress;
+      await inject();
+      leaveOpen();
+      page.signedInAs('lee@example.com');
+      await settle();
+      state.answer = byAddress;
+      page.backFromCache();
+      await settle();
+      expect(page.labels()).toEqual(['Show folder']);
+    });
+
     it('keeps the path when the button goes away again', async () => {
       const { state } = getChromeFake();
       state.answer = () => folder('Projects');
@@ -223,6 +315,66 @@ describe('the content script', () => {
     expect(page.labels()).toEqual(['Projects']);
   });
 
+  describe('when the worker ends before it answers', () => {
+    it('keeps the path, and asks again at the next return', async () => {
+      const { state } = getChromeFake();
+      state.answer = () => folder('Projects');
+      await inject();
+      const open = leaveOpen();
+      page.focused();
+      await settle();
+      open[0]?.lose();
+      await settle();
+      expect(page.labels()).toEqual(['Projects']);
+      state.answer = () => folder('Finance');
+      page.focused();
+      await settle();
+      expect(page.labels()).toEqual(['Finance']);
+    });
+
+    it('offers to try again when it was signing in', async () => {
+      const { state } = getChromeFake();
+      state.answer = () => ({ state: 'needs-sign-in' });
+      await inject();
+      const open = leaveOpen();
+      page.click();
+      await settle();
+      open[0]?.lose();
+      await settle();
+      expect(page.labels()).toEqual(['Folder unavailable']);
+      state.answer = () => ({ state: 'needs-sign-in' });
+      page.click();
+      await settle();
+      expect(page.labels()).toEqual(['Show folder']);
+    });
+  });
+
+  describe('back from the browser history, where an open question gets no answer any more', () => {
+    it('asks again for the path it shows', async () => {
+      const { state } = getChromeFake();
+      state.answer = () => folder('Projects');
+      await inject();
+      leaveOpen();
+      page.focused();
+      await settle();
+      state.answer = () => folder('Finance');
+      page.backFromCache();
+      await settle();
+      expect(page.labels()).toEqual(['Finance']);
+    });
+
+    it('does not stay at finding the folder', async () => {
+      const { state } = getChromeFake();
+      leaveOpen();
+      await inject();
+      expect(page.labels()).toEqual(['Finding folder...']);
+      state.answer = () => ({ state: 'needs-sign-in' });
+      page.backFromCache();
+      await settle();
+      expect(page.labels()).toEqual(['Show folder']);
+    });
+  });
+
   describe('when access to Google Docs is switched off', () => {
     it('takes its label away and asks nothing more', async () => {
       const { state, fire } = getChromeFake();
@@ -264,6 +416,33 @@ describe('the content script', () => {
       await inject();
       fire.invalidated();
       page.click();
+      await settle();
+      expect(page.labels()).toEqual([]);
+    });
+
+    it('leaves also when a question was still open', async () => {
+      const { state, fire } = getChromeFake();
+      state.answer = () => folder('Projects');
+      await inject();
+      const open = leaveOpen();
+      page.focused();
+      await settle();
+      fire.invalidated();
+      open[0]?.lose();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(page.labels()).toEqual([]);
+    });
+
+    it('leaves also when Chrome ends that question a moment before the extension', async () => {
+      const { state, fire } = getChromeFake();
+      state.answer = () => folder('Projects');
+      await inject();
+      const open = leaveOpen();
+      page.focused();
+      await settle();
+      open[0]?.lose();
+      await vi.advanceTimersByTimeAsync(0);
+      fire.invalidated();
       await settle();
       expect(page.labels()).toEqual([]);
     });

@@ -98,6 +98,8 @@ export interface PageFake {
   shown(): void;
   /** The page itself gets the focus. */
   focused(): void;
+  /** Back in the browser's history to this page, which Chrome had kept as it was. */
+  backFromCache(): void;
   /** The caret goes from the page into a frame, which takes the focus for itself. */
   enterFrame(sameSite: boolean): FakeFrame;
   /** The next copy of the script gets a world of its own, as after an update of the extension. */
@@ -189,6 +191,9 @@ export function installPageFake(href: string): PageFake {
     focused: () => {
       Object.assign(page, { activeElement: body });
       globals.window.dispatchEvent(new Event('focus'));
+    },
+    backFromCache: () => {
+      globals.window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
     },
     enterFrame: (sameSite) => {
       const frame = new FakeFrame(page, sameSite);

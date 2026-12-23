@@ -31,9 +31,11 @@ function start(): void {
   });
   const { host, root } = createHost(document);
   let current: DocRef | undefined;
-  /** The account's address when the page was last asked for; Google may draw its button later. */
+  /** The account's address the view was read with; Google may draw its button later. */
   let email: string | undefined;
   let request = 0;
+  /** Whether the newest question is still open. */
+  let asking = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let stopped = false;
   let stale = false;
@@ -47,12 +49,15 @@ function start(): void {
     });
   };
 
-  const ask = async (doc: DocRef, interactive: boolean): Promise<PathAnswer | undefined> => {
-    email = findAccountEmail(document);
+  const ask = async (
+    doc: DocRef,
+    address: string | undefined,
+    interactive: boolean,
+  ): Promise<PathAnswer | undefined> => {
     const message: PathRequest = {
       type: interactive ? 'ubermensch:sign-in' : 'ubermensch:get-path',
       doc,
-      account: { index: doc.accountIndex, email },
+      account: { index: doc.accountIndex, email: address },
     };
     try {
       const answer: unknown = await chrome.runtime.sendMessage(message);
@@ -62,6 +67,11 @@ function start(): void {
       }
       return isPathAnswer(answer) ? answer : { state: 'error', reason: 'unknown' };
     } catch {
+      // The worker ended before it answered. If the extension went too, Chrome may show it a moment
+      // later: the next look at the page then takes our element away.
+      if (isConnected()) {
+        return { state: 'error', reason: 'unknown' };
+      }
       // The extension was reloaded or removed under this page: take our element away and stop.
       stop();
       return undefined;
@@ -80,19 +90,22 @@ function start(): void {
     }
     request += 1;
     const mine = request;
-    const unknownAccount = email === undefined;
     if (!again) {
       draw(loadingView());
     }
-    const answer = await ask(doc, interactive);
+    asking = true;
+    const address = findAccountEmail(document);
+    const answer = await ask(doc, address, interactive);
     if (answer === undefined || mine !== request || stopped) {
       return;
     }
-    schedule(); // the account button may have come meanwhile
+    asking = false;
+    schedule(); // the account button or the person may have come meanwhile
     // A sign-in that ran out takes no path away; one that may be another account's does go.
-    if (again && answer.state !== 'ready' && !(unknownAccount && email !== undefined)) {
+    if (again && answer.state !== 'ready' && !(email === undefined && address !== undefined)) {
       return;
     }
+    email = address;
     const next = pathView(answer, doc);
     // The same path once more: leave its links alone, one may have the focus or the mouse on it.
     if (JSON.stringify(next) !== JSON.stringify(view)) {
@@ -105,6 +118,14 @@ function start(): void {
     if (document.visibilityState === 'visible') {
       stale = true;
       schedule();
+    }
+  };
+
+  /** Chrome may keep the page while another one is open in its tab, but not a question it asked. */
+  const onShown = (event: PageTransitionEvent): void => {
+    if (event.persisted) {
+      asking = false;
+      onReturn();
     }
   };
 
@@ -143,15 +164,16 @@ function start(): void {
       doc.accountIndex !== current.accountIndex
     ) {
       current = doc;
+      stale = false;
       void load(false);
     } else if (
-      // While loading, an answer is on its way already, a sign-in's too: asking would drop it.
-      view.kind !== 'loading' &&
+      // One question at a time: asking another would drop the answer on its way, a sign-in's too.
+      !asking &&
       (stale || (email === undefined && findAccountEmail(document) !== undefined))
     ) {
-      void load(false, true);
+      stale = false;
+      void load(false, view.kind !== 'loading');
     }
-    stale = false;
     followFrame();
     const anchor = findMountAnchor(document);
     if (anchor === undefined) {
@@ -195,6 +217,7 @@ function start(): void {
   window.addEventListener('popstate', schedule, { signal });
   document.addEventListener('visibilitychange', onReturn, { signal });
   window.addEventListener('focus', onReturn, { signal });
+  window.addEventListener('pageshow', onShown, { signal });
   window.addEventListener('blur', schedule, { signal }); // the caret may have gone into a frame
   chrome.runtime.onMessage.addListener(onMessage);
   check();
