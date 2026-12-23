@@ -33,7 +33,7 @@
     "check:dashes": "pnpm --filter tabinet check:dashes"
   },
   "devDependencies": {
-    "oxfmt": "^0.77.0",
-    "oxlint": "^1.92.0"
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0"
   }
 }
