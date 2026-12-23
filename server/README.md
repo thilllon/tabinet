@@ -10,7 +10,7 @@
 | Migrate            | `scripts/migrate.ts`            | `DATABASE_URL=... pnpm --filter tabinet-server migrate` (003 also needs `WIPE_V1=yes`)         |
 | key encryption key | `scripts/key-encryption-key.ts` | `pnpm --filter tabinet-server key-encryption-key:new <path>` / `key-encryption-key:id <path>`  |
 | Schema check       | `scripts/schema-check.ts`       | `DATABASE_URL=... pnpm --filter tabinet-server schema:check`                                   |
-| Stream check       | `scripts/stream-check.ts`       | `pnpm --filter tabinet-server stream-check`, once, at the cutover                              |
+| Stream check       | `scripts/stream-check.ts`       | `pnpm --filter tabinet-server stream-check`, once, at the cutover (see "Deploy to Vercel")     |
 
 The Vercel adaptor has to be in `api/`: that is the only folder Vercel builds functions from with
 the "Other" preset. It is the only Vercel-specific code. For the same reason the Railway adaptor
@@ -44,7 +44,7 @@ A Hono app, kept thin: a route handler calls the store directly. No services, cl
 | `src/app.ts`                       | `createApp(deps)`: the whole API, top to bottom, in the order the checks run                                               |
 | `src/production.ts`                | The real dependencies and `createServer()`, which builds the app on first use                                              |
 | `src/env.ts`                       | The production check, then environment parsing; an error names a variable, never a value                                   |
-| `src/key-encryption-key-id.ts`     | `PINNED_KEY_ENCRYPTION_KEY_ID`: the one key encryption key id production may run with (empty until the cutover)            |
+| `src/key-encryption-key-id.ts`     | `PINNED_KEY_ENCRYPTION_KEY_ID`: the one key encryption key id production may run with                                      |
 | `src/envelope.ts`                  | The key envelope: parse, the 97 bytes, seal and open under the key encryption key, the write verifier                      |
 | `src/stream.ts`                    | The NDJSON body of a pull, one database batch per read                                                                     |
 | `src/railway.adaptor.ts`           | The Railway server: `PORT`, graceful shutdown; imported by nothing                                                         |
@@ -71,7 +71,7 @@ A Hono app, kept thin: a route handler calls the store directly. No services, cl
 | `src/tokens.ts`                    | Bearer tokens: 32 random bytes, stored only as their sha256                                                                |
 | `migrations/001_init.sql`, `002_*` | Protocol v1, kept as they ran                                                                                              |
 | `migrations/003_sync_v2.sql`       | Protocol v2: drops every v1 table and creates `accounts`, `account_tokens`, `account_records` and `apply_account_record()` |
-| `scripts/`                         | `migrate`, `keyEncryptionKey`, `schema-check`, `stream-check`                                                              |
+| `scripts/`                         | `migrate`, `key-encryption-key`, `schema-check`, `stream-check`                                                            |
 | `public/`                          | The only static files Vercel serves (`robots.txt`); never delete it                                                        |
 | `vercel.json`                      | Preset "Other", the region, the install command, the function's limits, the rewrites                                       |
 | `src/tests/`                       | vitest: PGlite with the real migrations, and a real Postgres when `TEST_DATABASE_URL` is set                               |
@@ -217,8 +217,8 @@ Before anything else, on every start and with no "only on Vercel" branch, `readE
 canonical base64 of 32 bytes whose id is that pin. Otherwise it throws before a database client, a
 Google verifier or the app exists, and `createServer()` answers every request (`OPTIONS` and `/v1`
 too) 500 `{"error":"internal"}` with CORS, with no query at all. So a preview, a local run, the
-Railway adaptor, a production deployment with another key encryption key, and every build before the cutover pins
-an id all refuse to run.
+Railway adaptor, and a production deployment without the key encryption key or with another one all
+refuse to run.
 
 Only `GOOGLE_CLIENT_IDS` of the store build belongs in production. Do not add a development OAuth
 client there.
@@ -256,10 +256,17 @@ in its own transaction. Never edit a migration that has run on production; add t
 statement of every deployment built before v2 fails instead of reading or writing) and creates the
 v2 tables under new names. On a database that holds a v1 account it raises and changes nothing
 unless the run says `WIPE_V1=yes`, which `migrate` passes to the migration as the transaction-local
-setting `tabinet.wipe_v1`:
+setting `tabinet.wipe_v1`.
+
+The wipe deletes at once, so never chain it to the check. Count the accounts first:
 
 ```bash
 DATABASE_URL='postgres://...' pnpm --filter tabinet-server schema:check
+```
+
+Read the number after `users:` and stop if it is more than the test accounts you expect. Only then:
+
+```bash
 WIPE_V1=yes DATABASE_URL='postgres://...' pnpm --filter tabinet-server migrate
 DATABASE_URL='postgres://...' pnpm --filter tabinet-server schema:check
 ```
@@ -279,14 +286,28 @@ counts, never a row or the connection string. No migration runs on a build or a 
    for 300 s (`maxDuration`, above `POLICY.pull.streamMs`) and is told when a client goes away
    (`supportsCancellation`).
 2. **Postgres.** Neon from the Vercel Marketplace, connected to the project (`DATABASE_URL`).
-3. **Variables**, as in the table above. Redeploy after changing them.
+3. **Variables**, as in the table above. A deployment keeps the values it was built with, so
+   redeploy after changing them.
 4. **Tables**, with the direct connection string, as in "Migrations".
 5. **The Google OAuth client.** "Chrome extension", item ID `bmbpmnfhfbdjdjpblimidmbohgccmjdg`,
    scopes `openid` and `email` only; its id is `GOOGLE_CLIENT_IDS`.
-6. **The key encryption key**, as in "The key encryption key".
+6. **The key encryption key**, as in "The key encryption key". `TABINET_KEY_ENCRYPTION_KEY` has to be
+   in the Production environment before a release is merged: the merge into `main` deploys the
+   server at once, and a deployment built without the key answers every request 500 until a redeploy.
 
-Check it: `curl https://<project>.vercel.app/v2/me` answers 401 `{"error":"unauthorized"}` (a 500
-means the production check refused, or the database is not migrated) and `/v1/me` 410.
+Check it with a made-up bearer:
+
+```bash
+curl -H 'Authorization: Bearer made-up' https://<project>.vercel.app/v2/me
+```
+
+401 `{"error":"unauthorized"}` means that both the key and the tables are right, 500 that either is
+not. A 401 without the header proves the key only: that answer comes before any query. `/v1/me`
+answers 410.
+
+At the cutover, also run `stream-check` once, on a freshly created account. Afterwards, passed or
+not, use Settings > Account > Delete cloud data in that account: the deletion markers it leaves hold
+random bytes that no device can read, so every device would go on saying that 40 items were skipped.
 
 ## Deploy to Railway
 
