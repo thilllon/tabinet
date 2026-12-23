@@ -16,7 +16,7 @@ jobs:
           # The whole history, for the gitleaks scan below.
           fetch-depth: 0
 
-      - uses: jdx/mise-action@v5.2.10
+      - uses: jdx/mise-action@v5.3.0
 
       - name: Get pnpm store directory
         id: pnpm-store
