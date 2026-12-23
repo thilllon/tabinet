@@ -2004,7 +2004,7 @@
     "description": "Inline error when the typed sync passphrase does not match the account."
   },
   "settingsAccountReady": {
-    "message": "Sync passphrase saved on this device.",
+    "message": "Sync is ready on this device.",
     "description": "Toast after a sync passphrase was created or entered correctly."
   },
   "settingsAccountSignOut": {
@@ -2192,7 +2192,7 @@
     "description": "Sync explanation: what never syncs. Quote \"Keep\" and \"Access to YouTube\" by their own labels."
   },
   "settingsAccountHelpWhatTooLarge": {
-    "message": "Too large to sync: a session, one video’s notes or a screenshot over about $1 KB. It stays on this device.",
+    "message": "Too large to sync: a session, a memo, a note or a screenshot over about $1 KB. It stays on this device.",
     "description": "Sync explanation: the size limit of one item. $1 is the limit in KB (768)."
   },
   "settingsAccountHelpConflictTitle": {

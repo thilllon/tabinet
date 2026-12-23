@@ -113,7 +113,7 @@ export const es: SiteCopy = {
         'Las opciones para pestañas fijadas y suspendidas quedan en Avanzado',
         '¿Cerraste una duplicada sin querer? Ctrl+Mayús+T la recupera',
       ],
-      alt: 'El cuadro de Configuración de Tabinet: «Ordenar por» en «Por URL», «Pestañas duplicadas» en «Conservar una» e «Instantáneas automáticas» activadas',
+      alt: 'El cuadro de Configuración de Tabinet: «Ordenar por» en «Por URL», «Pestañas duplicadas» en «Conservar una» y, debajo, las secciones YouTube y Cuenta',
     },
   ],
   more: {

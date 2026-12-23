@@ -1836,7 +1836,7 @@
     "description": "Inline error when the typed sync passphrase does not match the account."
   },
   "settingsAccountReady": {
-    "message": "同期パスフレーズをこの端末に保存しました。",
+    "message": "この端末で同期を使えるようになりました。",
     "description": "Toast after a sync passphrase was created or entered correctly."
   },
   "settingsAccountSignOut": {
@@ -2012,7 +2012,7 @@
     "description": "Sync explanation: what never syncs. Quote \"Keep\" and \"Access to YouTube\" by their own labels."
   },
   "settingsAccountHelpWhatTooLarge": {
-    "message": "大きすぎて同期されない: 約$1 KBを超えるセッション、1本の動画のメモ、スクリーンショット。この端末にのみ残ります。",
+    "message": "大きすぎて同期されない: 約$1 KBを超えるセッション、自由メモ、YouTube メモ1件、スクリーンショット。この端末にのみ残ります。",
     "description": "Sync explanation: the size limit of one item. $1 is the limit in KB (768)."
   },
   "settingsAccountHelpConflictTitle": {

@@ -1828,7 +1828,7 @@
     "description": "Inline error when the typed sync passphrase does not match the account."
   },
   "settingsAccountReady": {
-    "message": "동기화 암호 문구를 이 기기에 저장했습니다.",
+    "message": "이 기기에서 동기화를 쓸 수 있습니다.",
     "description": "Toast after a sync passphrase was created or entered correctly."
   },
   "settingsAccountSignOut": {
@@ -2004,7 +2004,7 @@
     "description": "Sync explanation: what never syncs. Quote \"Keep\" and \"Access to YouTube\" by their own labels."
   },
   "settingsAccountHelpWhatTooLarge": {
-    "message": "너무 커서 동기화되지 않음: 약 $1KB를 넘는 세션, 동영상 하나의 메모, 스크린샷. 이 기기에만 남습니다.",
+    "message": "너무 커서 동기화되지 않음: 약 $1KB를 넘는 세션, 자유 메모, YouTube 메모 하나, 스크린샷. 이 기기에만 남습니다.",
     "description": "Sync explanation: the size limit of one item. $1 is the limit in KB (768)."
   },
   "settingsAccountHelpConflictTitle": {

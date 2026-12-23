@@ -112,7 +112,7 @@ export const en: SiteCopy = {
         'Advanced options for pinned and suspended tabs stay out of the way',
         'Closed a duplicate by mistake? Ctrl+Shift+T brings it back',
       ],
-      alt: 'The Tabinet settings dialog: Sort by set to By URL, Duplicate tabs set to Keep one, and Automatic snapshots switched on',
+      alt: 'The Tabinet settings dialog: Sort by set to By URL, Duplicate tabs set to Keep one, and the YouTube and Account sections below',
     },
   ],
   more: {

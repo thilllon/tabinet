@@ -1,6 +1,6 @@
 # Política de privacidad - Tabinet
 
-Última actualización: 26 de noviembre de 2026
+Última actualización: 23 de diciembre de 2026
 
 ## Resumen
 
@@ -108,6 +108,7 @@ La extensión no solicita permisos de host al instalarla ni declara scripts de c
 - Cuando guardas una sesión, o mientras las instantáneas automáticas están activadas, los datos indicados arriba se guardan en el almacenamiento local de extensiones de tu dispositivo. Los apuntes que escribes también se guardan ahí. Estos datos solo se transmiten si inicias sesión en la sincronización en la nube, y entonces solo tus sesiones guardadas, tus apuntes, tus notas de YouTube con sus capturas y tu configuración, cifradas de extremo a extremo; las instantáneas automáticas, nunca.
 - Las preferencias de ordenación se guardan con la API de almacenamiento integrada de Chrome; con la sincronización en la nube también van, cifradas, al servidor de sincronización. Nunca se comparten con terceros.
 - Nada se vende, se comparte ni se usa para otro fin que no sea ordenar pestañas, pausar los vídeos de YouTube cuando lo pides, guardar tus notas sobre vídeos de YouTube y tus apuntes, y guardar, restaurar, buscar, importar, exportar y, si inicias sesión, sincronizar sesiones, apuntes y notas.
+- El uso de la información recibida de las API de Google se ajustará a la [Política de datos de usuario de Chrome Web Store](https://developer.chrome.com/docs/webstore/program-policies/limited-use), incluidos los requisitos de uso limitado (Limited Use).
 
 ## Servicios de terceros
 

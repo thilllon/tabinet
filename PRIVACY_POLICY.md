@@ -1,6 +1,6 @@
 # Privacy Policy - Tabinet
 
-Last Updated: November 26, 2026
+Last Updated: December 23, 2026
 
 ## Overview
 
@@ -108,6 +108,7 @@ The extension requests no host permissions at install and declares no content sc
 - When you save a session, or while automatic snapshots are enabled, the data listed above is stored in local extension storage on your device. Memos you write are stored there too. This data is transmitted only if you sign in to cloud sync, and then only your saved sessions, memos, YouTube notes with their screenshots, and settings, end-to-end encrypted; automatic snapshots never are.
 - Sorting preferences are stored using Chrome's built-in storage API; with cloud sync they also go to the sync server, encrypted. They are never shared with third parties.
 - Nothing is ever sold, shared, or used for any purpose other than sorting tabs, pausing YouTube videos when you ask, keeping your notes on YouTube videos and your memos, and saving, restoring, searching, importing, exporting and, if you sign in, syncing sessions, memos and notes.
+- The use of information received from Google APIs will adhere to the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/limited-use), including the Limited Use requirements.
 
 ## Third-Party Services
 
