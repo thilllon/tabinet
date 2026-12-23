@@ -24,8 +24,21 @@ import contentScriptFile from './content-script.ts?iife';
  * exactly while docs.google.com access is granted, and opens the options page on an icon click.
  */
 
+async function requireDocsAccess(): Promise<void> {
+  if (!(await hasDocsAccess())) {
+    throw new Error('access to Google Docs is off');
+  }
+}
+
 const deps: ServiceDeps = {
-  fetch: (input, init) => fetch(input, init),
+  // Access may go while a path is read or Google's window is open: from then on nothing more is
+  // asked, and an answer already on its way is not used.
+  fetch: async (input, init) => {
+    await requireDocsAccess();
+    const response = await fetch(input, init);
+    await requireDocsAccess();
+    return response;
+  },
   now: () => Date.now(),
 };
 

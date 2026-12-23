@@ -1,7 +1,10 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { STOP_MESSAGE } from '@/lib/messages';
+import { saveToken } from '@/lib/token-store';
 
+import { FAKE_EXTENSION_ID } from './chrome-fake';
+import { createFakeDrive, type FakeDrive } from './drive-fetch';
 import { getChromeFake } from './setup';
 
 vi.mock('../content-script.ts?iife', () => ({ default: 'assets/content-script.js' }));
@@ -70,6 +73,59 @@ describe('the service worker', () => {
       STOP_MESSAGE,
     );
     expect(state.authRequests).toEqual([]);
+  });
+
+  describe('when access is switched off before the answer is there', () => {
+    const ASKED = { ...REQUEST, account: { email: 'kim@example.com' } };
+    const TOKEN = { accessToken: 'token-1', email: 'kim@example.com', expiresAt: Infinity };
+    let drive: FakeDrive;
+
+    beforeEach(async () => {
+      drive = createFakeDrive(
+        [
+          { id: REQUEST.doc.fileId, name: 'Plan', parents: ['f1'] },
+          { id: 'f1', name: 'Projects', parents: ['root-id'] },
+          { id: 'root-id', name: 'My Drive' },
+        ],
+        { email: TOKEN.email },
+      );
+      vi.stubGlobal('fetch', drive.fetch);
+      await loadWorker('client');
+      await chrome.permissions.request(DOCS_ACCESS);
+      return () => {
+        vi.unstubAllGlobals();
+      };
+    });
+
+    it('reads no further folder, and keeps nothing of the one it was reading', async () => {
+      const { state, fire } = getChromeFake();
+      await saveToken(['e.kim@example.com'], TOKEN);
+      vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+        if (input.includes('/files/f1')) {
+          await chrome.permissions.remove(DOCS_ACCESS);
+        }
+        return drive.fetch(input, init);
+      });
+      expect(await fire.message(ASKED, DOCS_SENDER)).toEqual({ state: 'error', reason: 'network' });
+      expect(drive.requests).toHaveLength(2); // the file, and the folder it was at
+      expect([...state.session.keys()]).toEqual(['token:e.kim@example.com']);
+    });
+
+    it("does not use, or keep, a sign-in that ends in Google's window after that", async () => {
+      const { state, fire } = getChromeFake();
+      state.authAnswer = (url) => {
+        state.grantedOrigins.clear();
+        return `https://${FAKE_EXTENSION_ID}.chromiumapp.org/#access_token=token-1&expires_in=3600&state=${new URL(url).searchParams.get('state') ?? ''}`;
+      };
+      const signIn = { ...ASKED, type: 'ubermensch:sign-in' };
+      expect(await fire.message(signIn, DOCS_SENDER)).toEqual({
+        state: 'error',
+        reason: 'network',
+      });
+      expect(state.authRequests).toHaveLength(1);
+      expect(drive.requests).toEqual([]);
+      expect(state.session.size).toBe(0);
+    });
   });
 
   it('puts the new version into open Docs tabs after an update, and only then', async () => {
