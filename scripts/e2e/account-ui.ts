@@ -1559,6 +1559,10 @@ async function runScenario(
     await settle();
   }
 
+  // The dialog fades its colours for 200 ms: on a busy computer the contrast was measured halfway.
+  await page.addStyleTag({
+    content: '*, *::before, *::after { transition: none !important; }',
+  });
   const scope = scopeFor(scenario);
   for (const width of WIDTHS) {
     await page.setViewportSize({ width: width.width, height: width.height });
