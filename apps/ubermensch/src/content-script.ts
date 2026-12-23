@@ -1,8 +1,9 @@
 /**
  * The content script on Docs, Sheets and Slides (registered only once docs.google.com access is
  * granted, see src/lib/docs-access.ts). It adds one element after the title and asks the worker
- * where the file lives; it never signs in by itself, only from a click on its own button. Built
- * as a self-contained IIFE (`?iife` import in the worker), so it imports nothing at run time.
+ * where the file lives, again whenever the person comes back to the page; it never signs in by
+ * itself, only from a click on its own button. Built as a self-contained IIFE (`?iife` import in
+ * the worker), so it imports nothing at run time.
  */
 import { findAccountEmail, findMountAnchor } from '@/lib/docs-dom';
 import { parseDocUrl } from '@/lib/docs-url';
@@ -33,7 +34,9 @@ function start(): void {
   let request = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let stopped = false;
+  let stale = false;
   let view: PathView = loadingView();
+  const listening = new AbortController();
 
   const draw = (next: PathView): void => {
     view = next;
@@ -62,7 +65,8 @@ function start(): void {
     }
   };
 
-  const load = async (interactive: boolean): Promise<void> => {
+  /** `again` keeps what is shown until a new path is here: a sign-in that ran out takes none away. */
+  const load = async (interactive: boolean, again = false): Promise<void> => {
     if (!isConnected()) {
       stop();
       return;
@@ -73,10 +77,43 @@ function start(): void {
     }
     request += 1;
     const mine = request;
-    draw(loadingView());
+    if (!again) {
+      draw(loadingView());
+    }
     const answer = await ask(doc, interactive);
-    if (answer !== undefined && mine === request && !stopped) {
-      draw(pathView(answer, doc));
+    if (answer === undefined || mine !== request || stopped) {
+      return;
+    }
+    if (again && answer.state !== 'ready') {
+      return;
+    }
+    const next = pathView(answer, doc);
+    // The same path once more: leave its links alone, one may have the focus or the mouse on it.
+    if (JSON.stringify(next) !== JSON.stringify(view)) {
+      draw(next);
+    }
+  };
+
+  /** The person is back at the page, and may have moved the file in between. */
+  const onReturn = (): void => {
+    if (document.visibilityState === 'visible') {
+      stale = true;
+      schedule();
+    }
+  };
+
+  /**
+   * Docs keeps the caret in a frame of its own, and coming back to it fires `focus` on that frame's
+   * window only.
+   */
+  const followFrame = (): void => {
+    const frame = document.activeElement;
+    if (frame instanceof HTMLIFrameElement) {
+      try {
+        frame.contentWindow?.addEventListener('focus', onReturn, { signal: listening.signal });
+      } catch {
+        // A frame of another site, such as a dialog, cannot be listened to.
+      }
     }
   };
 
@@ -101,7 +138,12 @@ function start(): void {
     ) {
       current = doc;
       void load(false);
+    } else if (stale && view.kind !== 'loading') {
+      // While loading, an answer is on its way already, a sign-in's too: asking would drop it.
+      void load(false, true);
     }
+    stale = false;
+    followFrame();
     const anchor = findMountAnchor(document);
     if (anchor === undefined) {
       return; // Google changed its title bar: show nothing rather than guess.
@@ -128,7 +170,7 @@ function start(): void {
   function stop(): void {
     stopped = true;
     observer.disconnect();
-    window.removeEventListener('popstate', schedule);
+    listening.abort();
     chrome.runtime?.onMessage?.removeListener(onMessage);
     if (timer !== undefined) {
       clearTimeout(timer);
@@ -140,7 +182,11 @@ function start(): void {
 
   draw(view);
   observer.observe(document.documentElement, { childList: true, subtree: true });
-  window.addEventListener('popstate', schedule);
+  const { signal } = listening;
+  window.addEventListener('popstate', schedule, { signal });
+  document.addEventListener('visibilitychange', onReturn, { signal });
+  window.addEventListener('focus', onReturn, { signal });
+  window.addEventListener('blur', schedule, { signal }); // the caret may have gone into a frame
   chrome.runtime.onMessage.addListener(onMessage);
   check();
 }

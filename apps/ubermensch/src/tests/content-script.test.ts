@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { STOP_MESSAGE } from '@/lib/messages';
+import { isPathRequest, STOP_MESSAGE } from '@/lib/messages';
 import type { PathAnswer } from '@/types';
 
 import { installPageFake, type PageFake } from './page-fake';
@@ -48,6 +48,109 @@ describe('the content script', () => {
     await inject();
     expect(page.labels()).toEqual(['Projects']);
     expect(state.asked).toHaveLength(1);
+  });
+
+  describe('when the person comes back to an open tab', () => {
+    beforeEach(async () => {
+      const { state } = getChromeFake();
+      state.answer = () => folder('Projects');
+      await inject();
+      state.answer = () => folder('Finance');
+    });
+
+    it('shows where the file is now, once the tab is visible again', async () => {
+      page.hidden();
+      await settle();
+      expect(page.labels()).toEqual(['Projects']);
+      page.shown();
+      await settle();
+      expect(page.labels()).toEqual(['Finance']);
+    });
+
+    it('asks once for each return, whatever else changes in the page', async () => {
+      page.shown();
+      page.focused();
+      await settle();
+      page.goTo(DOC_A); // the page changes, the file does not
+      await settle();
+      expect(getChromeFake().state.asked).toHaveLength(2); // one on load, one for the return
+    });
+
+    it('asks again when the page gets the focus without ever being hidden', async () => {
+      page.focused();
+      await settle();
+      expect(page.labels()).toEqual(['Finance']);
+    });
+
+    it("asks again when the caret returns to the editor's own frame", async () => {
+      const editor = page.enterFrame(true);
+      await settle();
+      page.enterFrame(false); // a dialog of another site, which cannot be listened to
+      await settle();
+      expect(page.labels()).toEqual(['Projects']);
+      editor.focused();
+      await settle();
+      expect(page.labels()).toEqual(['Finance']);
+    });
+
+    it('keeps the path until the new one is there', async () => {
+      const { state } = getChromeFake();
+      let answerNow = (_answer: PathAnswer): void => undefined;
+      state.answer = () =>
+        new Promise((resolve) => {
+          answerNow = resolve;
+        });
+      page.focused();
+      await settle();
+      expect(state.asked).toHaveLength(2);
+      expect(page.labels()).toEqual(['Projects']);
+      answerNow(folder('Finance'));
+      await settle();
+      expect(page.labels()).toEqual(['Finance']);
+    });
+
+    it('keeps the path when Drive has no other to give', async () => {
+      const { state } = getChromeFake();
+      const others: PathAnswer[] = [
+        { state: 'needs-sign-in' },
+        { state: 'error', reason: 'network' },
+      ];
+      for (const answer of others) {
+        state.answer = () => answer;
+        page.focused();
+        await settle();
+        expect(page.labels()).toEqual(['Projects']);
+      }
+      expect(state.asked).toHaveLength(3);
+    });
+
+    it('leaves the links alone while the path is the same', async () => {
+      const link = page.drawn();
+      getChromeFake().state.answer = () => folder('Projects');
+      page.focused();
+      await settle();
+      expect(getChromeFake().state.asked).toHaveLength(2);
+      expect(page.drawn()).toBe(link);
+    });
+  });
+
+  it('does not let a returning focus drop the answer to a sign-in', async () => {
+    const { state } = getChromeFake();
+    state.answer = () => ({ state: 'needs-sign-in' });
+    await inject();
+    let signedIn = (_answer: PathAnswer): void => undefined;
+    state.answer = (message) =>
+      isPathRequest(message) && message.type === 'ubermensch:sign-in'
+        ? new Promise((resolve) => {
+            signedIn = resolve;
+          })
+        : { state: 'needs-sign-in' };
+    page.click();
+    page.focused(); // Google's window has closed
+    await settle();
+    signedIn(folder('Projects'));
+    await settle();
+    expect(page.labels()).toEqual(['Projects']);
   });
 
   describe('when access to Google Docs is switched off', () => {

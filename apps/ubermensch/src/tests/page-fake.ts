@@ -3,8 +3,8 @@ import { HOST_ATTRIBUTE } from '@/lib/path-mount';
 
 /**
  * The little of a Google Docs page the content script touches, installed on `globalThis` (vitest
- * runs without a DOM): the title row it adds its label to, the address and a MutationObserver. A
- * test changes the page through `PageFake` and then lets the script's timer run.
+ * runs without a DOM): the title row it adds its label to, the address, focus and visibility, and a
+ * MutationObserver. A test changes the page through `PageFake` and then lets the script's timer run.
  */
 
 export class FakeElement extends EventTarget {
@@ -56,13 +56,48 @@ export class FakeElement extends EventTarget {
   }
 }
 
+/** A frame in the page. The window of another site's can be had, but not touched, as in Chrome. */
+export class FakeFrame extends FakeElement {
+  readonly contentWindow: object;
+
+  constructor(ownerDocument: unknown, sameSite: boolean) {
+    super('iframe', ownerDocument);
+    this.contentWindow = sameSite
+      ? new EventTarget()
+      : new Proxy(
+          {},
+          {
+            get: () => {
+              throw new Error('Blocked a frame from accessing a cross-origin frame.');
+            },
+          },
+        );
+  }
+
+  /** The caret comes back to this frame: only its own window hears of it. */
+  focused(): void {
+    if (this.contentWindow instanceof EventTarget) {
+      this.contentWindow.dispatchEvent(new Event('focus'));
+    }
+  }
+}
+
 export interface PageFake {
   /** What each label in the title row says, folders joined with " > ". */
   labels(): string[];
+  /** The first folder, text or button of the first label, as drawn. */
+  drawn(): FakeElement | undefined;
   /** Clicks the button of the first label. */
   click(): void;
   /** Another file in the same page, without a load. */
   goTo(href: string): void;
+  /** Another tab comes to the front, or this one does. */
+  hidden(): void;
+  shown(): void;
+  /** The page itself gets the focus. */
+  focused(): void;
+  /** The caret goes from the page into a frame, which takes the focus for itself. */
+  enterFrame(sameSite: boolean): FakeFrame;
   /** The next copy of the script gets a world of its own, as after an update of the extension. */
   newWorld(): void;
 }
@@ -76,8 +111,11 @@ export function installPageFake(href: string): PageFake {
   const row = (host: FakeElement | undefined): FakeElement[] =>
     host?.shadow?.children.at(-1)?.children ?? [];
 
+  const body = new FakeElement('body', page);
   Object.assign(page, {
     documentElement: new FakeElement('html', page),
+    activeElement: body,
+    visibilityState: 'visible',
     createElement: (tagName: string) => new FakeElement(tagName, page),
     querySelector: (selector: string) => (selector === MOUNT_ANCHORS[0] ? titleRow : null),
     querySelectorAll: (selector: string) => (selector === `[${HOST_ATTRIBUTE}]` ? hosts() : []),
@@ -87,6 +125,7 @@ export function installPageFake(href: string): PageFake {
     window: new EventTarget(),
     document: page,
     location: { href },
+    HTMLIFrameElement: FakeFrame,
     MutationObserver: class {
       readonly changed: () => void;
       constructor(changed: () => void) {
@@ -101,6 +140,10 @@ export function installPageFake(href: string): PageFake {
     },
   };
   Object.assign(globalThis, globals);
+  const visibility = (visibilityState: string): void => {
+    Object.assign(page, { visibilityState });
+    page.dispatchEvent(new Event('visibilitychange'));
+  };
 
   return {
     labels: () =>
@@ -110,12 +153,29 @@ export function installPageFake(href: string): PageFake {
           .map((child) => child.textContent)
           .join(' > '),
       ),
+    drawn: () => row(hosts()[0])[0],
     click: () => {
       row(hosts()[0])[0]?.dispatchEvent(new Event('click'));
     },
     goTo: (next) => {
       globals.location.href = next;
       observers.forEach((changed) => changed());
+    },
+    hidden: () => {
+      visibility('hidden');
+    },
+    shown: () => {
+      visibility('visible');
+    },
+    focused: () => {
+      Object.assign(page, { activeElement: body });
+      globals.window.dispatchEvent(new Event('focus'));
+    },
+    enterFrame: (sameSite) => {
+      const frame = new FakeFrame(page, sameSite);
+      Object.assign(page, { activeElement: frame });
+      globals.window.dispatchEvent(new Event('blur'));
+      return frame;
     },
     newWorld: () => {
       Reflect.set(globalThis, 'window', new EventTarget());

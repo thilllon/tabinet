@@ -38,9 +38,9 @@ click, never when a page loads.
 - The access token is kept in Chrome's session storage, which lives in memory only: it is never
   written to disk, never synced, and is gone when Chrome closes or the token expires. "Sign out"
   in the settings forgets it at once.
-- File and folder names, with their parent ids, are kept in the same session storage for a few
-  minutes (5 for a file, 10 for a folder), so the path is not requested again on every page. "Clear
-  cached folder names" in the settings empties it.
+- Folder names, with their parent ids, are kept in the same session storage for 10 minutes, so they
+  are not requested again on every page. "Clear cached folder names" in the settings empties it.
+  The open file itself is read each time: when its page loads and when you come back to its tab.
 - Nothing is stored in Chrome's local or sync storage.
 
 ## Where data goes

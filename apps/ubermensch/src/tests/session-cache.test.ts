@@ -26,20 +26,20 @@ describe('the session cache', () => {
 
   it('treats a malformed entry as absent', async () => {
     await chrome.storage.session.set({
-      'cache:file:u.0:x': { value: 3, storedAt: 1 },
-      'cache:file:u.0:y': 'junk',
+      'cache:folder:u.0:x': { value: 3, storedAt: 1 },
+      'cache:folder:u.0:y': 'junk',
     });
-    expect(await readCache('cache:file:u.0:x', 100, 2, isString)).toBeUndefined();
-    expect(await readCache('cache:file:u.0:y', 100, 2, isString)).toBeUndefined();
+    expect(await readCache('cache:folder:u.0:x', 100, 2, isString)).toBeUndefined();
+    expect(await readCache('cache:folder:u.0:y', 100, 2, isString)).toBeUndefined();
   });
 
   it('clears everything, or one account, and never touches tokens', async () => {
-    await writeCache(cacheKey('file', 'u.0', 'a'), 'A', 1);
-    await writeCache(cacheKey('file', 'u.1', 'b'), 'B', 1);
+    await writeCache(cacheKey('folder', 'u.0', 'a'), 'A', 1);
+    await writeCache(cacheKey('folder', 'u.1', 'b'), 'B', 1);
     await chrome.storage.session.set({ 'token:u.0': 'kept' });
     await clearCache('u.0');
     expect([...getChromeFake().state.session.keys()].sort()).toEqual([
-      'cache:file:u.1:b',
+      'cache:folder:u.1:b',
       'token:u.0',
     ]);
     await clearCache();

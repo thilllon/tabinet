@@ -13,9 +13,9 @@ import { accountKey, dropToken, readToken } from '@/lib/token-store';
 import type { AccountHint, DocRef, DriveFile, DrivePath, PathAnswer } from '@/types';
 
 /**
- * The worker's side of the feature: answer "where is this file?" for one account, from the cache
- * when it is fresh, else from Drive. Never signs in by itself; `signInAndAnswer` is only called for
- * a click.
+ * The worker's side of the feature: answer "where is this file?" for one account. The file itself is
+ * read from Drive every time, so a move shows at once; the folders above it come from the cache while
+ * they are fresh. Never signs in by itself; `signInAndAnswer` is only called for a click.
  */
 
 export interface ServiceDeps {
@@ -25,17 +25,6 @@ export interface ServiceDeps {
 
 /** Thrown inside a walk when the token was refused, to end it and drop the token. */
 class TokenRefused extends Error {}
-
-function isDrivePath(value: unknown): value is DrivePath {
-  if (typeof value !== 'object' || value === null) {
-    return false;
-  }
-  const kind: unknown = Reflect.get(value, 'kind');
-  if (kind === 'hidden') {
-    return true;
-  }
-  return kind === 'path' && Array.isArray(Reflect.get(value, 'segments'));
-}
 
 function isString(value: unknown): value is string {
   return typeof value === 'string';
@@ -74,8 +63,6 @@ async function walk(
   return resolvePath(doc.fileId, {
     getFile: async (id) => {
       if (id === doc.fileId) {
-        // The file itself is always read afresh once its path expired: a move shows at once,
-        // while the folders above it (shared by many files) keep their own, longer lifetime.
         return guard(() => getFile(token, id, deps.fetch));
       }
       const key = cacheKey('folder', account, id);
@@ -116,15 +103,8 @@ export async function answerPath(
   if (token === undefined) {
     return { state: 'needs-sign-in' };
   }
-  const fileKey = cacheKey('file', account, doc.fileId);
-  const cached = await readCache(fileKey, POLICY.cache.fileTtlMs, deps.now(), isDrivePath);
-  if (cached !== undefined) {
-    return { state: 'ready', path: cached };
-  }
   try {
-    const path = await walk(doc, account, token.accessToken, deps);
-    await writeCache(fileKey, path, deps.now());
-    return { state: 'ready', path };
+    return { state: 'ready', path: await walk(doc, account, token.accessToken, deps) };
   } catch (err) {
     if (err instanceof TokenRefused) {
       await dropToken(token.accessToken);

@@ -60,7 +60,7 @@ describe('answerPath', () => {
     expect(drive.requests).toEqual([]);
   });
 
-  it('resolves the path and then serves it from the cache until it expires', async () => {
+  it('asks Drive for the open file every time, and for its folders once they expired', async () => {
     const { drive, clock, deps } = setup();
     await signedIn(drive);
     const first = await answerPath(DOC, HINT, deps);
@@ -85,12 +85,23 @@ describe('answerPath', () => {
     expect(drive.requests[0]).toContain('supportsAllDrives=true');
 
     expect(await answerPath(DOC, HINT, deps)).toEqual(first);
-    expect(drive.requests.length).toBe(asked);
-
-    clock.now += POLICY.cache.fileTtlMs;
-    await answerPath(DOC, HINT, deps);
-    // The file's own entry expired; the folders are still fresh, so only the file is asked again.
     expect(drive.requests.length).toBe(asked + 1);
+
+    clock.now += POLICY.cache.folderTtlMs;
+    expect(await answerPath(DOC, HINT, deps)).toEqual(first);
+    // The file, its folder and the root folder; the root's id is kept longer.
+    expect(drive.requests.length).toBe(asked + 4);
+  });
+
+  it('shows a move at once', async () => {
+    const { drive, deps } = setup();
+    await signedIn(drive);
+    await answerPath(DOC, HINT, deps);
+    drive.files.set('f2', { id: 'f2', name: 'Finance', parents: ['root-id'] });
+    drive.files.set(DOC.fileId, { id: DOC.fileId, name: 'Plan', parents: ['f2'] });
+    expect(await answerPath(DOC, HINT, deps)).toMatchObject({
+      path: { segments: [{ kind: 'my-drive' }, { name: 'Finance' }] },
+    });
   });
 
   it('starts a file of a shared drive at the drive, and never asks for the drive itself', async () => {

@@ -17,8 +17,8 @@ export function isFresh(storedAt: number, now: number, ttlMs: number): boolean {
   return storedAt <= now && now - storedAt < ttlMs;
 }
 
-/** `cache:<area>:<account>:<id>`: what one account sees of one file is its own. */
-export function cacheKey(area: 'file' | 'folder' | 'root', account: string, id: string): string {
+/** `cache:<area>:<account>:<id>`: what one account sees of one folder is its own. */
+export function cacheKey(area: 'folder' | 'root', account: string, id: string): string {
   return `${CACHE_PREFIX}${area}:${account}:${id}`;
 }
 
