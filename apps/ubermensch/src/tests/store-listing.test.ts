@@ -90,6 +90,13 @@ describe('the store listing', () => {
     }
   });
 
+  it('says last, in every language, that Google is the only one it talks to', () => {
+    for (const code of LISTING_LOCALES) {
+      const beforeHelp = STORE_DESCRIPTIONS[code].split('\n\n').at(-2) ?? '';
+      expect(beforeHelp.split(/(?<=[.。])\s*(?=.)/).at(-1), code).toContain('Google');
+    }
+  });
+
   it('keeps the Summary (extDescription) within the store limit', () => {
     for (const code of LISTING_LOCALES) {
       expect([...readLocaleMessage(code, 'extDescription')].length, code).toBeLessThanOrEqual(

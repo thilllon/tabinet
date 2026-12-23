@@ -39,11 +39,11 @@ Drive path: Google Docs, Sheets and Slides show where a file lives, next to its 
 Turn on access to Google Docs in the settings, click "Show folder" and sign in with Google. It reads file details (name, folder, owner) and your account's email address, never the content. Requests go only to Google.
 
 Help: ${SUPPORT_URL}`,
-  es: `Übermensch reúne pequeñas herramientas que ahorran clics cada día.
+  es: `Übermensch: pequeñas herramientas que ahorran clics.
 
-Ruta de Drive: Documentos, Hojas y Presentaciones muestran dónde está el archivo, junto a su título: "Mi unidad › Proyectos › 2026". Cada carpeta es un enlace.
+Ruta de Drive: Documentos, Hojas y Presentaciones muestran junto al título dónde está el archivo: "Mi unidad › Proyectos › 2026". Cada carpeta es un enlace.
 
-Activa el acceso a Documentos en la configuración, haz clic en "Ver carpeta" e inicia sesión con Google. Lee detalles del archivo (nombre, carpeta, propietario) y tu dirección de correo, nunca el contenido.
+Activa el acceso a Documentos en la configuración, haz clic en "Ver carpeta" e inicia sesión. Lee detalles del archivo (nombre, carpeta, propietario) y tu dirección de correo, nunca el contenido. Solo se conecta con Google.
 
 Ayuda: ${SUPPORT_URL}`,
   ko: `Übermensch는 매일 몇 번의 클릭을 줄여 주는 작은 도구 모음입니다.
