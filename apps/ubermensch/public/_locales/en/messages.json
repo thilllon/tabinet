@@ -48,7 +48,7 @@
     "description": "Button next to a document's title. Clicking it opens Google sign-in, then shows the file's Drive folder path. Keep it short."
   },
   "pathShowTitle": {
-    "message": "Sign in with Google to show this file's Drive folder. Übermensch reads file and folder names only.",
+    "message": "Sign in with Google to show this file's Drive folder. Übermensch reads file details (name, folder, owner) and your account's email address, never the content.",
     "description": "Tooltip of the pathShowButton button."
   },
   "pathNotConfigured": {
@@ -112,7 +112,7 @@
     "description": "Heading of the options page section about the folder path feature."
   },
   "optionsDrivePathLead": {
-    "message": "Shows the Drive folder of the open Docs, Sheets or Slides file next to its title, each folder a link. Only file and folder names are read, never the content.",
+    "message": "Shows the Drive folder of the open Docs, Sheets or Slides file next to its title, each folder a link. Übermensch reads file details (name, folder, owner) and your account's email address, never the content.",
     "description": "Explains the folder path feature under its heading."
   },
   "optionsDocsAccess": {

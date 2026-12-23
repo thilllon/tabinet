@@ -16,7 +16,7 @@
   },
   "pathShowButton": { "message": "Ver carpeta" },
   "pathShowTitle": {
-    "message": "Inicia sesión con Google para ver la carpeta de Drive de este archivo. Übermensch solo lee nombres de archivos y carpetas."
+    "message": "Inicia sesión con Google para ver la carpeta de Drive de este archivo. Übermensch lee los detalles del archivo (nombre, carpeta, propietario) y la dirección de correo de tu cuenta, nunca el contenido."
   },
   "pathNotConfigured": { "message": "Ruta de carpeta: inicio de sesión no configurado" },
   "pathNotConfiguredTitle": {
@@ -44,7 +44,7 @@
   "optionsTitle": { "message": "Configuración de Übermensch" },
   "optionsDrivePathHeading": { "message": "Ruta de Drive en Documentos de Google" },
   "optionsDrivePathLead": {
-    "message": "Muestra la carpeta de Drive del archivo abierto de Documentos, Hojas o Presentaciones junto a su título, con un enlace en cada carpeta. Solo se leen nombres de archivos y carpetas, nunca el contenido."
+    "message": "Muestra la carpeta de Drive del archivo abierto de Documentos, Hojas o Presentaciones junto a su título, con un enlace en cada carpeta. Übermensch lee los detalles del archivo (nombre, carpeta, propietario) y la dirección de correo de tu cuenta, nunca el contenido."
   },
   "optionsDocsAccess": { "message": "Acceso a Documentos de Google" },
   "optionsDocsAccessTitle": {

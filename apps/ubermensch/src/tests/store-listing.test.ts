@@ -54,6 +54,12 @@ describe('the privacy policy', () => {
       `used for at most ${POLICY.cache.folderTtlMs / 60_000} minutes, the id of your My Drive for ${POLICY.cache.rootTtlMs / 60_000},`,
     );
   });
+
+  it('carries the Limited Use statement the Chrome Web Store asks for', () => {
+    expect(policy.replaceAll(/\[([^\]]+)\]\(https:[^)]+\)/g, '$1')).toContain(
+      'The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy and the Google API Services User Data Policy, including the Limited Use requirements.',
+    );
+  });
 });
 
 describe('the store listing', () => {
@@ -73,6 +79,14 @@ describe('the store listing', () => {
       expect(description, code).not.toMatch(/[*#`]/);
       // The button the reader is told to click has the extension's own wording in that language.
       expect(description, code).toContain(readLocaleMessage(code, 'pathShowButton'));
+    }
+  });
+
+  it('names what is read in the words of the tooltip and the settings', () => {
+    for (const code of LISTING_LOCALES) {
+      const details = /[(（].+[)）]/.exec(readLocaleMessage(code, 'pathShowTitle'))?.[0] ?? code;
+      expect(readLocaleMessage(code, 'optionsDrivePathLead'), code).toContain(details);
+      expect(STORE_DESCRIPTIONS[code], code).toContain(details);
     }
   });
 

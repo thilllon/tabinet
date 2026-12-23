@@ -34,30 +34,30 @@ export const LOCALE_NAMES: Record<ListingLocale, string> = {
 export const STORE_DESCRIPTIONS: Record<ListingLocale, string> = {
   en: `Übermensch is a home for small tools that save a few clicks every day.
 
-Drive path: Google Docs, Sheets and Slides show where a file lives, next to its title: "My Drive › Projects › 2026". Each folder links to Google Drive.
+Drive path: Google Docs, Sheets and Slides show where a file lives, next to its title: "My Drive › Projects › 2026". Each folder opens in Drive.
 
-Turn on access to Google Docs in the settings, click "Show folder" and sign in with Google. Only file and folder names are read, never content, and only from Google's API.
+Turn on access to Google Docs in the settings, click "Show folder" and sign in with Google. It reads file details (name, folder, owner) and your account's email address, never the content. Requests go only to Google.
 
 Help: ${SUPPORT_URL}`,
-  es: `Übermensch reúne pequeñas herramientas que ahorran unos clics cada día.
+  es: `Übermensch reúne pequeñas herramientas que ahorran clics cada día.
 
-Ruta de Drive: Documentos, Hojas y Presentaciones muestran dónde está el archivo, junto a su título: "Mi unidad › Proyectos › 2026". Cada carpeta enlaza a Google Drive.
+Ruta de Drive: Documentos, Hojas y Presentaciones muestran dónde está el archivo, junto a su título: "Mi unidad › Proyectos › 2026". Cada carpeta es un enlace.
 
-Activa el acceso a Documentos de Google en la configuración, haz clic en "Ver carpeta" e inicia sesión con Google. Solo se leen nombres, nunca el contenido.
+Activa el acceso a Documentos en la configuración, haz clic en "Ver carpeta" e inicia sesión con Google. Lee detalles del archivo (nombre, carpeta, propietario) y tu dirección de correo, nunca el contenido.
 
 Ayuda: ${SUPPORT_URL}`,
   ko: `Übermensch는 매일 몇 번의 클릭을 줄여 주는 작은 도구 모음입니다.
 
 Drive 경로: Google 문서, 스프레드시트, 프레젠테이션의 제목 옆에 파일이 있는 위치를 보여 줍니다. 예: "내 드라이브 › 프로젝트 › 2026". 폴더마다 Google Drive에서 여는 링크가 걸립니다.
 
-설정에서 Google 문서 접근을 켜고 "폴더 보기"를 클릭해 Google로 로그인하세요. 파일과 폴더 이름만 읽고 내용은 읽지 않습니다. 데이터는 Google API 외에는 어디로도 가지 않습니다.
+설정에서 Google 문서 접근을 켜고 "폴더 보기"를 클릭해 Google로 로그인하세요. 파일 정보(이름, 폴더, 소유자)와 내 계정의 이메일 주소를 읽으며, 내용은 읽지 않습니다. 데이터는 Google API 외에는 어디로도 가지 않습니다.
 
 도움말: ${SUPPORT_URL}`,
   ja: `Übermensch は、毎日の数クリックを省く小さなツール集です。
 
 Drive パス: Google ドキュメント、スプレッドシート、スライドのタイトルの横に、ファイルの場所を表示します。例: 「マイドライブ › プロジェクト › 2026」。フォルダごとに Google Drive で開くリンクが付きます。
 
-設定で Google ドキュメントへのアクセスをオンにし、「フォルダを表示」をクリックして Google でログインします。読むのはファイル名とフォルダ名だけで、内容は読みません。データは Google の API 以外には送られません。
+設定で Google ドキュメントへのアクセスをオンにし、「フォルダを表示」をクリックして Google でログインします。ファイルの情報（名前、フォルダ、オーナー）とあなたのアカウントのメールアドレスを読みます。内容は読みません。データは Google の API 以外には送られません。
 
 サポート: ${SUPPORT_URL}`,
 };

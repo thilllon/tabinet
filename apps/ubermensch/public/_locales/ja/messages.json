@@ -16,7 +16,7 @@
   },
   "pathShowButton": { "message": "フォルダを表示" },
   "pathShowTitle": {
-    "message": "Google でログインすると、このファイルの Drive フォルダを表示します。Übermensch が読むのはファイル名とフォルダ名だけです。"
+    "message": "Google でログインすると、このファイルの Drive フォルダを表示します。Übermensch はファイルの情報（名前、フォルダ、オーナー）とあなたのアカウントのメールアドレスを読みます。内容は読みません。"
   },
   "pathNotConfigured": { "message": "フォルダパス: ログインが未設定" },
   "pathNotConfiguredTitle": {
@@ -44,7 +44,7 @@
   "optionsTitle": { "message": "Übermensch の設定" },
   "optionsDrivePathHeading": { "message": "Google ドキュメントの Drive パス" },
   "optionsDrivePathLead": {
-    "message": "開いているドキュメント、スプレッドシート、スライドのファイルのタイトルの横に Drive フォルダを表示し、フォルダごとにリンクを付けます。読むのはファイル名とフォルダ名だけで、内容は読みません。"
+    "message": "開いているドキュメント、スプレッドシート、スライドのファイルのタイトルの横に Drive フォルダを表示し、フォルダごとにリンクを付けます。ファイルの情報（名前、フォルダ、オーナー）とあなたのアカウントのメールアドレスを読みます。内容は読みません。"
   },
   "optionsDocsAccess": { "message": "Google ドキュメントへのアクセス" },
   "optionsDocsAccessTitle": {

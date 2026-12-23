@@ -2,7 +2,7 @@
 
 **Übermensch** (Chrome extension)
 
-Last Updated: November 26, 2026
+Last Updated: December 23, 2026
 
 Übermensch collects nothing. It has no server of its own, no analytics, no ads and no tracking.
 This policy explains what the extension reads, where that goes, and how long it is kept.
@@ -52,6 +52,12 @@ Only to Google: the extension's requests go to `accounts.google.com` (sign-in) a
 `www.googleapis.com` (the Drive API), with your own token. Nothing is sent to the developer or to
 anyone else. Nothing is sold, used for advertising or analytics, or used to determine
 creditworthiness. Google's handling of your account is covered by Google's own privacy policy.
+
+The use of information received from Google APIs will adhere to the
+[Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/limited-use)
+and the
+[Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy),
+including the Limited Use requirements.
 
 ## Permissions
 

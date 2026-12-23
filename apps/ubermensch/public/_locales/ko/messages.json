@@ -16,7 +16,7 @@
   },
   "pathShowButton": { "message": "폴더 보기" },
   "pathShowTitle": {
-    "message": "Google로 로그인하면 이 파일의 Drive 폴더를 보여 줍니다. Übermensch는 파일과 폴더 이름만 읽습니다."
+    "message": "Google로 로그인하면 이 파일의 Drive 폴더를 보여 줍니다. Übermensch는 파일 정보(이름, 폴더, 소유자)와 내 계정의 이메일 주소를 읽으며, 내용은 읽지 않습니다."
   },
   "pathNotConfigured": { "message": "폴더 경로: 로그인이 설정되지 않음" },
   "pathNotConfiguredTitle": {
@@ -40,7 +40,7 @@
   "optionsTitle": { "message": "Übermensch 설정" },
   "optionsDrivePathHeading": { "message": "Google 문서의 Drive 경로" },
   "optionsDrivePathLead": {
-    "message": "열려 있는 문서, 스프레드시트, 프레젠테이션 파일의 제목 옆에 Drive 폴더를 보여 주고, 폴더마다 링크를 겁니다. 파일과 폴더 이름만 읽고 내용은 읽지 않습니다."
+    "message": "열려 있는 문서, 스프레드시트, 프레젠테이션 파일의 제목 옆에 Drive 폴더를 보여 주고, 폴더마다 링크를 겁니다. 파일 정보(이름, 폴더, 소유자)와 내 계정의 이메일 주소를 읽으며, 내용은 읽지 않습니다."
   },
   "optionsDocsAccess": { "message": "Google 문서 접근" },
   "optionsDocsAccessTitle": {
