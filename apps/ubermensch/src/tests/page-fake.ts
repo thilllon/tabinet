@@ -1,4 +1,4 @@
-import { MOUNT_ANCHORS } from '@/lib/docs-dom';
+import { ACCOUNT_SELECTORS, MOUNT_ANCHORS } from '@/lib/docs-dom';
 import { HOST_ATTRIBUTE } from '@/lib/path-mount';
 
 /**
@@ -148,7 +148,7 @@ export function installPageFake(href: string): PageFake {
     if (selector === `[${HOST_ATTRIBUTE}]`) {
       return hosts();
     }
-    return selector.includes('accounts.google.com') ? [accountButton] : [];
+    return selector === ACCOUNT_SELECTORS[0] ? [accountButton] : [];
   };
   const pageChanged = (): void => {
     observers.forEach((changed) => changed());

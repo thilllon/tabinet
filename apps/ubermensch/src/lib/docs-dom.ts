@@ -58,7 +58,7 @@ export function emailFromLabel(label: string | null | undefined): string | undef
  * (the research was done signed out, on purpose); when it is not found the `/u/<n>/` index is the
  * only hint and sign-in passes that instead.
  */
-const ACCOUNT_SELECTORS = [
+export const ACCOUNT_SELECTORS = [
   'a[href^="https://accounts.google.com/SignOutOptions"]',
   'header [aria-label*="@"]',
   '#gb [aria-label*="@"]',
