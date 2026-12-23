@@ -54,9 +54,10 @@ click, never when a page loads.
   extension's own storage on this device (IndexedDB) only for the moment it takes their
   screenshot tab to open, and deleted from it as that tab reads them. From then on a screenshot
   exists only in that tab's memory and is gone when the tab closes, reloads or goes to another
-  page. One that never reached its tab (Chrome closed first, say) is deleted the next time Chrome
-  starts, or the next time you take a screenshot a minute or more later. A screenshot leaves the
-  extension only when you click Download (a file in your downloads) or Copy (the clipboard).
+  page. One whose tab could not be opened is deleted at once; one that never reached its tab
+  (Chrome closed first, say) is deleted the next time Chrome starts, or the next time you take a screenshot a minute or more later. A screenshot leaves the
+  extension only when you click Download (a file in your downloads) or Copy (the clipboard). An
+  incognito tab is never captured, so nothing of it is written outside incognito.
 - One preference, the default quality of screenshots, is kept in Chrome's sync storage, so it
   follows your Chrome profile like any Chrome setting. Nothing else is stored in Chrome's local or
   sync storage.

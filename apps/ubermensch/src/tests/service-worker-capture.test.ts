@@ -189,6 +189,18 @@ describe('the full-page capture wiring', () => {
     });
   });
 
+  it('refuses an incognito tab, so nothing of it is stored outside incognito', async () => {
+    await loadWorker();
+    const fake = getChromeFake();
+    fake.fire.command('capture-full-page', { ...tab('https://example.com/', 8), incognito: true });
+    await vi.waitFor(() => {
+      expect(fake.state.badges.get(8)?.title).toBe(
+        "Übermensch: You can't capture an incognito tab: the screenshot would be kept outside incognito.",
+      );
+    });
+    expect(capture.run).not.toHaveBeenCalled();
+  });
+
   it('does nothing without a tab', async () => {
     await loadWorker();
     getChromeFake().fire.command('capture-full-page');

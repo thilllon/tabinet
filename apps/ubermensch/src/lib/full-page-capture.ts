@@ -2,7 +2,7 @@ import { showCaptureProgress } from '@/lib/capture-badge';
 import { capturePageStep, type PageStep } from '@/lib/capture-page';
 import { CaptureError, runCapture } from '@/lib/capture-run';
 import { createCanvasStitcher, decodeScreenshot } from '@/lib/capture-stitch';
-import { putCapture } from '@/lib/capture-store';
+import { deleteCapture, putCapture } from '@/lib/capture-store';
 import type { CaptureRecord } from '@/types';
 
 /** The preview page of one capture. */
@@ -75,11 +75,18 @@ export async function captureFullPage(tab: chrome.tabs.Tab): Promise<void> {
   if (import.meta.env.MODE === 'e2e') {
     Reflect.set(globalThis, '__ubermenschE2eLast', record);
   }
-  await chrome.tabs.create({
-    url: previewUrl(id),
-    windowId,
-    index: tab.index + 1,
-    openerTabId: tabId,
-    active: true,
-  });
+  try {
+    await chrome.tabs.create({
+      url: previewUrl(id),
+      windowId,
+      index: tab.index + 1,
+      openerTabId: tabId,
+      active: true,
+    });
+  } catch (err) {
+    // No preview will ever take this capture (the window closed, say), so it goes now rather than
+    // waiting for the next sweep.
+    await deleteCapture(id).catch(() => undefined);
+    throw err;
+  }
 }

@@ -146,6 +146,9 @@
   "captureErrorFileAccess": {
     "message": "このパソコンのファイルをキャプチャするには、chrome://extensions で Übermensch の「ファイルの URL へのアクセスを許可する」をオンにしてください。"
   },
+  "captureErrorIncognito": {
+    "message": "シークレット タブはキャプチャできません。スクリーンショットがシークレット モードの外に保存されるためです。"
+  },
   "captureErrorPdf": {
     "message": "PDF はページ全体としてキャプチャできません。"
   },

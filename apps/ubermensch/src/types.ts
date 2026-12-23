@@ -71,7 +71,13 @@ export interface StoredToken {
 export type CaptureQuality = 'png' | 'jpeg-high' | 'jpeg-medium' | 'jpeg-low';
 
 /** Why a full-page screenshot could not be taken. */
-export type CaptureFailure = 'restricted' | 'file-access' | 'pdf' | 'interrupted' | 'failed';
+export type CaptureFailure =
+  | 'restricted'
+  | 'file-access'
+  | 'incognito'
+  | 'pdf'
+  | 'interrupted'
+  | 'failed';
 
 /** One full-page screenshot, kept in IndexedDB until its preview tab closes. */
 export interface CaptureRecord {

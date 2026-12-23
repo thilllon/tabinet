@@ -78,7 +78,7 @@ export async function takeCapture(id: string): Promise<CaptureRecord | undefined
   return isCaptureRecord(value) ? value : undefined;
 }
 
-async function deleteCapture(id: string): Promise<void> {
+export async function deleteCapture(id: string): Promise<void> {
   await withStore('readwrite', (store) => store.delete(id));
 }
 

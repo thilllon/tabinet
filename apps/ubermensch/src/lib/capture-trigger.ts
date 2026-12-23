@@ -26,6 +26,12 @@ export async function triggerCapture(tab: chrome.tabs.Tab | undefined): Promise<
     console.error('Übermensch: sweeping old captures failed', err);
   });
   try {
+    if (tab.incognito) {
+      // The extension runs in incognito in Chrome's default "spanning" mode, which shares this
+      // profile's IndexedDB: a capture would write an incognito page to disk in the normal profile.
+      await fail(tabId, 'incognito', 'refused in incognito');
+      return;
+    }
     if (tab.url === undefined) {
       // The command or menu event normally carries the url, since `activeTab` is granted before
       // it is sent. Without it nothing can be decided here: Chrome itself refuses the script on a

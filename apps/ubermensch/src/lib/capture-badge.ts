@@ -12,6 +12,7 @@ import type { CaptureFailure } from '@/types';
 const FAILURE_KEYS: Record<CaptureFailure, MessageKey> = {
   restricted: 'captureErrorRestricted',
   'file-access': 'captureErrorFileAccess',
+  incognito: 'captureErrorIncognito',
   pdf: 'captureErrorPdf',
   interrupted: 'captureErrorInterrupted',
   failed: 'captureErrorFailed',

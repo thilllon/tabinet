@@ -146,6 +146,9 @@
   "captureErrorFileAccess": {
     "message": "Para capturar un archivo de este ordenador, activa \"Permitir el acceso a URLs de archivo\" para Übermensch en chrome://extensions."
   },
+  "captureErrorIncognito": {
+    "message": "No se puede capturar una pestaña de incógnito: la captura se guardaría fuera del modo incógnito."
+  },
   "captureErrorPdf": {
     "message": "Un PDF no se puede capturar como página completa."
   },

@@ -195,6 +195,10 @@
     "message": "To capture a file on this computer, turn on \"Allow access to file URLs\" for Übermensch at chrome://extensions.",
     "description": "Reason a file on the computer cannot be captured. Quote Chrome's own label of that switch at chrome://extensions in this language."
   },
+  "captureErrorIncognito": {
+    "message": "You can't capture an incognito tab: the screenshot would be kept outside incognito.",
+    "description": "Reason an incognito tab is not captured: the screenshot would be stored in the normal profile."
+  },
   "captureErrorPdf": {
     "message": "A PDF cannot be captured as a full page.",
     "description": "Reason a PDF shown in Chrome's viewer cannot be captured."
