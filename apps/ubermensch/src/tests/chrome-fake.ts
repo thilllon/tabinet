@@ -68,7 +68,7 @@ export interface FakeState {
   registered: Map<string, chrome.scripting.RegisteredContentScript>;
   /**
    * `script` says how a copy of the content script in the tab takes a message: it is there, or the
-   * tab is frozen and the message waits. Without it Chrome rejects the message.
+   * tab is frozen and the message waits, as an injection does. Without it Chrome rejects the message.
    */
   tabs: { id: number; url: string; discarded?: boolean; script?: 'running' | 'frozen' }[];
   injected: { tabId: number; files: string[] }[];
@@ -249,6 +249,9 @@ export function createChromeFake(): ChromeFake {
         }
         if (!state.grantedOrigins.has('https://docs.google.com/*')) {
           throw new Error('Cannot access contents of the page.');
+        }
+        if (tab.script === 'frozen') {
+          return new Promise(() => {});
         }
         state.injected.push({ tabId: tab.id, files: injection.files ?? [] });
         return [{ frameId: 0, result: undefined }];
