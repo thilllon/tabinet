@@ -30,6 +30,7 @@ export interface DriveFile {
 /** One step of a path: the My Drive root, a shared drive, or a folder. */
 export interface PathSegment {
   id: string;
+  /** Empty for a shared drive, whose name cannot be read (src/lib/drive-api.ts). */
   name: string;
   kind: 'my-drive' | 'shared-drive' | 'folder';
 }

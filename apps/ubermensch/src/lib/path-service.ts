@@ -3,7 +3,6 @@ import {
   DriveApiError,
   DriveNetworkError,
   type FetchLike,
-  getDriveName,
   getFile,
   isDriveFile,
 } from '@/lib/drive-api';
@@ -88,21 +87,9 @@ async function walk(
       await writeCache<CachedFile>(key, file ?? { missing: true }, deps.now());
       return file;
     },
-    getDriveName: async (driveId) => {
-      const key = cacheKey('drive', account, driveId);
-      const cached = await readCache(key, POLICY.cache.driveTtlMs, deps.now(), isString);
-      if (cached !== undefined) {
-        return cached;
-      }
-      const name = await guard(() => getDriveName(token, driveId, deps.fetch));
-      if (name !== undefined) {
-        await writeCache(key, name, deps.now());
-      }
-      return name;
-    },
     getRootId: async () => {
       const key = cacheKey('root', account, 'root');
-      const cached = await readCache(key, POLICY.cache.driveTtlMs, deps.now(), isString);
+      const cached = await readCache(key, POLICY.cache.rootTtlMs, deps.now(), isString);
       if (cached !== undefined) {
         return cached;
       }

@@ -11,7 +11,7 @@ import {
 describe('POLICY', () => {
   it('pins every value, so a change is deliberate', () => {
     expect(POLICY).toEqual({
-      cache: { fileTtlMs: 300_000, folderTtlMs: 600_000, driveTtlMs: 1_800_000 },
+      cache: { fileTtlMs: 300_000, folderTtlMs: 600_000, rootTtlMs: 1_800_000 },
       path: { maxDepth: 25, maxChars: 64, maxSegmentChars: 32 },
       auth: { expiryMarginMs: 60_000 },
       request: { timeoutMs: 15_000 },
@@ -20,7 +20,7 @@ describe('POLICY', () => {
 
   it('a file lives shorter in the cache than the folders above it', () => {
     expect(POLICY.cache.fileTtlMs).toBeLessThan(POLICY.cache.folderTtlMs);
-    expect(POLICY.cache.folderTtlMs).toBeLessThanOrEqual(POLICY.cache.driveTtlMs);
+    expect(POLICY.cache.folderTtlMs).toBeLessThanOrEqual(POLICY.cache.rootTtlMs);
   });
 });
 

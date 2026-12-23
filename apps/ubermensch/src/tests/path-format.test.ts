@@ -38,12 +38,13 @@ describe('middleCut', () => {
 });
 
 describe('labels', () => {
-  it('names My Drive and an unnamed shared drive in the UI language', () => {
+  it('names My Drive and a shared drive in the UI language', () => {
     expect(segmentLabel({ id: 'r', name: 'My Drive', kind: 'my-drive' })).toBe('My Drive');
     expect(segmentLabel({ id: 'd', name: '', kind: 'shared-drive' })).toBe('Shared drive');
     expect(segmentLabel(folder('f', ' '))).toBe('Untitled folder');
     getChromeFake().state.language = 'ko';
     expect(segmentLabel({ id: 'r', name: 'My Drive', kind: 'my-drive' })).toBe('내 드라이브');
+    expect(segmentLabel({ id: 'd', name: '', kind: 'shared-drive' })).toBe('공유 드라이브');
   });
 
   it('cuts one long name at the end by characters, not code units', () => {
@@ -95,6 +96,25 @@ describe('pathView', () => {
           title: 'Open 2026 in Google Drive',
         },
       ],
+    });
+  });
+
+  it('links a shared drive to the drive itself', () => {
+    const view = pathView(
+      {
+        state: 'ready',
+        path: {
+          kind: 'path',
+          partial: false,
+          segments: [{ id: 'drive1', name: '', kind: 'shared-drive' }, folder('f1', 'Finance')],
+        },
+      },
+      DOC,
+    );
+    expect(view.kind === 'path' && view.items[0]).toEqual({
+      label: 'Shared drive',
+      href: 'https://drive.google.com/drive/u/1/folders/drive1',
+      title: 'Open Shared drive in Google Drive',
     });
   });
 

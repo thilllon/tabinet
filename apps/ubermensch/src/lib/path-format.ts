@@ -25,15 +25,15 @@ export type PathView =
   | { kind: 'button'; text: string; title: string; action: 'sign-in' | 'retry' }
   | { kind: 'loading'; text: string; title: string };
 
-/** A segment's name as shown: My Drive and an unnamed shared drive in the UI's language. */
+/** A segment's name as shown: My Drive and a shared drive in the UI's language. */
 export function segmentLabel(segment: PathSegment): string {
   if (segment.kind === 'my-drive') {
     return t('pathMyDrive');
   }
-  if (segment.name.trim() === '') {
-    return segment.kind === 'shared-drive' ? t('pathSharedDrive') : t('pathUntitled');
+  if (segment.kind === 'shared-drive') {
+    return t('pathSharedDrive');
   }
-  return segment.name;
+  return segment.name.trim() === '' ? t('pathUntitled') : segment.name;
 }
 
 /** Cuts one long name at the end, keeping it under `max` characters with an ellipsis. */

@@ -22,8 +22,8 @@ does this only after you turn on "Access to Google Docs" in its settings and the
 - **From Google's Drive API** (`www.googleapis.com`), with your own sign-in: metadata of the open
   file and of each folder above it, and nothing else. Exactly these fields: id, name, parent folder
   ids, shared drive id, the owners' display names and the file type
-  (`fields=id,name,parents,driveId,owners(displayName),mimeType`); the name of a shared drive; and
-  the email address of the account a sign-in belongs to. It never requests file content.
+  (`fields=id,name,parents,driveId,owners(displayName),mimeType`); and the email address of the
+  account a sign-in belongs to. It never requests file content.
 
 ## Sign-in
 
@@ -39,8 +39,8 @@ click, never when a page loads.
   written to disk, never synced, and is gone when Chrome closes or the token expires. "Sign out"
   in the settings forgets it at once.
 - File and folder names, with their parent ids, are kept in the same session storage for a few
-  minutes (5 for a file, 10 for a folder, 30 for a shared drive's name), so the path is not
-  requested again on every page. "Clear cached folder names" in the settings empties it.
+  minutes (5 for a file, 10 for a folder), so the path is not requested again on every page. "Clear
+  cached folder names" in the settings empties it.
 - Nothing is stored in Chrome's local or sync storage.
 
 ## Where data goes

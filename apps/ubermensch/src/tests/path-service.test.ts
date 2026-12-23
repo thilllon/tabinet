@@ -93,6 +93,31 @@ describe('answerPath', () => {
     expect(drive.requests.length).toBe(asked + 1);
   });
 
+  it('starts a file of a shared drive at the drive, and never asks for the drive itself', async () => {
+    const { drive, deps } = setup();
+    await signedIn(drive);
+    drive.files.set('doc-1234567890', {
+      id: 'doc-1234567890',
+      name: 'Budget',
+      parents: ['f2'],
+      driveId: 'drive1',
+    });
+    drive.files.set('f2', { id: 'f2', name: 'Finance', parents: ['drive1'], driveId: 'drive1' });
+    expect(await answerPath(DOC, HINT, deps)).toEqual({
+      state: 'ready',
+      path: {
+        kind: 'path',
+        partial: false,
+        segments: [
+          { id: 'drive1', name: '', kind: 'shared-drive' },
+          { id: 'f2', name: 'Finance', kind: 'folder' },
+        ],
+      },
+    });
+    // It answers only to a scope that also opens file contents.
+    expect(drive.requests.filter((url) => url.includes('/drives/'))).toEqual([]);
+  });
+
   it('drops a refused token and asks for a sign-in again', async () => {
     const { drive, deps } = setup();
     await signedIn(drive);

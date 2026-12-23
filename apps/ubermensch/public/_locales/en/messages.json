@@ -25,7 +25,7 @@
   },
   "pathSharedDrive": {
     "message": "Shared drive",
-    "description": "Stands in for a shared drive whose name could not be read. Use Google Drive's own term."
+    "description": "The first step of a folder path for a file in a shared drive, whose own name cannot be read. Use Google Drive's own term."
   },
   "pathUntitled": {
     "message": "Untitled folder",

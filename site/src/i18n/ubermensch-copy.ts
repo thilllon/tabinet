@@ -71,7 +71,7 @@ const en: UbermenschCopy = {
       },
       {
         title: 'Shared drives too',
-        text: "A file in a shared drive starts with the shared drive's name.",
+        text: 'A file in a shared drive starts with "Shared drive"; click it to open that drive.',
       },
       {
         title: 'The right account',
@@ -168,7 +168,7 @@ const es: UbermenschCopy = {
       },
       {
         title: 'También unidades compartidas',
-        text: 'Un archivo de una unidad compartida empieza con el nombre de esa unidad.',
+        text: 'Un archivo de una unidad compartida empieza con "Unidad compartida"; haz clic ahí para abrir esa unidad.',
       },
       {
         title: 'La cuenta correcta',
@@ -264,7 +264,7 @@ const ko: UbermenschCopy = {
       },
       {
         title: '공유 드라이브도',
-        text: '공유 드라이브의 파일은 공유 드라이브 이름부터 표시됩니다.',
+        text: '공유 드라이브의 파일은 "공유 드라이브"부터 표시되고, 이를 클릭하면 그 드라이브가 열립니다.',
       },
       {
         title: '올바른 계정으로',
@@ -360,7 +360,7 @@ const ja: UbermenschCopy = {
       },
       {
         title: '共有ドライブにも対応',
-        text: '共有ドライブのファイルは、その共有ドライブの名前から表示します。',
+        text: '共有ドライブのファイルは「共有ドライブ」から表示し、クリックするとそのドライブが開きます。',
       },
       {
         title: '正しいアカウントで',

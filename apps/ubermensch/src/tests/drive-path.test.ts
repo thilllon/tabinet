@@ -4,10 +4,7 @@ import { POLICY } from '@/constants';
 import { type PathDeps, resolvePath } from '@/lib/drive-path';
 import type { DriveFile } from '@/types';
 
-function deps(
-  files: DriveFile[],
-  options: { root?: string; drives?: Record<string, string> } = {},
-): PathDeps & { asked: string[] } {
+function deps(files: DriveFile[]): PathDeps & { asked: string[] } {
   const byId = new Map(files.map((file) => [file.id, file]));
   const asked: string[] = [];
   return {
@@ -16,8 +13,7 @@ function deps(
       asked.push(id);
       return byId.get(id);
     },
-    getDriveName: async (id) => options.drives?.[id],
-    getRootId: async () => options.root ?? 'root',
+    getRootId: async () => 'root',
   };
 }
 
@@ -43,20 +39,17 @@ describe('resolvePath', () => {
     });
   });
 
-  it('names a shared drive and stops at its root without reading it as a folder', async () => {
-    const d = deps(
-      [
-        { id: 'doc', name: 'Budget', parents: ['f1'], driveId: 'drive1' },
-        { id: 'f1', name: 'Finance', parents: ['drive1'], driveId: 'drive1' },
-      ],
-      { drives: { drive1: 'Team Alpha' } },
-    );
+  it('starts at the shared drive, without a name, and does not read it as a folder', async () => {
+    const d = deps([
+      { id: 'doc', name: 'Budget', parents: ['f1'], driveId: 'drive1' },
+      { id: 'f1', name: 'Finance', parents: ['drive1'], driveId: 'drive1' },
+    ]);
     const path = await resolvePath('doc', d);
     expect(path).toEqual({
       kind: 'path',
       partial: false,
       segments: [
-        { id: 'drive1', name: 'Team Alpha', kind: 'shared-drive' },
+        { id: 'drive1', name: '', kind: 'shared-drive' },
         { id: 'f1', name: 'Finance', kind: 'folder' },
       ],
     });
@@ -66,24 +59,42 @@ describe('resolvePath', () => {
   it('a file at the top of a shared drive is the drive alone', async () => {
     const path = await resolvePath(
       'doc',
-      deps([{ id: 'doc', name: 'x', parents: ['d'], driveId: 'd' }], { drives: { d: 'Ops' } }),
-    );
-    expect(path).toEqual({
-      kind: 'path',
-      partial: false,
-      segments: [{ id: 'd', name: 'Ops', kind: 'shared-drive' }],
-    });
-  });
-
-  it('a shared drive whose name cannot be read keeps an empty name', async () => {
-    const path = await resolvePath(
-      'doc',
       deps([{ id: 'doc', name: 'x', parents: ['d'], driveId: 'd' }]),
     );
     expect(path).toEqual({
       kind: 'path',
       partial: false,
       segments: [{ id: 'd', name: '', kind: 'shared-drive' }],
+    });
+  });
+
+  it('a guest of one folder in a shared drive sees that folder, not the drive', async () => {
+    // Google leaves the parent out for an account that can open neither it nor the drive.
+    const top: DriveFile = { id: 'f1', name: 'Client files', driveId: 'd' };
+    const nested = await resolvePath(
+      'doc',
+      deps([
+        { id: 'doc', name: 'x', parents: ['f2'], driveId: 'd' },
+        { id: 'f2', name: 'Contracts', parents: ['f1'], driveId: 'd' },
+        top,
+      ]),
+    );
+    expect(nested).toEqual({
+      kind: 'path',
+      partial: true,
+      segments: [
+        { id: 'f1', name: 'Client files', kind: 'folder' },
+        { id: 'f2', name: 'Contracts', kind: 'folder' },
+      ],
+    });
+    const direct = await resolvePath(
+      'doc',
+      deps([{ id: 'doc', name: 'x', parents: ['f1'], driveId: 'd' }, top]),
+    );
+    expect(direct).toEqual({
+      kind: 'path',
+      partial: true,
+      segments: [{ id: 'f1', name: 'Client files', kind: 'folder' }],
     });
   });
 
@@ -159,7 +170,6 @@ describe('resolvePath', () => {
       getFile: async () => {
         throw new Error('offline');
       },
-      getDriveName: async () => undefined,
       getRootId: async () => 'root',
     };
     await expect(resolvePath('doc', failing)).rejects.toThrow('offline');

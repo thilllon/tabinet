@@ -18,11 +18,7 @@ export function isFresh(storedAt: number, now: number, ttlMs: number): boolean {
 }
 
 /** `cache:<area>:<account>:<id>`: what one account sees of one file is its own. */
-export function cacheKey(
-  area: 'file' | 'folder' | 'drive' | 'root',
-  account: string,
-  id: string,
-): string {
+export function cacheKey(area: 'file' | 'folder' | 'root', account: string, id: string): string {
   return `${CACHE_PREFIX}${area}:${account}:${id}`;
 }
 

@@ -14,8 +14,8 @@ export const POLICY = {
     fileTtlMs: 5 * 60 * 1000,
     /** How long one folder's name and parent are reused (shared by every file below it). */
     folderTtlMs: 10 * 60 * 1000,
-    /** How long a shared drive's name and the My Drive root id are reused. */
-    driveTtlMs: 30 * 60 * 1000,
+    /** How long the id of the My Drive root is reused. */
+    rootTtlMs: 30 * 60 * 1000,
   },
   path: {
     /** At most this many folders are walked up from a file; deeper trees show as partial. */

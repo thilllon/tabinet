@@ -2,9 +2,10 @@ import { DRIVE_FILE_FIELDS, POLICY } from '@/constants';
 import type { DriveFile } from '@/types';
 
 /**
- * The three Drive API v3 calls the extension makes, all metadata only: `files.get` (name, parents,
- * shared drive, owner), `drives.get` (a shared drive's name) and `about.get` (which address a token
- * belongs to). Nothing ever asks for content. Every answer is checked by hand before use.
+ * The two Drive API v3 calls the extension makes, both metadata only: `files.get` (name, parents,
+ * shared drive, owner) and `about.get` (which address a token belongs to). Nothing ever asks for
+ * content. A shared drive's name is out of reach: `drives.get` answers only to a scope that opens
+ * file contents as well. Every answer is checked by hand before use.
  */
 
 const API = 'https://www.googleapis.com/drive/v3';
@@ -98,22 +99,6 @@ export async function getFile(token: string, id: string, fetchImpl: FetchLike): 
     throw new DriveNetworkError('unexpected files.get answer');
   }
   return pickFile(body);
-}
-
-/** `drives.get`: a shared drive's name. */
-export async function getDriveName(
-  token: string,
-  id: string,
-  fetchImpl: FetchLike,
-): Promise<string> {
-  const params = new URLSearchParams({ fields: 'name' });
-  const body = await getJson(`${API}/drives/${encodeURIComponent(id)}?${params}`, token, fetchImpl);
-  const name: unknown =
-    typeof body === 'object' && body !== null ? Reflect.get(body, 'name') : undefined;
-  if (typeof name !== 'string') {
-    throw new DriveNetworkError('unexpected drives.get answer');
-  }
-  return name;
 }
 
 /** `about.get`: the address the token belongs to. */
