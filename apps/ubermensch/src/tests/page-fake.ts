@@ -5,6 +5,7 @@ import { HOST_ATTRIBUTE } from '@/lib/path-mount';
  * The little of a Google Docs page the content script touches, installed on `globalThis` (vitest
  * runs without a DOM): the title row it adds its label to, the address, focus and visibility, and a
  * MutationObserver. A test changes the page through `PageFake` and then lets the script's timer run.
+ * There is no layout: the test says where the label and Google's buttons are.
  */
 
 export class FakeElement extends EventTarget {
@@ -14,6 +15,14 @@ export class FakeElement extends EventTarget {
   children: FakeElement[] = [];
   parentElement: FakeElement | null = null;
   shadow: FakeElement | undefined;
+  /** Where the element is in the title row; with less room it ends earlier. */
+  box = { left: 0, right: 0 };
+  readonly styles = new Map<string, string>();
+  readonly style = {
+    setProperty: (name: string, value: string): void => {
+      this.styles.set(name, value);
+    },
+  };
   readonly attributes = new Map<string, string>();
   readonly tagName: string;
   readonly ownerDocument: unknown;
@@ -35,6 +44,17 @@ export class FakeElement extends EventTarget {
   attachShadow(): FakeElement {
     this.shadow = new FakeElement('shadow', this.ownerDocument);
     return this.shadow;
+  }
+
+  getBoundingClientRect(): { left: number; right: number } {
+    const { left, right } = this.box;
+    const room = Number.parseFloat(this.styles.get('--room') ?? '');
+    return { left, right: Number.isNaN(room) ? right : Math.min(right, left + room) };
+  }
+
+  get clientWidth(): number {
+    const { left, right } = this.getBoundingClientRect();
+    return right - left;
   }
 
   append(child: FakeElement): void {
@@ -91,6 +111,12 @@ export interface PageFake {
   click(): void;
   /** Another file in the same page, without a load. */
   goTo(href: string): void;
+  /** From now on the label is here at its full width, and Google's buttons there. */
+  layOut(boxes: { label: [number, number]; buttons: [number, number] }): void;
+  /** The same, because the window gets another width. */
+  resized(boxes: { label: [number, number]; buttons: [number, number] }): void;
+  /** Where the first label is in the title row. */
+  place(): [number, number];
   /** Google's account button is drawn, with this address on it, or taken away. */
   signedInAs(email: string | undefined): void;
   /** Another tab comes to the front, or this one does. */
@@ -110,6 +136,7 @@ export function installPageFake(href: string): PageFake {
   const observers = new Set<() => void>();
   const page = new EventTarget();
   const titleRow = new FakeElement('div', page);
+  const buttons = new FakeElement('div', page);
   const hosts = (): FakeElement[] =>
     titleRow.children.filter((child) => child.getAttribute(HOST_ATTRIBUTE) !== null);
   const row = (host: FakeElement | undefined): FakeElement[] =>
@@ -131,7 +158,12 @@ export function installPageFake(href: string): PageFake {
     activeElement: body,
     visibilityState: 'visible',
     createElement: (tagName: string) => new FakeElement(tagName, page),
-    querySelector: (selector: string) => (selector === MOUNT_ANCHORS[0] ? titleRow : null),
+    querySelector: (selector: string) =>
+      selector === MOUNT_ANCHORS[0]
+        ? titleRow
+        : selector === '.docs-titlebar-buttons'
+          ? buttons
+          : null,
     querySelectorAll: elements,
   });
 
@@ -159,6 +191,13 @@ export function installPageFake(href: string): PageFake {
     page.dispatchEvent(new Event('visibilitychange'));
   };
 
+  const layOut: PageFake['layOut'] = (boxes) => {
+    buttons.box = { left: boxes.buttons[0], right: boxes.buttons[1] };
+    hosts().forEach((host) => {
+      host.box = { left: boxes.label[0], right: boxes.label[1] };
+    });
+  };
+
   return {
     labels: () =>
       hosts().map((host) =>
@@ -174,6 +213,15 @@ export function installPageFake(href: string): PageFake {
     goTo: (next) => {
       globals.location.href = next;
       pageChanged();
+    },
+    layOut,
+    resized: (boxes) => {
+      layOut(boxes);
+      globals.window.dispatchEvent(new Event('resize'));
+    },
+    place: () => {
+      const { left, right } = hosts()[0]?.getBoundingClientRect() ?? { left: 0, right: 0 };
+      return [left, right];
     },
     signedInAs: (email) => {
       accountButton.setAttribute(

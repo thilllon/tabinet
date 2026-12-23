@@ -5,7 +5,7 @@
  * itself, only from a click on its own button. Built as a self-contained IIFE (`?iife` import in
  * the worker), so it imports nothing at run time.
  */
-import { findAccountEmail, findMountAnchor } from '@/lib/docs-dom';
+import { coveredWidth, findAccountEmail, findMountAnchor } from '@/lib/docs-dom';
 import { parseDocUrl } from '@/lib/docs-url';
 import { isPathAnswer, isStopMessage, type PathRequest } from '@/lib/messages';
 import { loadingView, pathView, type PathView } from '@/lib/path-format';
@@ -47,6 +47,7 @@ function start(): void {
     renderView(root, view, (action) => {
       void load(action === 'sign-in');
     });
+    keepInSight();
   };
 
   const ask = async (
@@ -144,6 +145,15 @@ function start(): void {
     }
   };
 
+  /** The file's own folder is at the end of the label, where Google's buttons would cover it. */
+  const keepInSight = (): void => {
+    host.style.setProperty('--room', ''); // measured at its full width: there may be more room now
+    const covered = coveredWidth(host, document);
+    if (covered > 0) {
+      host.style.setProperty('--room', `${host.clientWidth - covered}px`);
+    }
+  };
+
   const check = (): void => {
     timer = undefined;
     if (stopped) {
@@ -182,6 +192,7 @@ function start(): void {
     if (host.parentElement !== anchor) {
       anchor.append(host);
     }
+    keepInSight();
   };
 
   const schedule = (): void => {
@@ -215,6 +226,7 @@ function start(): void {
   observer.observe(document.documentElement, { childList: true, subtree: true });
   const { signal } = listening;
   window.addEventListener('popstate', schedule, { signal });
+  window.addEventListener('resize', schedule, { signal });
   document.addEventListener('visibilitychange', onReturn, { signal });
   window.addEventListener('focus', onReturn, { signal });
   window.addEventListener('pageshow', onShown, { signal });

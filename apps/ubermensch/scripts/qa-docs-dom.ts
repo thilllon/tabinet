@@ -2,8 +2,9 @@
  * Manual QA against the real editors, headless and signed out (never an account): opens Google's
  * public API sample files of Docs, Sheets and Slides, runs the built content script (dist/) in
  * them with a stub `chrome` that answers a fixture path, and checks that the path is mounted after
- * the title, that it comes back after Google re-renders the title bar, and that it renders the
- * fixture names. Also loads dist/ as an extension and opens its options page.
+ * the title, that it comes back after Google re-renders the title bar, that it renders the fixture
+ * names, and that Google's buttons do not cover the last one in a narrow window. Also loads dist/ as
+ * an extension and opens its options page.
  *
  *   pnpm --filter ubermensch build && pnpm --filter ubermensch exec tsx scripts/qa-docs-dom.ts
  *
@@ -35,7 +36,10 @@ const FIXTURE_ANSWER = {
     partial: false,
     segments: [
       { id: 'root', name: '', kind: 'my-drive' },
-      { id: 'f1', name: 'Fixture folder', kind: 'folder' },
+      { id: 'f1', name: 'Customers', kind: 'folder' },
+      { id: 'f2', name: 'Commerce', kind: 'folder' },
+      { id: 'f3', name: 'Campaigns', kind: 'folder' },
+      { id: 'f4', name: 'Fixture folder', kind: 'folder' },
     ],
   },
 };
@@ -114,6 +118,28 @@ async function checkEditors(): Promise<void> {
         mounted.text.includes('My Drive') && mounted.text.includes('Fixture folder'),
         mounted.text,
       );
+
+      for (const width of [1000, 700]) {
+        await page.setViewportSize({ width, height: 600 });
+        const inSight = await page
+          .waitForFunction(
+            (selector) => {
+              const element = document.querySelector(selector);
+              const last = element?.shadowRoot?.querySelector('.row > :last-child');
+              const box = last?.getBoundingClientRect();
+              return (
+                box !== undefined &&
+                document.elementFromPoint(box.right - 2, box.top + box.height / 2) === element
+              );
+            },
+            host,
+            { timeout: 5_000 },
+          )
+          .then(() => true)
+          .catch(() => false);
+        check(`${kind}: the last folder is in sight in a ${width} px window`, inSight);
+      }
+      await page.setViewportSize({ width: 1400, height: 600 });
 
       // Google re-renders the title row: replace it with a copy that lacks our element.
       await page.evaluate(() => {

@@ -97,6 +97,21 @@ describe('the content script', () => {
     expect(page.labels()).toEqual(['Projects']);
   });
 
+  it('keeps out from under the buttons that Google lays over the end of the title row', async () => {
+    const open = leaveOpen();
+    await inject();
+    page.layOut({ label: [116, 512], buttons: [300, 900] }); // as wide as the path to come
+    open[0]?.answer(folder('Projects'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(page.place()).toEqual([116, 300]);
+    page.resized({ label: [116, 468], buttons: [260, 800] });
+    await settle();
+    expect(page.place()).toEqual([116, 260]);
+    page.resized({ label: [320, 800], buttons: [1038, 1600] });
+    await settle();
+    expect(page.place()).toEqual([320, 800]);
+  });
+
   describe('when the person comes back to an open tab', () => {
     beforeEach(async () => {
       const { state } = getChromeFake();
