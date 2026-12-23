@@ -84,7 +84,11 @@ async function checkEditors(): Promise<void> {
           };
           Reflect.set(window, 'chrome', {
             i18n: { getMessage },
-            runtime: { sendMessage: async () => answer },
+            runtime: {
+              id: 'qa',
+              sendMessage: async () => answer,
+              onMessage: { addListener: () => undefined, removeListener: () => undefined },
+            },
           });
         },
         { catalog: messages, answer: FIXTURE_ANSWER },
