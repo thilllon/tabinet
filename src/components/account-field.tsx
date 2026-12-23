@@ -59,13 +59,15 @@ export function AccountField({ onNotice, onError }: AccountFieldProps) {
   useErrorToast(syncing.facts.lastError ?? cloud.error);
   useSyncNotices(syncing.facts, onNotice);
 
-  const run = (context: string, action: () => Promise<void>) => {
+  const run = (context: string, action: () => Promise<boolean | void>) => {
     setBusy(true);
     action()
       .catch((err: unknown) => onError(reportError(context, err)))
-      .finally(() => {
+      .then((close) => {
         setBusy(false);
-        setDialog(undefined);
+        if (close !== false) {
+          setDialog(undefined);
+        }
         cloud.refresh();
       });
   };
@@ -163,6 +165,7 @@ export function AccountField({ onNotice, onError }: AccountFieldProps) {
             } else if (result.outcome === 'conflict') {
               onError(t('errorCloudKeyConflict'));
             }
+            return result.outcome !== 'cancelled';
           })
         }
       />

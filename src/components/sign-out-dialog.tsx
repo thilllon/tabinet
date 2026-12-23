@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { useReturnFocus } from '@/hooks/use-return-focus';
 import { t } from '@/lib/i18n';
 
 interface SignOutDialogProps {
@@ -23,9 +24,10 @@ interface SignOutDialogProps {
  * cloud copy. It does not close while the sign-out runs.
  */
 export function SignOutDialog({ open, busy, onOpenChange, onConfirm }: SignOutDialogProps) {
+  const returnFocus = useReturnFocus();
   return (
     <Dialog open={open} onOpenChange={(next) => (busy ? undefined : onOpenChange(next))}>
-      <DialogContent showCloseButton={false}>
+      <DialogContent showCloseButton={false} {...returnFocus}>
         <DialogHeader>
           <DialogTitle>{t('settingsAccountSignOutTitle')}</DialogTitle>
           <DialogDescription>{t('settingsAccountSignOutBody')}</DialogDescription>
