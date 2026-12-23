@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { POLICY } from '@/constants';
-import { cloudUsageText, preferredUsage } from '@/lib/cloud-usage';
+import { cloudUsageText, preferredUsage, usageAtLimit } from '@/lib/cloud-usage';
 
 import { getChromeFake } from './chrome-fake';
 
@@ -36,4 +36,12 @@ it('prefers the reading of the feed to that of me', () => {
   expect(preferredUsage(usage(1), usage(2))).toEqual(usage(1));
   expect(preferredUsage(null, usage(2))).toEqual(usage(2));
   expect(preferredUsage(null, null)).toBeNull();
+});
+
+it('counts a usage at or over the limit as at the limit, and one below it as not', () => {
+  const limit = POLICY.account.storageBytes;
+  expect(usageAtLimit(usage(limit - 1), limit)).toBe(false);
+  expect(usageAtLimit(usage(limit), limit)).toBe(true);
+  expect(usageAtLimit(usage(limit + 1), limit)).toBe(true);
+  expect(usageAtLimit(usage(0), limit)).toBe(false);
 });

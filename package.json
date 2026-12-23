@@ -25,7 +25,10 @@
     "e2e:sort": "pnpm --filter tabinet e2e:sort",
     "e2e:selection": "pnpm --filter tabinet e2e:selection",
     "e2e:memo-drafts": "pnpm --filter tabinet e2e:memo-drafts",
+    "e2e:sync": "pnpm --filter tabinet e2e:sync",
+    "e2e:account-ui": "pnpm --filter tabinet e2e:account-ui",
     "e2e:assemble": "pnpm --filter tabinet e2e:assemble",
+    "upgrade:fixtures": "pnpm --filter tabinet upgrade:fixtures",
     "release": "pnpm --filter tabinet release",
     "check:dashes": "pnpm --filter tabinet check:dashes"
   },

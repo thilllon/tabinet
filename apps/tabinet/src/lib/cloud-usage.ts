@@ -14,3 +14,8 @@ export function cloudUsageText(usage: Usage, limit: number): string {
 export function preferredUsage(fromSync: Usage | null, fromMe: Usage | null): Usage | null {
   return fromSync ?? fromMe;
 }
+
+/** Whether the account holds at least its limit, so the row is shown as a problem. Pure. */
+export function usageAtLimit(usage: Usage, limit: number): boolean {
+  return usage.bytes >= limit;
+}

@@ -154,7 +154,9 @@ export function MemoPage({
   return (
     <section aria-label={title} className="flex min-w-0 flex-col">
       <header className="flex flex-wrap items-start gap-3">
-        <div className="min-w-0 flex-1">
+        {/* At least 12rem wide: on a narrow page the buttons wrap below the title rather than
+            squeezing it to a few letters. */}
+        <div className="min-w-48 flex-1">
           <h1 className="line-clamp-2 text-lg font-semibold break-words" title={title}>
             {title}
           </h1>
