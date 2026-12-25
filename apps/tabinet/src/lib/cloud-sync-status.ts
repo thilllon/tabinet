@@ -260,6 +260,24 @@ export function sameFacts(a: SyncFacts, b: SyncFacts): boolean {
   );
 }
 
+/**
+ * Whether to say now that items are held back for a limit, and whether it was said without the
+ * bookkeeping knowing yet. A run lets go of held items and holds them again on its way, so only
+ * what it leaves is said. Pure.
+ */
+export function heldNoticeStep(
+  facts: Pick<SyncFacts, 'held' | 'heldNoticed' | 'running'>,
+  said: boolean,
+): { say: boolean; said: boolean } {
+  if (facts.running) {
+    return { say: false, said };
+  }
+  if (facts.held === 0 || facts.heldNoticed) {
+    return { say: false, said: false };
+  }
+  return { say: !said, said: true };
+}
+
 /** Whether a sync holds the lock. A page waiting in `whenSyncEnds()` holds it shared, and is not one. */
 async function syncRunning(): Promise<boolean> {
   const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;

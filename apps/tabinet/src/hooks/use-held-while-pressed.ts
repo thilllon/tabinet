@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 
 /** What ends a press. A context menu can swallow the `pointerup`. */
 const PRESS_ENDS = ['pointerup', 'pointercancel', 'contextmenu'] as const;
+/** The click of a press comes after its `pointerup`, that of a tap some milliseconds later. */
+const CLICK_WAIT_MS = 50;
 
 /**
  * `value` as it was when a press began, until that press is over. For a list whose rows can move
@@ -13,14 +15,16 @@ export function useHeldWhilePressed<T>(value: T): { shown: T; onPointerDown(): v
     if (held === undefined) {
       return;
     }
-    // A timeout: the click comes right after `pointerup`.
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const release = () => {
-      setTimeout(() => setHeld(undefined));
+      clearTimeout(timer);
+      timer = setTimeout(() => setHeld(undefined), CLICK_WAIT_MS);
     };
     for (const end of PRESS_ENDS) {
       window.addEventListener(end, release);
     }
     return () => {
+      clearTimeout(timer);
       for (const end of PRESS_ENDS) {
         window.removeEventListener(end, release);
       }
@@ -28,6 +32,8 @@ export function useHeldWhilePressed<T>(value: T): { shown: T; onPointerDown(): v
   }, [held]);
   return {
     shown: held === undefined ? value : held.value,
-    onPointerDown: () => setHeld({ value }),
+    // A second press before the first is let go of: what is on the screen stays there.
+    onPointerDown: () =>
+      setHeld((current) => ({ value: current === undefined ? value : current.value })),
   };
 }
