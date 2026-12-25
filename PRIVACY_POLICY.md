@@ -1,6 +1,6 @@
 # Privacy Policy - Tabinet
 
-Last Updated: December 23, 2026
+Last Updated: December 26, 2026
 
 ## Overview
 
@@ -71,7 +71,7 @@ Automatic snapshots are **never** synced. An account holds up to 50 MB of encryp
 
 **Where.** The sync server runs on Vercel and its database on Neon, both in the Singapore region. They act as hosting providers. Vercel may record standard request information such as IP addresses in its logs. Google checks the access tokens.
 
-**Retention and deletion.** Synced data and deletion markers are kept until you delete them. "Delete cloud data" in Settings, Account deletes your account and everything stored for it from the live database after a Google check. The database provider's recovery history can keep it for a limited time afterwards. The data on your devices stays. "Sign out" forgets the session token and the data key on that device and leaves the cloud copy.
+**Retention and deletion.** Synced data and deletion markers are kept until you delete them. "Delete cloud data" in Settings, Account deletes your account and everything stored for it from the live database after a Google check. The database provider's recovery history can keep it for a limited time afterwards. The data on your devices stays. "Sign out" forgets the session token and the data key on that device and leaves the cloud copy. After either one, the device still remembers the email address of the account it last synced with, so that it can tell you before your data goes to another account. Removing the extension clears it.
 
 **Use.** Synced data is used only to sync your own devices. It is never sold, used for advertising, analytics or profiling, or shared beyond the providers above.
 
@@ -81,7 +81,7 @@ Automatic snapshots are **never** synced. An account holds up to 50 MB of encryp
 - Automatic snapshots are kept in a rolling set: only the most recent unprotected snapshots are retained (20 by default; you choose how many in Settings on the Tabinet page), and older ones are removed automatically. Press Keep on a snapshot to move it to your saved sessions, where it stays until you delete it. The "Previous session (recovered)" snapshot created after a browser restart is protected automatically, as is the one before it; older recovered snapshots return to the rolling set and age out of it like any other. Snapshots can be deleted one at a time or all at once.
 - Memos are kept until you delete them on the Tabinet page; after a deletion, Undo is offered for a few seconds.
 - "Delete all session data" in the Tabinet page removes every saved session and snapshot immediately; your settings, YouTube notes and memos are kept.
-- YouTube notes are kept until you delete them in the notes panel or on the Tabinet page; deleting a video's last note removes everything stored for that video.
+- YouTube notes are kept until you delete them in the notes panel or on the Tabinet page; deleting a video's last note removes everything stored for that video. If you use cloud sync, a deletion marker with the video's id stays on the device until you delete your cloud data, so that an older copy cannot bring the note back.
 - Uninstalling the extension makes Chrome delete all of its stored data on that device. Data on the sync server, if you signed in, stays until you delete it with "Delete cloud data" (sign in again to reach that button).
 
 ## Permissions
@@ -90,7 +90,7 @@ This extension requires the following permissions:
 
 - **tabs**: Used to read tab URLs and titles for sorting, for saving sessions and for the Tabinet page's list of open windows, and to create tabs when restoring a session.
 - **tabGroups**: Used to sort and organize tab groups within the current window and to recreate tab groups when restoring a session.
-- **storage**: Used to save your sorting preferences and language choice using Chrome's sync storage, and to store saved sessions, snapshots, session settings, YouTube notes, memos and, if you use cloud sync, its session token, data key and bookkeeping in local storage on this device.
+- **storage**: Used to save your sorting preferences and language choice using Chrome's sync storage, and to store saved sessions, snapshots, session settings, YouTube notes, memos and, if you use cloud sync, its session token, its data key, the account's email address and bookkeeping in local storage on this device.
 - **contextMenus**: Used to add "Assemble!", "Save all windows as session", "Pause all YouTube videos" and "YouTube notes" to the extension icon's right-click menu. No menu items are added to web pages.
 - **unlimitedStorage**: Allows large saved sessions to exceed Chrome's default local storage quota. It does not change where data is stored and sends nothing anywhere.
 - **favicon**: Used to display site icons next to tabs in the Tabinet page from Chrome's local favicon cache. No icons are fetched from the network and no icon data is stored by the extension.

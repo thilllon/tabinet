@@ -1,6 +1,6 @@
 # Política de privacidad - Tabinet
 
-Última actualización: 23 de diciembre de 2026
+Última actualización: 26 de diciembre de 2026
 
 ## Resumen
 
@@ -71,7 +71,7 @@ Las instantáneas automáticas **nunca** se sincronizan. Una cuenta admite hasta
 
 **Dónde.** El servidor de sincronización funciona en Vercel y su base de datos en Neon, ambos en la región de Singapur. Actúan como proveedores de alojamiento. Vercel puede registrar en sus logs información habitual de las peticiones, como las direcciones IP. Google comprueba los tokens de acceso.
 
-**Conservación y eliminación.** Los datos sincronizados y las marcas de eliminación se conservan hasta que los eliminas. «Eliminar datos de la nube» en Configuración, Cuenta elimina tu cuenta y todo lo guardado para ella de la base de datos activa tras una comprobación de Google. El historial de recuperación del proveedor de la base de datos puede conservarlo durante un tiempo limitado después. Los datos de tus dispositivos se quedan. «Cerrar sesión» olvida el token de sesión y la clave de datos de ese dispositivo y deja la copia en la nube.
+**Conservación y eliminación.** Los datos sincronizados y las marcas de eliminación se conservan hasta que los eliminas. «Eliminar datos de la nube» en Configuración, Cuenta elimina tu cuenta y todo lo guardado para ella de la base de datos activa tras una comprobación de Google. El historial de recuperación del proveedor de la base de datos puede conservarlo durante un tiempo limitado después. Los datos de tus dispositivos se quedan. «Cerrar sesión» olvida el token de sesión y la clave de datos de ese dispositivo y deja la copia en la nube. En ambos casos, el dispositivo sigue recordando la dirección de correo de la última cuenta con la que se sincronizó, para avisarte antes de que tus datos vayan a otra cuenta. Se borra al quitar la extensión.
 
 **Uso.** Los datos sincronizados se usan solo para sincronizar tus propios dispositivos. Nunca se venden, ni se usan para publicidad, analíticas o elaboración de perfiles, ni se comparten más allá de los proveedores indicados.
 
@@ -81,7 +81,7 @@ Las instantáneas automáticas **nunca** se sincronizan. Una cuenta admite hasta
 - Las instantáneas automáticas se conservan en un conjunto rotativo: solo se mantienen las instantáneas no protegidas más recientes (20 por defecto; eliges cuántas en la configuración de la página de Tabinet) y las más antiguas se eliminan automáticamente. Pulsa Conservar en una instantánea para moverla a tus sesiones guardadas, donde se queda hasta que la borres. La instantánea «Sesión anterior (recuperada)» que se crea tras reiniciar el navegador se protege automáticamente, igual que la anterior; las instantáneas recuperadas más antiguas vuelven al conjunto rotativo y caducan como cualquier otra. Las instantáneas se pueden borrar una a una o todas a la vez.
 - Los apuntes se conservan hasta que los borras en la página de Tabinet; tras eliminar uno, se ofrece Deshacer durante unos segundos.
 - «Eliminar todos los datos de sesiones» en la página de Tabinet elimina de inmediato todas las sesiones guardadas e instantáneas; tus ajustes, tus notas de YouTube y tus apuntes se conservan.
-- Las notas de YouTube se conservan hasta que las borras en el panel de notas o en la página de Tabinet; al borrar la última nota de un vídeo se elimina todo lo guardado sobre ese vídeo.
+- Las notas de YouTube se conservan hasta que las borras en el panel de notas o en la página de Tabinet; al borrar la última nota de un vídeo se elimina todo lo guardado sobre ese vídeo. Si usas la sincronización en la nube, queda en el dispositivo una marca de eliminación con el identificador del vídeo, hasta que eliminas los datos de la nube, para que una copia anterior no traiga la nota de vuelta.
 - Al desinstalar la extensión, Chrome elimina todos sus datos guardados en ese dispositivo. Los datos del servidor de sincronización, si iniciaste sesión, se conservan hasta que los elimines con «Eliminar datos de la nube» (vuelve a iniciar sesión para llegar a ese botón).
 
 ## Permisos
@@ -90,7 +90,7 @@ Esta extensión necesita los siguientes permisos:
 
 - **tabs**: para leer las URL y los títulos de las pestañas al ordenarlas, al guardar sesiones y para la lista de ventanas abiertas de la página de Tabinet, y para crear pestañas al restaurar una sesión.
 - **tabGroups**: para ordenar y organizar los grupos de pestañas de la ventana actual y para volver a crearlos al restaurar una sesión.
-- **storage**: para guardar tus preferencias de ordenación y el idioma elegido en el almacenamiento sincronizado de Chrome, y para guardar las sesiones, instantáneas, ajustes de sesiones, notas de YouTube, apuntes y, si usas la sincronización en la nube, su token de sesión, su clave de datos y sus datos de control en el almacenamiento local de este dispositivo.
+- **storage**: para guardar tus preferencias de ordenación y el idioma elegido en el almacenamiento sincronizado de Chrome, y para guardar las sesiones, instantáneas, ajustes de sesiones, notas de YouTube, apuntes y, si usas la sincronización en la nube, su token de sesión, su clave de datos, la dirección de correo de la cuenta y sus datos de control en el almacenamiento local de este dispositivo.
 - **contextMenus**: para agregar «¡Reunir!», «Guardar todas las ventanas como sesión», «Pausar todos los vídeos de YouTube» y «Notas de YouTube» al menú contextual del icono de la extensión. No se agrega ningún elemento de menú a las páginas web.
 - **unlimitedStorage**: permite que las sesiones grandes superen la cuota predeterminada del almacenamiento local de Chrome. No cambia dónde se guardan los datos y no envía nada a ningún sitio.
 - **favicon**: para mostrar, junto a las pestañas de la página de Tabinet, los iconos de los sitios desde la caché local de favicons de Chrome. No se descarga ningún icono de la red y la extensión no guarda datos de iconos.

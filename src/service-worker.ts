@@ -67,6 +67,8 @@ export const COMMAND_IDS = {
 const SAVED_BADGE_COLOR = '#16a34a';
 const ERROR_BADGE_COLOR = '#d93025';
 const BADGE_CLEAR_MS = 2000;
+/** What versions up to 7.13.0 wrote to `chrome.storage.sync` besides the preferences. */
+const VERSION_KEYS_UP_TO_7_13 = ['installedVersion', 'newInstall', 'newUpdate'];
 
 /**
  * A local copy sits in the toolbar next to the store build with the very same icon, so it keeps a
@@ -281,6 +283,8 @@ async function onInstalled(details: chrome.runtime.InstalledDetails): Promise<vo
   await registerContextMenus().catch(report);
   if (details.reason === 'update') {
     await sessionRepo.migrateAll().catch(report);
+    // Versions up to 7.13.0 kept their version number in Chrome's sync storage. Nothing reads it.
+    await chrome.storage.sync.remove(VERSION_KEYS_UP_TO_7_13).catch(report);
   }
   await sessionRepo.reconcile().catch(report);
   await notesRepo.reconcile().catch(report);
