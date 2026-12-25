@@ -31,7 +31,7 @@ export function DocsAccessField() {
       <p className="text-sm text-muted-foreground">
         {granted === true ? t('optionsDocsAccessOn') : t('optionsDocsAccessOff')}
       </p>
-      {refused && (
+      {refused && granted !== true && (
         <p role="alert" className="text-sm text-destructive">
           {t('optionsAccessRefused')}
         </p>

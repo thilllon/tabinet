@@ -12,11 +12,11 @@
   "pathHidden": { "message": "위치를 볼 수 없음" },
   "pathOwner": { "message": "소유자: $1" },
   "pathHiddenTitle": {
-    "message": "이 파일은 내 계정으로 열 수 있는 폴더에 있지 않습니다. 예를 들어 다른 사람이 공유한 파일입니다."
+    "message": "$1. 이 파일은 내 계정으로 열 수 있는 폴더에 있지 않습니다. 예를 들어 다른 사람이 공유한 파일입니다."
   },
   "pathShowButton": { "message": "폴더 보기" },
   "pathShowTitle": {
-    "message": "Google로 로그인하면 이 파일의 Drive 폴더를 보여 줍니다. Übermensch는 파일과 폴더 이름만 읽습니다."
+    "message": "Google로 로그인하면 이 파일의 Drive 폴더를 보여 줍니다. Übermensch는 파일 정보(이름, 폴더, 소유자)와 내 계정의 이메일 주소를 읽으며, 내용은 읽지 않습니다."
   },
   "pathNotConfigured": { "message": "폴더 경로: 로그인이 설정되지 않음" },
   "pathNotConfiguredTitle": {
@@ -30,6 +30,9 @@
     "message": "이 문서를 연 계정을 선택하세요. 클릭하면 다시 로그인합니다."
   },
   "pathFullTitle": { "message": "Drive 폴더: $1" },
+  "pathPartialFullTitle": {
+    "message": "Drive 폴더: $1. 표시된 첫 폴더보다 위의 폴더는 내 계정으로 볼 수 없습니다."
+  },
   "pathPartialTitle": { "message": "표시된 첫 폴더보다 위의 폴더는 내 계정으로 볼 수 없습니다." },
   "pathOpenInDrive": { "message": "Google Drive에서 $1 열기" },
   "errorNetwork": { "message": "Google Drive에 연결할 수 없습니다" },
@@ -37,7 +40,7 @@
   "optionsTitle": { "message": "Übermensch 설정" },
   "optionsDrivePathHeading": { "message": "Google 문서의 Drive 경로" },
   "optionsDrivePathLead": {
-    "message": "열려 있는 문서, 스프레드시트, 프레젠테이션 파일의 제목 옆에 Drive 폴더를 보여 주고, 폴더마다 링크를 겁니다. 파일과 폴더 이름만 읽고 내용은 읽지 않습니다."
+    "message": "열려 있는 문서, 스프레드시트, 프레젠테이션 파일의 제목 옆에 Drive 폴더를 보여 주고, 폴더마다 링크를 겁니다. 파일 정보(이름, 폴더, 소유자)와 내 계정의 이메일 주소를 읽으며, 내용은 읽지 않습니다."
   },
   "optionsDocsAccess": { "message": "Google 문서 접근" },
   "optionsDocsAccessTitle": {
@@ -60,7 +63,7 @@
   "optionsSignOutTitle": { "message": "이 기기에서 $1의 로그인 정보를 지웁니다" },
   "optionsClearCache": { "message": "저장된 폴더 이름 지우기" },
   "optionsClearCacheTitle": {
-    "message": "폴더 이름은 몇 분 동안 메모리에 보관됩니다. 지우면 Drive에서 다시 읽습니다"
+    "message": "폴더 이름은 Chrome을 닫을 때까지 메모리에 보관됩니다. 지우면 바로 사라지고, 필요할 때 Drive에서 다시 읽습니다."
   },
   "optionsCacheCleared": { "message": "지웠습니다." },
   "optionsPrivacyLink": { "message": "개인정보처리방침" },

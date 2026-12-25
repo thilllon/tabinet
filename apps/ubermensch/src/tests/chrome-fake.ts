@@ -3,8 +3,8 @@ import path from 'node:path';
 
 /**
  * In-memory fake of the `chrome.*` subset Übermensch uses (promise forms only): i18n read from
- * public/_locales, `storage.session`, `permissions`, `scripting`, `tabs.query`, `identity` and the
- * events the worker listens to. The single cast to `typeof chrome` is at the end of
+ * public/_locales, `storage.session`, `permissions`, `scripting`, `tabs`, `identity`, messages both
+ * ways and the events the worker listens to. The single cast to `typeof chrome` is at the end of
  * `createChromeFake()`.
  */
 
@@ -66,8 +66,18 @@ export interface FakeState {
   optionalOrigins: Set<string>;
   permissionAnswer: boolean;
   registered: Map<string, chrome.scripting.RegisteredContentScript>;
-  tabs: { id: number; url: string; discarded?: boolean }[];
+  /**
+   * `script` says how a copy of the content script in the tab takes a message: it is there, or the
+   * tab is frozen and the message waits, as an injection does. Without it Chrome rejects the message.
+   */
+  tabs: { id: number; url: string; discarded?: boolean; script?: 'running' | 'frozen' }[];
   injected: { tabId: number; files: string[] }[];
+  /** Messages sent to tabs, in order, also the ones nobody was there to take. */
+  tabMessages: { tabId: number; message: unknown }[];
+  /** The worker's side of `runtime.sendMessage`, for tests of the content script. */
+  answer: (message: unknown) => unknown;
+  /** Messages the content script sent. */
+  asked: unknown[];
   /** What `launchWebAuthFlow` answers: a redirect URL, an Error, or a function of the request. */
   authAnswer: string | Error | ((url: string) => string | Error);
   authRequests: string[];
@@ -79,10 +89,12 @@ export interface ChromeFake {
   chrome: typeof chrome;
   state: FakeState;
   fire: {
-    installed(): void;
+    installed(reason?: 'install' | 'update'): void;
     startup(): void;
     actionClicked(): void;
-    message(message: unknown, sender: chrome.runtime.MessageSender): Promise<unknown>;
+    message(message: unknown, sender?: chrome.runtime.MessageSender): Promise<unknown>;
+    /** The extension goes away under its pages: what a copy left in one still sees of `chrome`. */
+    invalidated(): void;
   };
 }
 
@@ -97,6 +109,9 @@ export function createChromeFake(): ChromeFake {
     registered: new Map(),
     tabs: [],
     injected: [],
+    tabMessages: [],
+    answer: () => undefined,
+    asked: [],
     authAnswer: new Error('The user did not approve access.'),
     authRequests: [],
     optionsOpened: 0,
@@ -235,6 +250,9 @@ export function createChromeFake(): ChromeFake {
         if (!state.grantedOrigins.has('https://docs.google.com/*')) {
           throw new Error('Cannot access contents of the page.');
         }
+        if (tab.script === 'frozen') {
+          return new Promise(() => {});
+        }
         state.injected.push({ tabId: tab.id, files: injection.files ?? [] });
         return [{ frameId: 0, result: undefined }];
       },
@@ -255,6 +273,17 @@ export function createChromeFake(): ChromeFake {
               patterns.some((pattern) => tab.url.startsWith(pattern.replace(/\*$/, ''))),
           )
           .map((tab) => clone(tab));
+      },
+      sendMessage: async (tabId: number, message: unknown) => {
+        state.tabMessages.push({ tabId, message: clone(message) });
+        const script = state.tabs.find((tab) => tab.id === tabId)?.script;
+        if (script === 'frozen') {
+          return new Promise(() => {});
+        }
+        if (script === undefined) {
+          throw new Error('Could not establish connection. Receiving end does not exist.');
+        }
+        return undefined;
       },
     },
     identity: {
@@ -278,6 +307,10 @@ export function createChromeFake(): ChromeFake {
       openOptionsPage: async () => {
         state.optionsOpened += 1;
       },
+      sendMessage: async (message: unknown) => {
+        state.asked.push(clone(message));
+        return state.answer(message);
+      },
     },
     action: { onClicked: actionClicked },
   };
@@ -288,8 +321,8 @@ export function createChromeFake(): ChromeFake {
     chrome: fake as unknown as typeof chrome,
     state,
     fire: {
-      installed: () => {
-        installed.emit({ reason: 'install' });
+      installed: (reason = 'install') => {
+        installed.emit({ reason });
       },
       startup: () => {
         startup.emit();
@@ -297,13 +330,20 @@ export function createChromeFake(): ChromeFake {
       actionClicked: () => {
         actionClicked.emit({});
       },
-      message: (message, sender) =>
+      message: (message, sender = { id: FAKE_EXTENSION_ID }) =>
         new Promise((resolve) => {
           const results = messageEvent.emit(message, sender, resolve);
           if (!results.includes(true)) {
             resolve(undefined);
           }
         }),
+      invalidated: () => {
+        const gone = (): never => {
+          throw new Error('Extension context invalidated.');
+        };
+        Object.assign(fake.runtime, { id: undefined, sendMessage: gone });
+        Object.assign(fake.i18n, { getMessage: gone });
+      },
     },
   };
 }

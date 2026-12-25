@@ -29,6 +29,20 @@ export function findMountAnchor(root: ParentNode): Element | undefined {
   return undefined;
 }
 
+/**
+ * How many pixels of `host` lie under Google's buttons, which cover the end of the title row. Only
+ * Google's title shrinks to keep out of their way, not the badges and what is in them (verified
+ * 2026-12-23, as above).
+ */
+export function coveredWidth(host: Element, root: ParentNode): number {
+  const buttons = root.querySelector('.docs-titlebar-buttons')?.getBoundingClientRect();
+  if (buttons === undefined) {
+    return 0;
+  }
+  const label = host.getBoundingClientRect();
+  return Math.max(0, Math.min(label.right, buttons.right) - Math.max(label.left, buttons.left));
+}
+
 const EMAIL_PATTERN = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
 
 /** The first e-mail address in a label such as "Google Account: Kim (kim@example.com)". */
@@ -44,7 +58,7 @@ export function emailFromLabel(label: string | null | undefined): string | undef
  * (the research was done signed out, on purpose); when it is not found the `/u/<n>/` index is the
  * only hint and sign-in passes that instead.
  */
-const ACCOUNT_SELECTORS = [
+export const ACCOUNT_SELECTORS = [
   'a[href^="https://accounts.google.com/SignOutOptions"]',
   'header [aria-label*="@"]',
   '#gb [aria-label*="@"]',

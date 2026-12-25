@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { DOCS_ORIGINS } from '@/constants';
+import { DOCS_ORIGINS, POLICY } from '@/constants';
 
 import {
   CWS_SUMMARY_MAX_CHARS,
@@ -23,15 +23,44 @@ import {
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const LONG_DASH = new RegExp(`[${String.fromCodePoint(0x2013, 0x2014)}]`);
 
+const config = readFileSync(path.join(ROOT, 'vite.config.ts'), 'utf-8');
+
 /** The manifest's `permissions` array in vite.config.ts, read as text. */
 function manifestPermissions(): string[] {
-  const config = readFileSync(path.join(ROOT, 'vite.config.ts'), 'utf-8');
   const block = /^\s*permissions:\s*\[([^\]]*)\]/m.exec(config);
   if (block?.[1] === undefined) {
     throw new Error('No permissions array in vite.config.ts');
   }
   return [...block[1].matchAll(/'([^']+)'/g)].map((match) => match[1] ?? '');
 }
+
+describe('the manifest', () => {
+  it('asks for a Chrome that knows the colours of the settings page', () => {
+    const styles = readFileSync(path.join(ROOT, 'src/styles/index.css'), 'utf-8');
+    expect(styles).toContain('--background: oklch('); // Chrome 111, and there is no fallback
+    const floor = /minimum_chrome_version: '(\d+)'/.exec(config)?.[1];
+    expect(Number(floor)).toBeGreaterThanOrEqual(111);
+  });
+});
+
+describe('the privacy policy', () => {
+  const policy = readFileSync(path.join(ROOT, 'PRIVACY_POLICY.md'), 'utf-8').replaceAll(
+    /\s+/g,
+    ' ',
+  );
+
+  it('quotes how long the names are used', () => {
+    expect(policy).toContain(
+      `used for at most ${POLICY.cache.folderTtlMs / 60_000} minutes, the id of your My Drive for ${POLICY.cache.rootTtlMs / 60_000},`,
+    );
+  });
+
+  it('carries the Limited Use statement the Chrome Web Store asks for', () => {
+    expect(policy.replaceAll(/\[([^\]]+)\]\(https:[^)]+\)/g, '$1')).toContain(
+      'The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy and the Google API Services User Data Policy, including the Limited Use requirements.',
+    );
+  });
+});
 
 describe('the store listing', () => {
   it('justifies exactly the permissions the manifest asks for', () => {
@@ -50,6 +79,21 @@ describe('the store listing', () => {
       expect(description, code).not.toMatch(/[*#`]/);
       // The button the reader is told to click has the extension's own wording in that language.
       expect(description, code).toContain(readLocaleMessage(code, 'pathShowButton'));
+    }
+  });
+
+  it('names what is read in the words of the tooltip and the settings', () => {
+    for (const code of LISTING_LOCALES) {
+      const details = /[(（].+[)）]/.exec(readLocaleMessage(code, 'pathShowTitle'))?.[0] ?? code;
+      expect(readLocaleMessage(code, 'optionsDrivePathLead'), code).toContain(details);
+      expect(STORE_DESCRIPTIONS[code], code).toContain(details);
+    }
+  });
+
+  it('says last, in every language, that Google is the only one it talks to', () => {
+    for (const code of LISTING_LOCALES) {
+      const beforeHelp = STORE_DESCRIPTIONS[code].split('\n\n').at(-2) ?? '';
+      expect(beforeHelp.split(/(?<=[.。])\s*(?=.)/).at(-1), code).toContain('Google');
     }
   });
 

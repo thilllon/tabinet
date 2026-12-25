@@ -71,7 +71,7 @@ const en: UbermenschCopy = {
       },
       {
         title: 'Shared drives too',
-        text: "A file in a shared drive starts with the shared drive's name.",
+        text: 'A file in a shared drive starts with "Shared drive"; click it to open that drive.',
       },
       {
         title: 'The right account',
@@ -79,7 +79,7 @@ const en: UbermenschCopy = {
       },
       {
         title: 'When it is not yours',
-        text: 'For a file shared with you, it says the location is not visible and who owns it.',
+        text: 'When only the file was shared with you, not its folder, it says that the location is not visible and who owns the file.',
       },
     ],
   },
@@ -89,13 +89,13 @@ const en: UbermenschCopy = {
       'Add Übermensch to Chrome and click its icon: the settings open.',
       'Turn on "Access to Google Docs" and accept Chrome\'s prompt.',
       'Open a Docs, Sheets or Slides file and click "Show folder" next to its title.',
-      'Sign in with Google once. The path appears, and stays for as long as Chrome is open.',
+      'Sign in with Google, and the path appears. The sign-in lasts about an hour; after that, click "Show folder" again.',
     ],
   },
   promises: {
     title: 'What it never does',
     items: [
-      'It never reads the content of a file: only file and folder names.',
+      "It never reads the content of a file, only its details (name, folder, owner) and your account's email address.",
       "It has no server of its own: requests go to Google's API with your own sign-in.",
       'It keeps nothing on disk: the sign-in and the names live in memory and are gone when Chrome closes.',
     ],
@@ -168,7 +168,7 @@ const es: UbermenschCopy = {
       },
       {
         title: 'También unidades compartidas',
-        text: 'Un archivo de una unidad compartida empieza con el nombre de esa unidad.',
+        text: 'Un archivo de una unidad compartida empieza con "Unidad compartida"; haz clic ahí para abrir esa unidad.',
       },
       {
         title: 'La cuenta correcta',
@@ -176,7 +176,7 @@ const es: UbermenschCopy = {
       },
       {
         title: 'Cuando no es tuyo',
-        text: 'Si te compartieron el archivo, indica que la ubicación no es visible y quién es el propietario.',
+        text: 'Si te compartieron solo el archivo y no su carpeta, indica que la ubicación no es visible y quién es el propietario.',
       },
     ],
   },
@@ -186,13 +186,13 @@ const es: UbermenschCopy = {
       'Añade Übermensch a Chrome y haz clic en su icono: se abre la configuración.',
       'Activa "Acceso a Documentos de Google" y acepta el aviso de Chrome.',
       'Abre un archivo de Documentos, Hojas o Presentaciones y haz clic en "Ver carpeta" junto al título.',
-      'Inicia sesión con Google una vez. La ruta aparece y se mantiene mientras Chrome esté abierto.',
+      'Inicia sesión con Google y aparece la ruta. La sesión dura alrededor de una hora; después, vuelve a hacer clic en "Ver carpeta".',
     ],
   },
   promises: {
     title: 'Lo que nunca hace',
     items: [
-      'Nunca lee el contenido de un archivo: solo nombres de archivos y carpetas.',
+      'Nunca lee el contenido de un archivo: solo sus detalles (nombre, carpeta, propietario) y la dirección de correo de tu cuenta.',
       'No tiene servidor propio: las solicitudes van a la API de Google con tu propio inicio de sesión.',
       'No guarda nada en el disco: la sesión y los nombres viven en memoria y desaparecen al cerrar Chrome.',
     ],
@@ -264,7 +264,7 @@ const ko: UbermenschCopy = {
       },
       {
         title: '공유 드라이브도',
-        text: '공유 드라이브의 파일은 공유 드라이브 이름부터 표시됩니다.',
+        text: '공유 드라이브의 파일은 "공유 드라이브"부터 표시되고, 이를 클릭하면 그 드라이브가 열립니다.',
       },
       {
         title: '올바른 계정으로',
@@ -272,7 +272,7 @@ const ko: UbermenschCopy = {
       },
       {
         title: '내 파일이 아닐 때',
-        text: '공유받은 파일이면 위치를 볼 수 없다는 것과 소유자를 표시합니다.',
+        text: '폴더 없이 파일만 공유받았다면 위치를 볼 수 없다는 것과 소유자를 표시합니다.',
       },
     ],
   },
@@ -282,13 +282,13 @@ const ko: UbermenschCopy = {
       'Chrome에 Übermensch를 추가하고 아이콘을 클릭하면 설정이 열립니다.',
       '"Google 문서 접근"을 켜고 Chrome의 확인 창에서 허용합니다.',
       '문서, 스프레드시트, 프레젠테이션 파일을 열고 제목 옆의 "폴더 보기"를 클릭합니다.',
-      'Google로 한 번 로그인하면 경로가 표시되고, Chrome을 닫을 때까지 유지됩니다.',
+      'Google로 로그인하면 경로가 표시됩니다. 로그인은 약 한 시간 유지되고, 그 뒤에는 "폴더 보기"를 다시 클릭합니다.',
     ],
   },
   promises: {
     title: '절대 하지 않는 일',
     items: [
-      '파일 내용은 읽지 않습니다. 파일과 폴더 이름만 읽습니다.',
+      '파일 내용은 읽지 않습니다. 파일 정보(이름, 폴더, 소유자)와 내 계정의 이메일 주소만 읽습니다.',
       '자체 서버가 없습니다. 요청은 내 로그인으로 Google API에만 갑니다.',
       '디스크에 아무것도 저장하지 않습니다. 로그인과 이름은 메모리에만 있고 Chrome을 닫으면 사라집니다.',
     ],
@@ -360,7 +360,7 @@ const ja: UbermenschCopy = {
       },
       {
         title: '共有ドライブにも対応',
-        text: '共有ドライブのファイルは、その共有ドライブの名前から表示します。',
+        text: '共有ドライブのファイルは「共有ドライブ」から表示し、クリックするとそのドライブが開きます。',
       },
       {
         title: '正しいアカウントで',
@@ -368,7 +368,7 @@ const ja: UbermenschCopy = {
       },
       {
         title: '自分のファイルでないとき',
-        text: '共有されたファイルなら、場所を表示できないことと、オーナーを表示します。',
+        text: 'フォルダではなくファイルだけが共有された場合は、場所を表示できないことと、オーナーを表示します。',
       },
     ],
   },
@@ -378,13 +378,13 @@ const ja: UbermenschCopy = {
       'Chrome に Übermensch を追加してアイコンをクリックすると、設定が開きます。',
       '「Google ドキュメントへのアクセス」をオンにし、Chrome の確認で許可します。',
       'ドキュメント、スプレッドシート、スライドのファイルを開き、タイトルの横の「フォルダを表示」をクリックします。',
-      'Google で一度ログインするとパスが表示され、Chrome を閉じるまで続きます。',
+      'Google でログインするとパスが表示されます。ログインは約 1 時間有効で、その後は「フォルダを表示」をもう一度クリックします。',
     ],
   },
   promises: {
     title: 'しないこと',
     items: [
-      'ファイルの内容は読みません。読むのはファイル名とフォルダ名だけです。',
+      'ファイルの内容は読みません。読むのはファイルの情報（名前、フォルダ、オーナー）とあなたのアカウントのメールアドレスだけです。',
       '独自のサーバーはありません。リクエストはあなたのログインで Google の API にだけ送ります。',
       'ディスクには何も保存しません。ログインと名前はメモリにだけあり、Chrome を閉じると消えます。',
     ],

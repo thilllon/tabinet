@@ -25,15 +25,15 @@ export type PathView =
   | { kind: 'button'; text: string; title: string; action: 'sign-in' | 'retry' }
   | { kind: 'loading'; text: string; title: string };
 
-/** A segment's name as shown: My Drive and an unnamed shared drive in the UI's language. */
+/** A segment's name as shown: My Drive and a shared drive in the UI's language. */
 export function segmentLabel(segment: PathSegment): string {
   if (segment.kind === 'my-drive') {
     return t('pathMyDrive');
   }
-  if (segment.name.trim() === '') {
-    return segment.kind === 'shared-drive' ? t('pathSharedDrive') : t('pathUntitled');
+  if (segment.kind === 'shared-drive') {
+    return t('pathSharedDrive');
   }
-  return segment.name;
+  return segment.name.trim() === '' ? t('pathUntitled') : segment.name;
 }
 
 /** Cuts one long name at the end, keeping it under `max` characters with an ellipsis. */
@@ -127,14 +127,12 @@ export function pathView(answer: PathAnswer, doc: DocRef): PathView {
       t('pathHidden'),
       ...(path.owner === undefined ? [] : [t('pathOwner', path.owner)]),
     ]);
-    return { kind: 'text', text, title: `${text}. ${t('pathHiddenTitle')}` };
+    return { kind: 'text', text, title: t('pathHiddenTitle', text) };
   }
 
   const labels = path.segments.map(segmentLabel);
   const full = fullPathText(labels, path.partial);
-  const title = path.partial
-    ? `${t('pathFullTitle', full)} ${t('pathPartialTitle')}`
-    : t('pathFullTitle', full);
+  const title = t(path.partial ? 'pathPartialFullTitle' : 'pathFullTitle', full);
 
   const shown = labels.map((label) => shortenLabel(label, POLICY.path.maxSegmentChars));
   const items: PathItem[] = path.segments.map((segment, index) => {

@@ -16,10 +16,11 @@ const manifest = defineManifest((env) => ({
   description: '__MSG_extDescription__',
   version: packageJson.version,
   manifest_version: 3,
-  // Floor for the APIs used without a runtime guard: the promise form of
-  // `chrome.identity.launchWebAuthFlow` (106), `AbortSignal.timeout` (103), `chrome.storage.session`
-  // (102) and `chrome.scripting.registerContentScripts` (96).
-  minimum_chrome_version: '106',
+  // Floor: every colour of the settings page is an `oklch()` without a fallback (111), and Vite
+  // builds for 111 and later too. The APIs used without a runtime guard need less: the promise form
+  // of `chrome.identity.launchWebAuthFlow` (106), `AbortSignal.timeout` (103),
+  // `chrome.storage.session` (102) and `chrome.scripting.registerContentScripts` (96).
+  minimum_chrome_version: '111',
   icons: {
     16: 'img/logo-16.png',
     32: 'img/logo-32.png',
@@ -37,8 +38,10 @@ const manifest = defineManifest((env) => ({
   },
   // `identity`: `launchWebAuthFlow`, only from a click on "Show folder". `storage`: tokens and the
   // short cache in `chrome.storage.session`. `scripting`: registering the content script once
-  // docs.google.com is granted, and injecting it into Docs tabs already open at that moment.
-  // No `tabs`: the one tab query filters by docs.google.com, which the host permission covers.
+  // docs.google.com is granted, and injecting it into Docs tabs already open at that moment or
+  // when the extension updates.
+  // No `tabs`: one tab query filters by docs.google.com, which the host permission covers; the
+  // other, to tell every tab that access is gone, uses no address.
   permissions: ['identity', 'storage', 'scripting'],
   // Granted from the options page's switch, never at install; removable there too.
   optional_host_permissions: [...DOCS_ORIGINS],

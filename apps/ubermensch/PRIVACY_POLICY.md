@@ -2,7 +2,7 @@
 
 **Übermensch** (Chrome extension)
 
-Last Updated: November 26, 2026
+Last Updated: December 23, 2026
 
 Übermensch collects nothing. It has no server of its own, no analytics, no ads and no tracking.
 This policy explains what the extension reads, where that goes, and how long it is kept.
@@ -22,8 +22,8 @@ does this only after you turn on "Access to Google Docs" in its settings and the
 - **From Google's Drive API** (`www.googleapis.com`), with your own sign-in: metadata of the open
   file and of each folder above it, and nothing else. Exactly these fields: id, name, parent folder
   ids, shared drive id, the owners' display names and the file type
-  (`fields=id,name,parents,driveId,owners(displayName),mimeType`); the name of a shared drive; and
-  the email address of the account a sign-in belongs to. It never requests file content.
+  (`fields=id,name,parents,driveId,owners(displayName),mimeType`); and the email address of the
+  account a sign-in belongs to. It never requests file content.
 
 ## Sign-in
 
@@ -35,12 +35,16 @@ click, never when a page loads.
 
 ## Where it is kept, and for how long
 
-- The access token is kept in Chrome's session storage, which lives in memory only: it is never
-  written to disk, never synced, and is gone when Chrome closes or the token expires. "Sign out"
-  in the settings forgets it at once.
-- File and folder names, with their parent ids, are kept in the same session storage for a few
-  minutes (5 for a file, 10 for a folder, 30 for a shared drive's name), so the path is not
-  requested again on every page. "Clear cached folder names" in the settings empties it.
+- The access token and the email address of its account are kept in Chrome's session storage, which
+  lives in memory only: they are never written to disk or synced, and they are gone when Chrome
+  closes. Once the token has expired it is no longer used. "Sign out" in the settings forgets both
+  at once, together with that account's folder names.
+- What Google answers about a folder (the fields above) is kept in the same session storage, so that
+  it is not requested again on every page. It is used for at most 10 minutes, the id of your My
+  Drive for 30, and then read again. It may stay in memory after that, but it is gone when Chrome
+  closes, when you sign out, or when you click "Clear cached folder names" in the settings.
+- The open file itself is read each time: when its page loads, whenever you come back to the page,
+  and when you move between its toolbar and its text. Nothing about it is stored.
 - Nothing is stored in Chrome's local or sync storage.
 
 ## Where data goes
@@ -50,12 +54,19 @@ Only to Google: the extension's requests go to `accounts.google.com` (sign-in) a
 anyone else. Nothing is sold, used for advertising or analytics, or used to determine
 creditworthiness. Google's handling of your account is covered by Google's own privacy policy.
 
+The use of information received from Google APIs will adhere to the
+[Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/limited-use)
+and the
+[Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy),
+including the Limited Use requirements.
+
 ## Permissions
 
 - `identity`: Google sign-in from your click on "Show folder".
 - `storage`: the in-memory session storage for the token and the short cache.
 - `scripting`: registering the extension's packaged script on docs.google.com once you grant
-  access, and adding it to Docs tabs already open at that moment.
+  access, and adding it to Docs tabs already open at that moment or when the extension updates.
+  When you turn access off, it is taken out of open tabs too.
 - `https://docs.google.com/*` (optional, asked for only when you turn on "Access to Google Docs",
   removable there): lets that script show the folder path next to the title of Docs, Sheets and
   Slides files.

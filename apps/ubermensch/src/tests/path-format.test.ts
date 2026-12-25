@@ -9,7 +9,7 @@ import {
   segmentLabel,
   shortenLabel,
 } from '@/lib/path-format';
-import type { DocRef, PathSegment } from '@/types';
+import type { DocRef, DrivePath, PathSegment } from '@/types';
 
 import { getChromeFake } from './setup';
 
@@ -38,12 +38,13 @@ describe('middleCut', () => {
 });
 
 describe('labels', () => {
-  it('names My Drive and an unnamed shared drive in the UI language', () => {
+  it('names My Drive and a shared drive in the UI language', () => {
     expect(segmentLabel({ id: 'r', name: 'My Drive', kind: 'my-drive' })).toBe('My Drive');
     expect(segmentLabel({ id: 'd', name: '', kind: 'shared-drive' })).toBe('Shared drive');
     expect(segmentLabel(folder('f', ' '))).toBe('Untitled folder');
     getChromeFake().state.language = 'ko';
     expect(segmentLabel({ id: 'r', name: 'My Drive', kind: 'my-drive' })).toBe('내 드라이브');
+    expect(segmentLabel({ id: 'd', name: '', kind: 'shared-drive' })).toBe('공유 드라이브');
   });
 
   it('cuts one long name at the end by characters, not code units', () => {
@@ -98,6 +99,25 @@ describe('pathView', () => {
     });
   });
 
+  it('links a shared drive to the drive itself', () => {
+    const view = pathView(
+      {
+        state: 'ready',
+        path: {
+          kind: 'path',
+          partial: false,
+          segments: [{ id: 'drive1', name: '', kind: 'shared-drive' }, folder('f1', 'Finance')],
+        },
+      },
+      DOC,
+    );
+    expect(view.kind === 'path' && view.items[0]).toEqual({
+      label: 'Shared drive',
+      href: 'https://drive.google.com/drive/u/1/folders/drive1',
+      title: 'Open Shared drive in Google Drive',
+    });
+  });
+
   it('cuts a long path in the middle and keeps the whole path in the tooltip', () => {
     const segments = Array.from({ length: 8 }, (_, i) => folder(`f${i}`, `Folder number ${i}`));
     const view = pathView(
@@ -128,7 +148,25 @@ describe('pathView', () => {
     expect(view.kind === 'path' && view.items[1]?.href).toBe(
       'https://drive.google.com/drive/folders/f1',
     );
-    expect(view.title).toContain('not visible');
+  });
+
+  it("ends the first sentence of a tooltip with the language's own full stop", () => {
+    const tooltip = (path: DrivePath): string => pathView({ state: 'ready', path }, DOC).title;
+    const partial: DrivePath = { kind: 'path', partial: true, segments: [folder('f1', 'Team')] };
+    const hidden: DrivePath = { kind: 'hidden', owner: 'Kim' };
+    expect(tooltip(partial)).toBe(
+      'Drive folder: … › Team. Folders above the first one shown are not visible to your account.',
+    );
+    expect(tooltip(hidden)).toBe(
+      'Location not visible · owner: Kim. The file is not in a folder your account can open, for example because it was shared with you.',
+    );
+    getChromeFake().state.language = 'ja';
+    expect(tooltip(partial)).toBe(
+      'Drive フォルダ: … › Team。表示されている最初のフォルダより上は、あなたのアカウントでは見えません。',
+    );
+    expect(tooltip(hidden)).toBe(
+      '場所を表示できません · オーナー: Kim。このファイルは、あなたのアカウントで開けるフォルダにありません。たとえば共有されたファイルです。',
+    );
   });
 
   it('shows the owner when the location is hidden', () => {

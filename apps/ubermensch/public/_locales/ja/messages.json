@@ -12,11 +12,11 @@
   "pathHidden": { "message": "場所を表示できません" },
   "pathOwner": { "message": "オーナー: $1" },
   "pathHiddenTitle": {
-    "message": "このファイルは、あなたのアカウントで開けるフォルダにありません。たとえば共有されたファイルです。"
+    "message": "$1。このファイルは、あなたのアカウントで開けるフォルダにありません。たとえば共有されたファイルです。"
   },
   "pathShowButton": { "message": "フォルダを表示" },
   "pathShowTitle": {
-    "message": "Google でログインすると、このファイルの Drive フォルダを表示します。Übermensch が読むのはファイル名とフォルダ名だけです。"
+    "message": "Google でログインすると、このファイルの Drive フォルダを表示します。Übermensch はファイルの情報（名前、フォルダ、オーナー）とあなたのアカウントのメールアドレスを読みます。内容は読みません。"
   },
   "pathNotConfigured": { "message": "フォルダパス: ログインが未設定" },
   "pathNotConfiguredTitle": {
@@ -32,6 +32,9 @@
     "message": "このドキュメントを開いているアカウントを選んでください。クリックするともう一度ログインします。"
   },
   "pathFullTitle": { "message": "Drive フォルダ: $1" },
+  "pathPartialFullTitle": {
+    "message": "Drive フォルダ: $1。表示されている最初のフォルダより上は、あなたのアカウントでは見えません。"
+  },
   "pathPartialTitle": {
     "message": "表示されている最初のフォルダより上は、あなたのアカウントでは見えません。"
   },
@@ -41,7 +44,7 @@
   "optionsTitle": { "message": "Übermensch の設定" },
   "optionsDrivePathHeading": { "message": "Google ドキュメントの Drive パス" },
   "optionsDrivePathLead": {
-    "message": "開いているドキュメント、スプレッドシート、スライドのファイルのタイトルの横に Drive フォルダを表示し、フォルダごとにリンクを付けます。読むのはファイル名とフォルダ名だけで、内容は読みません。"
+    "message": "開いているドキュメント、スプレッドシート、スライドのファイルのタイトルの横に Drive フォルダを表示し、フォルダごとにリンクを付けます。ファイルの情報（名前、フォルダ、オーナー）とあなたのアカウントのメールアドレスを読みます。内容は読みません。"
   },
   "optionsDocsAccess": { "message": "Google ドキュメントへのアクセス" },
   "optionsDocsAccessTitle": {
@@ -66,7 +69,7 @@
   "optionsSignOutTitle": { "message": "このデバイスで $1 のログインを消去します" },
   "optionsClearCache": { "message": "保存したフォルダ名を消去" },
   "optionsClearCacheTitle": {
-    "message": "フォルダ名は数分間メモリに保存されます。消去すると Drive からもう一度読みます"
+    "message": "フォルダ名は Chrome を閉じるまでメモリに保存されます。消去するとすぐに消え、必要なときに Drive からもう一度読みます。"
   },
   "optionsCacheCleared": { "message": "消去しました。" },
   "optionsPrivacyLink": { "message": "プライバシーポリシー" },

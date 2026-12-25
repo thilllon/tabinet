@@ -8,8 +8,19 @@ export type PathRequest =
   | { type: 'ubermensch:get-path'; doc: DocRef; account: AccountHint }
   | { type: 'ubermensch:sign-in'; doc: DocRef; account: AccountHint };
 
+/**
+ * The worker's one message of its own: remove yourself. Every tab gets it when access to Google
+ * Docs is switched off, and a copy of the script that still asks after that gets it as the answer.
+ */
+export const STOP_MESSAGE = { type: 'ubermensch:stop' } as const;
+export type StopMessage = typeof STOP_MESSAGE;
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
+}
+
+export function isStopMessage(value: unknown): value is StopMessage {
+  return isRecord(value) && value.type === STOP_MESSAGE.type;
 }
 
 function isIndex(value: unknown): boolean {

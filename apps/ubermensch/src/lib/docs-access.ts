@@ -1,4 +1,5 @@
 import { DOCS_CONTENT_MATCHES, DOCS_ORIGINS } from '@/constants';
+import { STOP_MESSAGE } from '@/lib/messages';
 
 /**
  * Access to docs.google.com is an optional host permission: nothing runs on Google Docs until the
@@ -58,22 +59,34 @@ export async function syncContentScript(file: string): Promise<'registered' | 'u
 }
 
 /**
- * Right after access is granted, the Docs tabs already open get the script too, so the person does
- * not have to reload them. A tab that refuses (still loading, an error page) is skipped.
+ * Right after access is granted, and after an update, the Docs tabs already open get the script too,
+ * so the person does not have to reload them. A tab that refuses (still loading, an error page) is
+ * skipped: the registered script runs on its next load. All at once, because a frozen tab takes it
+ * only when it is next looked at.
  */
 export async function injectIntoOpenDocs(file: string): Promise<number> {
   const tabs = await chrome.tabs.query({ url: [...DOCS_CONTENT_MATCHES] });
-  let injected = 0;
-  for (const tab of tabs) {
-    if (tab.id === undefined || tab.discarded === true) {
-      continue;
+  const injections = await Promise.allSettled(
+    tabs.flatMap(({ id, discarded }) =>
+      id === undefined || discarded === true
+        ? []
+        : [chrome.scripting.executeScript({ target: { tabId: id }, files: [file] })],
+    ),
+  );
+  return injections.filter(({ status }) => status === 'fulfilled').length;
+}
+
+/**
+ * Right after access is taken away, the copies already running in open tabs are told to remove
+ * themselves: unregistering only keeps the script out of later page loads. Every tab is told,
+ * because without access Chrome no longer says which ones show Docs. Resolves once all are told, not
+ * once they have answered: a frozen tab does that only when it is next looked at.
+ */
+export async function stopInOpenTabs(): Promise<void> {
+  const tabs = await chrome.tabs.query({});
+  tabs.forEach(({ id }) => {
+    if (id !== undefined) {
+      chrome.tabs.sendMessage(id, STOP_MESSAGE).catch(() => undefined); // most have no copy to hear it
     }
-    try {
-      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: [file] });
-      injected += 1;
-    } catch {
-      // Not injectable right now; the registered script runs on its next load.
-    }
-  }
-  return injected;
+  });
 }
