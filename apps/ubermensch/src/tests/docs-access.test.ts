@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { DOCS_CONTENT_MATCHES } from '@/constants';
 import {
@@ -52,6 +52,24 @@ describe('docs.google.com access', () => {
     await requestDocsAccess();
     expect(await injectIntoOpenDocs('cs.js')).toBe(2);
     expect(fake.state.injected.map((entry) => entry.tabId)).toEqual([1, 4]);
+
+    vi.spyOn(chrome.scripting, 'executeScript').mockRejectedValueOnce(new Error('an error page'));
+    expect(await injectIntoOpenDocs('cs.js')).toBe(1);
+    expect(fake.state.injected.map((entry) => entry.tabId)).toEqual([1, 4, 4]);
+  });
+
+  it('does not let a frozen tab hold up the others', async () => {
+    const { state } = getChromeFake();
+    const frozen = 'https://docs.google.com/document/d/abc/edit';
+    state.tabs = [
+      { id: 1, url: frozen, script: 'frozen' },
+      { id: 2, url: 'https://docs.google.com/document/d/def/edit' },
+    ];
+    await requestDocsAccess();
+    void injectIntoOpenDocs('cs.js');
+    await vi.waitFor(() => {
+      expect(state.injected.map((entry) => entry.tabId)).toEqual([2]);
+    });
   });
 
   it('recognises a change of this permission', () => {

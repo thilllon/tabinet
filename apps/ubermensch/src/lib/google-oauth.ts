@@ -32,7 +32,7 @@ export function isSignInConfigured(): boolean {
   return oauthConfig().clientId.trim() !== '';
 }
 
-export type AuthFailure = 'cancelled' | 'denied' | 'state' | 'malformed';
+export type AuthFailure = 'cancelled' | 'denied' | 'unreachable' | 'state' | 'malformed';
 
 export class AuthError extends Error {
   readonly reason: AuthFailure;
@@ -137,7 +137,7 @@ export async function signIn(
   try {
     redirect = await chrome.identity.launchWebAuthFlow({ url, interactive: true });
   } catch (err) {
-    throw new AuthError(isCancelledFlow(err) ? 'cancelled' : 'denied');
+    throw new AuthError(isCancelledFlow(err) ? 'cancelled' : 'unreachable');
   }
   if (redirect === undefined) {
     throw new AuthError('cancelled');

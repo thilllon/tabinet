@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { POLICY } from '@/constants';
 import { overrideOAuthConfig } from '@/lib/google-oauth';
@@ -60,7 +60,7 @@ describe('answerPath', () => {
     expect(drive.requests).toEqual([]);
   });
 
-  it('resolves the path and then serves it from the cache until it expires', async () => {
+  it('asks Drive for the open file every time, and for its folders once they expired', async () => {
     const { drive, clock, deps } = setup();
     await signedIn(drive);
     const first = await answerPath(DOC, HINT, deps);
@@ -85,12 +85,48 @@ describe('answerPath', () => {
     expect(drive.requests[0]).toContain('supportsAllDrives=true');
 
     expect(await answerPath(DOC, HINT, deps)).toEqual(first);
-    expect(drive.requests.length).toBe(asked);
-
-    clock.now += POLICY.cache.fileTtlMs;
-    await answerPath(DOC, HINT, deps);
-    // The file's own entry expired; the folders are still fresh, so only the file is asked again.
     expect(drive.requests.length).toBe(asked + 1);
+
+    clock.now += POLICY.cache.folderTtlMs;
+    expect(await answerPath(DOC, HINT, deps)).toEqual(first);
+    // The file, its folder and the root folder; the root's id is kept longer.
+    expect(drive.requests.length).toBe(asked + 4);
+  });
+
+  it('shows a move at once', async () => {
+    const { drive, deps } = setup();
+    await signedIn(drive);
+    await answerPath(DOC, HINT, deps);
+    drive.files.set('f2', { id: 'f2', name: 'Finance', parents: ['root-id'] });
+    drive.files.set(DOC.fileId, { id: DOC.fileId, name: 'Plan', parents: ['f2'] });
+    expect(await answerPath(DOC, HINT, deps)).toMatchObject({
+      path: { segments: [{ kind: 'my-drive' }, { name: 'Finance' }] },
+    });
+  });
+
+  it('starts a file of a shared drive at the drive, and never asks for the drive itself', async () => {
+    const { drive, deps } = setup();
+    await signedIn(drive);
+    drive.files.set('doc-1234567890', {
+      id: 'doc-1234567890',
+      name: 'Budget',
+      parents: ['f2'],
+      driveId: 'drive1',
+    });
+    drive.files.set('f2', { id: 'f2', name: 'Finance', parents: ['drive1'], driveId: 'drive1' });
+    expect(await answerPath(DOC, HINT, deps)).toEqual({
+      state: 'ready',
+      path: {
+        kind: 'path',
+        partial: false,
+        segments: [
+          { id: 'drive1', name: '', kind: 'shared-drive' },
+          { id: 'f2', name: 'Finance', kind: 'folder' },
+        ],
+      },
+    });
+    // It answers only to a scope that also opens file contents.
+    expect(drive.requests.filter((url) => url.includes('/drives/'))).toEqual([]);
   });
 
   it('drops a refused token and asks for a sign-in again', async () => {
@@ -113,8 +149,94 @@ describe('answerPath', () => {
   it('hides the location of a file the account cannot read', async () => {
     const { drive, deps } = setup();
     await signedIn(drive);
-    drive.forbidden.add('doc-1234567890');
+    drive.files.delete('doc-1234567890');
     expect(await answerPath(DOC, HINT, deps)).toEqual({ state: 'ready', path: { kind: 'hidden' } });
+  });
+
+  it('takes it for the wrong account when the page did not name one, and offers another', async () => {
+    const { drive, deps } = setup();
+    await saveToken(['u.0'], { accessToken: drive.token, email: drive.email, expiresAt: 1e9 });
+    drive.files.delete('doc-1234567890');
+    const page = { index: 0 };
+    const wrong = { state: 'error', reason: 'wrong-account' };
+    expect(await answerPath(DOC, page, deps)).toEqual(wrong);
+    await signInAndAnswer(DOC, page, deps);
+    expect(getChromeFake().state.authRequests).toHaveLength(1);
+  });
+
+  it('offers to try again when Drive refuses for now, and remembers nothing of it', async () => {
+    const { drive, deps } = setup();
+    await signedIn(drive);
+    // A limit or a policy, not a missing right: Google answers that with a 404.
+    for (const id of ['f1', 'doc-1234567890']) {
+      drive.forbidden.add(id);
+      expect(await answerPath(DOC, HINT, deps)).toEqual({ state: 'error', reason: 'network' });
+      drive.forbidden.clear();
+      expect(await answerPath(DOC, HINT, deps)).toMatchObject({ path: { kind: 'path' } });
+    }
+  });
+
+  it("takes an account's names from its own cache, whatever number the page has", async () => {
+    const { drive, deps } = setup();
+    const token = { accessToken: drive.token, email: drive.email, expiresAt: 1e9 };
+    await saveToken(['e.kim@example.com', 'u.0'], token);
+    expect(await answerPath(DOC, { index: 0 }, deps)).toMatchObject({
+      path: { segments: [{ kind: 'my-drive' }, { name: 'Projects' }] },
+    });
+    // Lee signs in for the same number. Kim shares that folder with Lee, who cannot see above it.
+    const lee = createFakeDrive(
+      [
+        { id: 'doc-1234567890', name: 'Plan', parents: ['f1'] },
+        { id: 'f1', name: 'Projects' },
+        { id: 'root-lee', name: 'My Drive' },
+      ],
+      { email: 'lee@example.com', token: 'token-2', rootId: 'root-lee' },
+    );
+    await saveToken(['e.lee@example.com', 'u.0'], {
+      ...token,
+      accessToken: 'token-2',
+      email: 'lee@example.com',
+    });
+    expect(await answerPath(DOC, { index: 0 }, { ...deps, fetch: lee.fetch })).toEqual({
+      state: 'ready',
+      path: {
+        kind: 'path',
+        partial: true,
+        segments: [{ id: 'f1', name: 'Projects', kind: 'folder' }],
+      },
+    });
+  });
+
+  it("does not answer with the account that had the page's number before", async () => {
+    const { drive, deps } = setup();
+    await saveToken(['e.kim@example.com', 'u.0'], {
+      accessToken: drive.token,
+      email: drive.email,
+      expiresAt: 10 * 60 * 60 * 1000,
+    });
+    expect(await answerPath(DOC, { index: 0 }, deps)).toMatchObject({ state: 'ready' });
+    // The first account of the browser is Lee's now, as a page with an address says.
+    expect(await answerPath(DOC, { index: 0, email: 'lee@example.com' }, deps)).toEqual({
+      state: 'needs-sign-in',
+    });
+    expect(await answerPath(DOC, { index: 0 }, deps)).toEqual({ state: 'needs-sign-in' });
+    expect(await answerPath(DOC, HINT, deps)).toMatchObject({ state: 'ready' });
+  });
+
+  it("leaves the page's number to the account that has it", async () => {
+    const { drive, deps } = setup();
+    await saveToken(['e.kim@example.com', 'u.0'], {
+      accessToken: drive.token,
+      email: 'Kim@example.com',
+      expiresAt: 10 * 60 * 60 * 1000,
+    });
+    // An address without a number is the first account's, as in Google's own addresses.
+    expect(await answerPath(DOC, HINT, deps)).toMatchObject({ state: 'ready' });
+    expect(await answerPath(DOC, {}, deps)).toMatchObject({ state: 'ready' });
+    expect(await answerPath(DOC, { index: 1, email: 'lee@example.com' }, deps)).toEqual({
+      state: 'needs-sign-in',
+    });
+    expect(await answerPath(DOC, { index: 0 }, deps)).toMatchObject({ state: 'ready' });
   });
 
   it('keeps what one account sees apart from another', async () => {
@@ -139,8 +261,61 @@ describe('signInAndAnswer', () => {
     ).toBe('kim@example.com');
   });
 
+  it('answers for the account that signed in, also when another one takes its number', async () => {
+    const { drive, clock, deps } = setup();
+    getChromeFake().state.authAnswer = (url) =>
+      `https://${FAKE_EXTENSION_ID}.chromiumapp.org/#access_token=${drive.token}&expires_in=3600&state=${new URL(url).searchParams.get('state') ?? ''}`;
+    const { set } = chrome.storage.session;
+    vi.spyOn(chrome.storage.session, 'set').mockImplementationOnce(async (items: object) => {
+      await set(items);
+      await set({
+        'token:u.0': {
+          accessToken: 'token-2',
+          email: 'lee@example.com',
+          expiresAt: clock.now * 9e6,
+        },
+      });
+    });
+    expect(await signInAndAnswer(DOC, { index: 0 }, deps)).toMatchObject({ state: 'ready' });
+  });
+
+  it('opens no window when another tab has signed in already', async () => {
+    const { drive, deps } = setup();
+    await signedIn(drive);
+    expect((await signInAndAnswer(DOC, HINT, deps)).state).toBe('ready');
+    expect(getChromeFake().state.authRequests).toEqual([]);
+  });
+
+  it('opens no window for an account that is signed in when only Drive fails', async () => {
+    const { drive, deps } = setup();
+    await signedIn(drive);
+    const failure = { state: 'error', reason: 'network' };
+    drive.failNetwork = true;
+    expect(await signInAndAnswer(DOC, HINT, deps)).toEqual(failure);
+    drive.failNetwork = false;
+    drive.forbidden.add('doc-1234567890');
+    expect(await signInAndAnswer(DOC, HINT, deps)).toEqual(failure);
+    expect(getChromeFake().state.authRequests).toEqual([]);
+  });
+
+  it('opens one when Drive refuses the stored sign-in', async () => {
+    const { drive, deps } = setup();
+    await signedIn(drive);
+    drive.token = 'rotated';
+    await signInAndAnswer(DOC, HINT, deps);
+    expect(getChromeFake().state.authRequests).toHaveLength(1);
+  });
+
+  it('says so when the sign-in page cannot be reached', async () => {
+    const { deps } = setup();
+    getChromeFake().state.authAnswer = new Error('Authorization page could not be loaded.');
+    expect(await signInAndAnswer(DOC, HINT, deps)).toEqual({ state: 'error', reason: 'network' });
+  });
+
   it('reports a cancelled window, and a sign-in to another account', async () => {
     const { deps } = setup();
+    expect(await signInAndAnswer(DOC, HINT, deps)).toEqual({ state: 'error', reason: 'cancelled' });
+    getChromeFake().state.authAnswer = `https://${FAKE_EXTENSION_ID}.chromiumapp.org/#error=access_denied`;
     expect(await signInAndAnswer(DOC, HINT, deps)).toEqual({ state: 'error', reason: 'cancelled' });
     getChromeFake().state.authAnswer = (url) =>
       `https://${FAKE_EXTENSION_ID}.chromiumapp.org/#access_token=token-1&expires_in=3600&state=${new URL(url).searchParams.get('state') ?? ''}`;

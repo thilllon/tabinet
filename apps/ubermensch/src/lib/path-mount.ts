@@ -17,17 +17,21 @@ const STYLE = `
   display: inline-flex;
   align-items: center;
   min-width: 0;
-  max-width: 44vw;
+  max-width: min(44vw, var(--room, 44vw)); /* --room: keepInSight() in content-script.ts */
   height: 24px;
   margin-left: 8px;
   font: 14px/20px "Google Sans", Roboto, Arial, sans-serif;
   color: #444746;
   vertical-align: middle;
 }
-.row { display: flex; align-items: center; gap: 2px; min-width: 0; white-space: nowrap; overflow: hidden; }
+.row { display: flex; align-items: center; justify-content: flex-end; gap: 2px; min-width: 0; white-space: nowrap; overflow: hidden; }
 a, .gap { flex: none; padding: 0 4px; border-radius: 4px; overflow: hidden; text-overflow: ellipsis; }
 .sep { flex: none; }
-/* Only the innermost folder gives way when the title bar is narrow; the others keep their names. */
+/* In a narrow title bar the names in the middle give way first, down to a letter and an ellipsis
+   (calc-size: Chrome 129), then the first and the last but one, and the file's own folder last.
+   Where even that is too wide, the start is cut off. */
+a { flex: 0 1e12 auto; min-width: 1em; min-width: calc-size(max-content, min(size, 2em)); }
+a:first-child, a:nth-last-child(3) { flex-shrink: 1e6; }
 .row > :last-child { flex: 0 1 auto; min-width: 2em; }
 a { color: inherit; text-decoration: none; }
 a:hover, a:focus-visible { background: rgba(68, 71, 70, 0.08); text-decoration: underline; outline: none; }

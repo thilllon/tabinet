@@ -1,12 +1,12 @@
 import type { DriveFile } from '@/types';
 
 /**
- * A fake Drive API v3 for the tests: files and shared drives by id, the token it accepts, and a
- * record of every request. Unknown ids answer 404, ids in `forbidden` 403, any other token 401.
+ * A fake Drive API v3 for the tests: files by id, the token it accepts, and a record of every
+ * request. Unknown ids answer 404, ids in `forbidden` 403, any other token 401, and a shared drive
+ * itself 403, as Google does with the metadata scope.
  */
 export interface FakeDrive {
   files: Map<string, DriveFile>;
-  drives: Map<string, string>;
   forbidden: Set<string>;
   rootId: string;
   token: string;
@@ -29,7 +29,6 @@ export function createFakeDrive(
 ): FakeDrive {
   const drive: FakeDrive = {
     files: new Map(files.map((file) => [file.id, file])),
-    drives: new Map(),
     forbidden: new Set(),
     rootId: options.rootId ?? 'root-id',
     token: options.token ?? 'token-1',
@@ -60,12 +59,7 @@ export function createFakeDrive(
         const file = drive.files.get(realId);
         return file === undefined ? json(404, { error: { code: 404 } }) : json(200, file);
       }
-      const driveMatch = /^\/drive\/v3\/drives\/([^/]+)$/.exec(url.pathname);
-      if (driveMatch?.[1] !== undefined) {
-        const name = drive.drives.get(decodeURIComponent(driveMatch[1]));
-        return name === undefined ? json(404, { error: { code: 404 } }) : json(200, { name });
-      }
-      return json(400, {});
+      return json(url.pathname.startsWith('/drive/v3/drives/') ? 403 : 400, {});
     },
   };
   return drive;

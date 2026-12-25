@@ -1,33 +1,24 @@
-import type { ErrorCode } from './types.js';
-
-const JSON_HEADERS = {
-  'Content-Type': 'application/json; charset=utf-8',
-  'Cache-Control': 'no-store',
-};
+type ErrorCode =
+  | 'bad_request'
+  | 'unauthorized'
+  | 'not_found'
+  | 'method_not_allowed'
+  | 'key_exists'
+  | 'payload_too_large'
+  | 'internal';
 
 // Not Hono's c.json(): its Content-Type has no charset, and these headers are part of the contract.
 export function json(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), { status, headers: JSON_HEADERS });
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+  });
 }
 
-/** Exactly `{"error":"<code>"}`. `withBody: false` is the answer to a HEAD. */
-export function error(status: number, code: ErrorCode, withBody = true): Response {
-  return withBody
-    ? json(status, { error: code })
-    : new Response(null, { status, headers: JSON_HEADERS });
+export function error(status: number, code: ErrorCode): Response {
+  return json(status, { error: code });
 }
 
 export function noContent(status = 204): Response {
   return new Response(null, { status, headers: { 'Cache-Control': 'no-store' } });
-}
-
-/** The NDJSON answer of a pull (spec 4.4). */
-export function ndjson(body: ReadableStream<Uint8Array>): Response {
-  return new Response(body, {
-    status: 200,
-    headers: {
-      'Content-Type': 'application/x-ndjson; charset=utf-8',
-      'Cache-Control': 'no-store, no-transform',
-    },
-  });
 }

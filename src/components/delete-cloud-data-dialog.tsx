@@ -19,9 +19,8 @@ interface DeleteCloudDataDialogProps {
 }
 
 /**
- * Asks before "Delete cloud data": Chrome confirms the Google account, then the account and
- * everything on the sync server go; what is on this device stays. It does not close while the
- * deletion runs.
+ * Asks before "Delete cloud data": the account and everything on the sync server go, the
+ * sessions on this device stay, and the copy says both.
  */
 export function DeleteCloudDataDialog({
   open,
@@ -30,27 +29,17 @@ export function DeleteCloudDataDialog({
   onConfirm,
 }: DeleteCloudDataDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={(next) => (busy ? undefined : onOpenChange(next))}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>{t('settingsAccountDeleteTitle')}</DialogTitle>
           <DialogDescription>{t('settingsAccountDeleteBody')}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            disabled={busy}
-            title={t('commonCancel')}
-          >
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t('commonCancel')}
           </Button>
-          <Button
-            variant="destructive"
-            onClick={onConfirm}
-            disabled={busy}
-            title={t('settingsAccountDeleteTooltip')}
-          >
+          <Button variant="destructive" onClick={onConfirm} disabled={busy}>
             {t('settingsAccountDelete')}
           </Button>
         </DialogFooter>

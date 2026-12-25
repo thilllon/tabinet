@@ -39,7 +39,6 @@ interface FixtureText {
     archive: string;
     clients: string;
     drafts: string;
-    team: string;
   };
   owner: string;
   captions: [string, string, string, string, string];
@@ -60,7 +59,6 @@ const TEXT: Record<SupportedLocale, FixtureText> = {
       archive: 'Archive',
       clients: 'Clients',
       drafts: 'Drafts',
-      team: 'Team Alpha',
     },
     owner: 'Alex Example',
     captions: [
@@ -88,7 +86,6 @@ const TEXT: Record<SupportedLocale, FixtureText> = {
       archive: 'Archivo',
       clients: 'Clientes',
       drafts: 'Borradores',
-      team: 'Equipo Alfa',
     },
     owner: 'Alex Ejemplo',
     captions: [
@@ -116,7 +113,6 @@ const TEXT: Record<SupportedLocale, FixtureText> = {
       archive: '보관',
       clients: '고객',
       drafts: '초안',
-      team: '알파 팀',
     },
     owner: '예시 사용자',
     captions: [
@@ -144,7 +140,6 @@ const TEXT: Record<SupportedLocale, FixtureText> = {
       archive: 'アーカイブ',
       clients: '顧客',
       drafts: '下書き',
-      team: 'チーム アルファ',
     },
     owner: 'サンプル ユーザー',
     captions: [
@@ -205,7 +200,7 @@ function scenes(text: FixtureText): Scene[] {
           kind: 'path',
           partial: false,
           segments: [
-            { id: 'd', name: f.team, kind: 'shared-drive' },
+            { id: 'd', name: '', kind: 'shared-drive' },
             folder('e', f.finance),
             folder('g', f.reports),
           ],

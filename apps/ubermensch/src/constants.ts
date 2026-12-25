@@ -5,17 +5,15 @@
 
 /**
  * Every policy number, and nowhere else: lifetimes, limits and bounds the owner would tune. Read it
- * where it is used (`POLICY.cache.fileTtlMs`), never through a local copy. src/tests/policy.test.ts
+ * where it is used (`POLICY.cache.folderTtlMs`), never through a local copy. src/tests/policy.test.ts
  * pins each value, so a change here is a deliberate one.
  */
 export const POLICY = {
   cache: {
-    /** How long a file's resolved path is reused before Drive is asked again. */
-    fileTtlMs: 5 * 60 * 1000,
     /** How long one folder's name and parent are reused (shared by every file below it). */
     folderTtlMs: 10 * 60 * 1000,
-    /** How long a shared drive's name and the My Drive root id are reused. */
-    driveTtlMs: 30 * 60 * 1000,
+    /** How long the id of the My Drive root is reused. */
+    rootTtlMs: 30 * 60 * 1000,
   },
   path: {
     /** At most this many folders are walked up from a file; deeper trees show as partial. */

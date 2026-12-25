@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { emailFromLabel, findAccountEmail, findMountAnchor, MOUNT_ANCHORS } from '@/lib/docs-dom';
+import {
+  coveredWidth,
+  emailFromLabel,
+  findAccountEmail,
+  findMountAnchor,
+  MOUNT_ANCHORS,
+} from '@/lib/docs-dom';
 
 /** A stand-in for `document` that knows which selectors match (vitest runs without a DOM). */
 function fakeRoot(matches: Record<string, { label?: string }[]>): ParentNode {
@@ -26,6 +32,26 @@ describe('findMountAnchor', () => {
 
   it('gives up quietly when Google changed the page', () => {
     expect(findMountAnchor(fakeRoot({}))).toBeUndefined();
+  });
+});
+
+describe('coveredWidth', () => {
+  const at = (left: number, right: number): Element =>
+    ({ getBoundingClientRect: () => ({ left, right }) }) as unknown as Element;
+  const label = at(116, 512);
+  const page = (buttons: Element | null): ParentNode =>
+    ({ querySelector: () => buttons }) as unknown as ParentNode;
+
+  it('is what lies under the buttons, at whichever end they are', () => {
+    expect(coveredWidth(label, page(at(300, 900)))).toBe(212);
+    expect(coveredWidth(label, page(at(0, 200)))).toBe(84); // a right-to-left page
+    expect(coveredWidth(label, page(at(50, 900)))).toBe(396);
+  });
+
+  it('is nothing beside the buttons, or without any', () => {
+    expect(coveredWidth(label, page(at(512, 900)))).toBe(0);
+    expect(coveredWidth(label, page(at(1038, 1600)))).toBe(0);
+    expect(coveredWidth(label, page(null))).toBe(0);
   });
 });
 

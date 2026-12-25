@@ -3,12 +3,11 @@ import type { DriveFile, DrivePath, PathSegment } from '@/types';
 
 /**
  * Walks a file's parents up to My Drive or its shared drive. Pure: the Drive calls come in as
- * `deps`, which return `undefined` for a file or folder the account cannot see (403 / 404) and
- * throw for anything else (no token, network), which ends the walk.
+ * `deps`, which return `undefined` for a file or folder the account cannot see (404) and throw for
+ * anything else (no token, a limit, network), which ends the walk.
  */
 export interface PathDeps {
   getFile(id: string): Promise<DriveFile | undefined>;
-  getDriveName(driveId: string): Promise<string | undefined>;
   /** The id of this account's My Drive root folder. */
   getRootId(): Promise<string | undefined>;
 }
@@ -23,12 +22,6 @@ function hidden(file: DriveFile | undefined): DrivePath {
   return owner === undefined ? { kind: 'hidden' } : { kind: 'hidden', owner };
 }
 
-async function sharedDriveSegment(driveId: string, deps: PathDeps): Promise<PathSegment> {
-  // A shared drive whose name cannot be read still shows as one (named in the UI's language).
-  const name = (await deps.getDriveName(driveId)) ?? '';
-  return { id: driveId, name, kind: 'shared-drive' };
-}
-
 /** Where `fileId` lives, as far as the account can see. */
 export async function resolvePath(fileId: string, deps: PathDeps): Promise<DrivePath> {
   const file = await deps.getFile(fileId);
@@ -37,8 +30,8 @@ export async function resolvePath(fileId: string, deps: PathDeps): Promise<Drive
   }
   const firstParent = file.parents?.[0];
   if (firstParent === undefined) {
-    // In a shared drive every file has a parent, so this is a file shared with the account that
-    // was never added to its Drive: its location is someone else's.
+    // Shared with the account on its own, from someone's Drive or from a shared drive it is not a
+    // member of: its location is someone else's.
     return hidden(file);
   }
 
@@ -46,7 +39,7 @@ export async function resolvePath(fileId: string, deps: PathDeps): Promise<Drive
   let current: string = firstParent;
   for (let depth = 0; depth < POLICY.path.maxDepth; depth += 1) {
     if (file.driveId !== undefined && current === file.driveId) {
-      segments.unshift(await sharedDriveSegment(file.driveId, deps));
+      segments.unshift({ id: file.driveId, name: '', kind: 'shared-drive' });
       return { kind: 'path', segments, partial: false };
     }
     const folder = await deps.getFile(current);
@@ -56,15 +49,12 @@ export async function resolvePath(fileId: string, deps: PathDeps): Promise<Drive
     }
     const next = folder.parents?.[0];
     if (next === undefined) {
-      if (folder.driveId !== undefined) {
-        segments.unshift(await sharedDriveSegment(folder.driveId, deps));
-        return { kind: 'path', segments, partial: false };
-      }
       if (folder.id === (await deps.getRootId())) {
         segments.unshift({ id: folder.id, name: folder.name, kind: 'my-drive' });
         return { kind: 'path', segments, partial: false };
       }
-      // A folder shared with the account: its own parents belong to someone else.
+      // A folder shared with the account, in a shared drive too: its own parents belong to someone
+      // else.
       segments.unshift({ id: folder.id, name: folder.name, kind: 'folder' });
       return { kind: 'path', segments, partial: true };
     }

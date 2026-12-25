@@ -25,7 +25,7 @@
   },
   "pathSharedDrive": {
     "message": "Shared drive",
-    "description": "Stands in for a shared drive whose name could not be read. Use Google Drive's own term."
+    "description": "The first step of a folder path for a file in a shared drive, whose own name cannot be read. Use Google Drive's own term."
   },
   "pathUntitled": {
     "message": "Untitled folder",
@@ -40,15 +40,15 @@
     "description": "Follows pathHidden on the same line. $1 is the file owner's display name. Lowercase in English because it follows a dot separator."
   },
   "pathHiddenTitle": {
-    "message": "The file is not in a folder your account can open, for example because it was shared with you.",
-    "description": "Tooltip explaining pathHidden."
+    "message": "$1. The file is not in a folder your account can open, for example because it was shared with you.",
+    "description": "Tooltip explaining pathHidden. $1 is the line it belongs to: pathHidden, with pathOwner after it when the owner is known. End it with this language's own full stop."
   },
   "pathShowButton": {
     "message": "Show folder",
     "description": "Button next to a document's title. Clicking it opens Google sign-in, then shows the file's Drive folder path. Keep it short."
   },
   "pathShowTitle": {
-    "message": "Sign in with Google to show this file's Drive folder. Übermensch reads file and folder names only.",
+    "message": "Sign in with Google to show this file's Drive folder. Übermensch reads file details (name, folder, owner) and your account's email address, never the content.",
     "description": "Tooltip of the pathShowButton button."
   },
   "pathNotConfigured": {
@@ -83,9 +83,13 @@
     "message": "Drive folder: $1",
     "description": "Tooltip of the whole folder path. $1 is the full path, folder names separated by ›."
   },
+  "pathPartialFullTitle": {
+    "message": "Drive folder: $1. Folders above the first one shown are not visible to your account.",
+    "description": "pathFullTitle for a path whose top cannot be seen, followed by the text of pathPartialTitle. $1 is the path from the first folder that can be seen, with … in front. End it with this language's own full stop."
+  },
   "pathPartialTitle": {
     "message": "Folders above the first one shown are not visible to your account.",
-    "description": "Added to the tooltip, and the tooltip of the leading …, when the top of the path cannot be seen."
+    "description": "Tooltip of the leading … when the top of the path cannot be seen. Keep it the same as the second sentence of pathPartialFullTitle."
   },
   "pathOpenInDrive": {
     "message": "Open $1 in Google Drive",
@@ -108,7 +112,7 @@
     "description": "Heading of the options page section about the folder path feature."
   },
   "optionsDrivePathLead": {
-    "message": "Shows the Drive folder of the open Docs, Sheets or Slides file next to its title, each folder a link. Only file and folder names are read, never the content.",
+    "message": "Shows the Drive folder of the open Docs, Sheets or Slides file next to its title, each folder a link. Übermensch reads file details (name, folder, owner) and your account's email address, never the content.",
     "description": "Explains the folder path feature under its heading."
   },
   "optionsDocsAccess": {
@@ -157,10 +161,10 @@
   },
   "optionsClearCache": {
     "message": "Clear cached folder names",
-    "description": "Button that forgets the folder names kept for a few minutes."
+    "description": "Button that forgets the folder names kept in memory."
   },
   "optionsClearCacheTitle": {
-    "message": "Folder names are kept in memory for a few minutes; clear them to read them from Drive again",
+    "message": "Folder names are kept in memory until Chrome closes. Clear them to forget them now; they are read from Drive again when needed.",
     "description": "Tooltip of optionsClearCache."
   },
   "optionsCacheCleared": {

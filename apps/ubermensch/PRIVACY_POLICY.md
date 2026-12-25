@@ -26,8 +26,8 @@ bottom, as one image, and shows it in a new tab where you can download or copy i
 - **From Google's Drive API** (`www.googleapis.com`), with your own sign-in: metadata of the open
   file and of each folder above it, and nothing else. Exactly these fields: id, name, parent folder
   ids, shared drive id, the owners' display names and the file type
-  (`fields=id,name,parents,driveId,owners(displayName),mimeType`); the name of a shared drive; and
-  the email address of the account a sign-in belongs to. It never requests file content.
+  (`fields=id,name,parents,driveId,owners(displayName),mimeType`); and the email address of the
+  account a sign-in belongs to. It never requests file content.
 - **For a full-page screenshot:** only the tab you started it on, and only at that moment. The
   extension scrolls that page one screen at a time and takes a picture of each screen
   (`chrome.tabs.captureVisibleTab`); while it does, fixed and sticky elements are hidden so they
@@ -44,20 +44,25 @@ click, never when a page loads.
 
 ## Where it is kept, and for how long
 
-- The access token is kept in Chrome's session storage, which lives in memory only: it is never
-  written to disk, never synced, and is gone when Chrome closes or the token expires. "Sign out"
-  in the settings forgets it at once.
-- File and folder names, with their parent ids, are kept in the same session storage for a few
-  minutes (5 for a file, 10 for a folder, 30 for a shared drive's name), so the path is not
-  requested again on every page. "Clear cached folder names" in the settings empties it.
+- The access token and the email address of its account are kept in Chrome's session storage, which
+  lives in memory only: they are never written to disk or synced, and they are gone when Chrome
+  closes. Once the token has expired it is no longer used. "Sign out" in the settings forgets both
+  at once, together with that account's folder names.
+- What Google answers about a folder (the fields above) is kept in the same session storage, so that
+  it is not requested again on every page. It is used for at most 10 minutes, the id of your My
+  Drive for 30, and then read again. It may stay in memory after that, but it is gone when Chrome
+  closes, when you sign out, or when you click "Clear cached folder names" in the settings.
+- The open file itself is read each time: when its page loads, whenever you come back to the page,
+  and when you move between its toolbar and its text. Nothing about it is stored.
 - Full-page screenshots, with the page's title and address and the time, are written to the
   extension's own storage on this device (IndexedDB) only for the moment it takes their
   screenshot tab to open, and deleted from it as that tab reads them. From then on a screenshot
   exists only in that tab's memory and is gone when the tab closes, reloads or goes to another
   page. One whose tab could not be opened is deleted at once; one that never reached its tab
-  (Chrome closed first, say) is deleted the next time Chrome starts, or the next time you take a screenshot a minute or more later. A screenshot leaves the
-  extension only when you click Download (a file in your downloads) or Copy (the clipboard). An
-  incognito tab is never captured, so nothing of it is written outside incognito.
+  (Chrome closed first, say) is deleted the next time Chrome starts, or the next time you take a
+  screenshot a minute or more later. A screenshot leaves the extension only when you click Download
+  (a file in your downloads) or Copy (the clipboard). An incognito tab is never captured, so nothing
+  of it is written outside incognito.
 - One preference, the default quality of screenshots, is kept in Chrome's sync storage, so it
   follows your Chrome profile like any Chrome setting. Nothing else is stored in Chrome's local or
   sync storage.
@@ -71,14 +76,21 @@ Google: they go to `accounts.google.com` (sign-in) and
 anyone else. Nothing is sold, used for advertising or analytics, or used to determine
 creditworthiness. Google's handling of your account is covered by Google's own privacy policy.
 
+The use of information received from Google APIs will adhere to the
+[Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/limited-use)
+and the
+[Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy),
+including the Limited Use requirements.
+
 ## Permissions
 
 - `identity`: Google sign-in from your click on "Show folder".
 - `storage`: the in-memory session storage for the token and the short cache, and Chrome's sync
   storage for the one screenshot preference (the default quality).
 - `scripting`: registering the extension's packaged script on docs.google.com once you grant
-  access, and adding it to Docs tabs already open at that moment; and, for a full-page
-  screenshot, running the packaged scroll steps in the tab you capture.
+  access, and adding it to Docs tabs already open at that moment or when the extension updates.
+  When you turn access off, it is taken out of open tabs too. For a full-page screenshot it also
+  runs the packaged scroll steps in the tab you capture.
 - `activeTab`: access to the one tab you capture, granted by Chrome only when you choose
   "Capture full page" or press its shortcut, and only for that tab until it navigates. Chrome
   shows no warning for it at install.

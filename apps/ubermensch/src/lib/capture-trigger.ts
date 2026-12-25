@@ -65,7 +65,7 @@ async function fail(tabId: number, reason: CaptureFailure, detail: unknown): Pro
 
 /** "Capture full page" on the icon's right-click menu, made again in the current language. */
 export async function registerCaptureMenu(): Promise<void> {
-  // The callback form: the promise form is Chrome 123+, above this extension's floor (106).
+  // The callback form: the promise form is Chrome 123+, above this extension's floor (111).
   await new Promise<void>((resolve) => {
     chrome.contextMenus.removeAll(() => {
       resolve();
