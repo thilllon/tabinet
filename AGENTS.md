@@ -8,6 +8,8 @@
 - Chrome Web Store: `https://chromewebstore.google.com/detail/bmbpmnfhfbdjdjpblimidmbohgccmjdg`
 - License: Private
 
+The repository is one pnpm workspace. Tabinet is its root package, and everything in this file is about Tabinet unless a section says otherwise; Übermensch, a second extension (`apps/ubermensch/`), the website (`site/`) and the sync server (`server/`) are packages of their own, each with its own section below.
+
 ---
 
 ## Architecture
@@ -259,6 +261,8 @@ tabinet/
 │                              #   screenshots, same names in every folder (generated); the top holds what no
 │                              #   language owns: promo-*.png (generated, English), before/after-sort.png and
 │                              #   demo.gif/.mp4 (frozen, no longer regenerated)
+├── apps/
+│   └── ubermensch/            # Übermensch, a second extension, its own pnpm workspace package; see "Übermensch" below
 ├── site/                      # The project website (Astro, static), its own pnpm workspace package
 │   │                          #   `tabinet-site`; see "Project website" below
 │   ├── astro.config.ts        # site + base (/tabinet), i18n (en default, es, ko, ja), sitemap
@@ -296,7 +300,7 @@ tabinet/
 
 **Layout rules (set by the owner).** `src/pages/` holds screens (the page entry, `app.tsx` and its views); `src/components/` holds every hand-made component, flat; `src/components/ui/` holds stock shadcn/ui components only, as the CLI writes them, and never a custom component (a component built on top of one goes in `src/components/`); `src/hooks/` holds React hooks, flat; `src/lib/` holds all logic, one level only with no subfolders; `src/styles/index.css` is the one stylesheet; `src/service-worker.ts` is the worker. Tests live in `src/tests/`, flat, never next to their source (every package: see Tests below). A new file goes in the folder its kind names, not next to whatever uses it. So a file in `src/pages/` is one screen component and nothing else: its own `Props` interface (not exported) and private constants. A non-React function it needs, even one only it calls, goes to `src/lib/` (tested in `src/tests/` when it decides something); a hook to `src/hooks/use-*.ts`; a sub-component to `src/components/`. Export only what another file imports - tests count, so a pure half exported for its unit test stays exported.
 
-**Tests are always inside `src/` (set by the owner).** In every package, a test and its helpers go in that package's `src/tests/`: `src/tests/` for the extension, `server/src/tests/` for the sync server, `site/src/tests/` if the website gets tests. Never create a `tests/`, `test/` or `__tests__/` folder beside a `src/` or at a package root, and point a new package's test runner at `src/tests/`. A script run by hand is a script, not a test: `scripts/` (`scripts/e2e/` included) stays where it is.
+**Tests are always inside `src/` (set by the owner).** In every package, a test and its helpers go in that package's `src/tests/`: `src/tests/` for the extension, `apps/ubermensch/src/tests/` for Übermensch, `server/src/tests/` for the sync server, `site/src/tests/` if the website gets tests. Never create a `tests/`, `test/` or `__tests__/` folder beside a `src/` or at a package root, and point a new package's test runner at `src/tests/`. A script run by hand is a script, not a test: `scripts/` (`scripts/e2e/` included) stays where it is.
 
 **File names are kebab-case everywhere** (`sidebar-nav.tsx`, `use-open-windows.ts`, `session-repo.ts`, `close-tabs-dialog.test.ts`), the convention the stock shadcn files in `src/components/ui/` already use. What is inside follows TypeScript and React: components are PascalCase (`SidebarNav`), hooks and functions camelCase (`useOpenWindows`, `sortTabGroups`), constants UPPER_SNAKE_CASE. Name a lib file for what it holds (`session-repo.ts`, not `storage.ts`): with one flat folder, a generic name says nothing.
 
@@ -477,6 +481,8 @@ pnpm site:build                      # astro check + astro build -> site/dist/
 
 pnpm server:typecheck                # tsc over server/ (the sync server)
 pnpm server:test                     # the sync server's vitest (PGlite, no network)
+
+pnpm --filter ubermensch typecheck   # Übermensch (apps/ubermensch): typecheck, test, build, ...
 ```
 
 ### Local Development Workflow
@@ -698,6 +704,24 @@ The extension speaks English (`en`, the manifest's `default_locale`), Spanish (`
 
 ---
 
+## Übermensch
+
+`apps/ubermensch/` (package `ubermensch`, displayName Übermensch) is a second Chrome extension (Manifest V3) in the same workspace, with its own `src/`, `public/`, `scripts/`, `assets/`, `vite.config.ts` (the manifest, inline as in Tabinet), `PRIVACY_POLICY.md` and `.gitignore`. Its first tool shows, next to the title of a Google Docs, Sheets or Slides file, the Drive folder path the file is in. It is not published yet. It shares nothing with Tabinet at run time, and neither imports anything from the other; the conventions of this file (layout, tests in `src/tests/`, kebab-case, `POLICY` in its own `src/constants.ts`, i18n through `public/_locales` in en, es, ko, ja, no long dashes) apply to it too.
+
+- **How it works.** `src/service-worker.ts` holds the event wiring only: it answers the content script's questions (Drive is called from the worker, never from the page), keeps the content script registered, and running in open tabs, exactly while docs.google.com access is granted, and opens the options page (`src/options.html`) on an icon click. `src/content-script.ts` is built as a self-contained IIFE and registered with `chrome.scripting.registerContentScripts`; it adds one element after the title and never signs in by itself, only from a click on its own button, which opens Google's window only when the sign-in is missing, refused or another account's, not when it is Drive that fails. The path is read with the Drive API v3 (`drive.metadata.readonly`; the fields in `DRIVE_FILE_FIELDS`, never file content).
+- **A copy in a page ends with the access, and with its extension.** Unregistering keeps the script out of later page loads only, so when access is switched off the worker sends `STOP_MESSAGE` to every tab (`stopInOpenTabs()`) and gives it as the answer to a copy that still asks. Changes of the access take turns (`resync()` in the worker), each with a look of its own at it, so switching it off and on quickly ends with what it is now. A path being read stops there too: `deps.fetch` looks at the access before and after every request, so nothing more is asked of Google, and the last answer is not used. An update or a reload leaves the old copy running without an extension: `chrome.runtime.id` is undefined, and `sendMessage` and `chrome.i18n` throw. Such a copy takes its element away the next time it does anything (`isConnected()`). A rejected question alone does not mean that the extension is gone: the worker may have ended before it answered, and then the copy stays. `onInstalled` with the reason `update` puts a new one into the open Docs tabs, all at once because a frozen tab takes it only when it is next looked at, and that one first removes what the old one left (`[data-ubermensch]`).
+- **The path shown is the one now.** The open file is read from Drive every time and never stored; the folders above it are reused for `POLICY.cache.folderTtlMs`. A page asks again when it becomes visible and when the focus comes back, also to the frame in which Docs and Slides keep the caret (the page itself gets no `focus` event then; moving between toolbar and text asks too), and what it shows stays until the new path is there. Returns ask one question at a time: all that fall into an open one get one more after its answer (a click and another file do not wait). A question left open in the back/forward cache gets neither answer nor error, so a page that comes out of it asks anew.
+- **In a narrow window the file's own folder is the last name to give way** (`STYLE` in `src/lib/path-mount.ts`), after the names in the middle and then the first and the last but one. Google's buttons lie over the end of the title row and would cover that name, so the label is made narrower by what they cover (`coveredWidth()` in `src/lib/docs-dom.ts`), again after every change of the page or the window. Vitest has no layout, so the scripts hold this: `screenshots` fails when a path in a picture does not end in its whole last name, and `scripts/qa-docs-dom.ts` looks at the real title bars in narrow windows.
+- **Accounts.** A token is kept under the address Drive reports and under the page's `/u/<n>/` number, a folder's name only under the address of the account whose token read it: the number can be another account's a moment later. Google's account button may come late, so the page asks again once the address is there, or is not the one it asked for, and then a path that may be another account's goes. A page without an address gets the account that signed in under its number, and any page with one takes the number away from another account's token (`releaseNumber()`). Sign out removes every token and name of the address, the names first, so that settings closed half way still list the account; a path still being read then takes back what it writes (`remember()` in `src/lib/path-service.ts`: write first, then look for the token). A path already on screen stays until the page is loaded again. Tokens are written and removed under one Web Lock, shared by the worker and the settings.
+- **What a refusal means** (`src/lib/path-service.ts`). 401: the token is dropped and the button comes back. 404: this account cannot see it, so the path begins with "…" or reads "Location not visible"; for the open file on a page that did not name its account, another sign-in is offered instead. A 403 is a limit or an administrator's policy: like a network failure it offers a retry, and nothing of it is remembered.
+- **A shared drive is always called "Shared drive".** Its name comes only from `drives.get`, which Google opens to the scopes `drive` and `drive.readonly` alone. Both could read file contents, which this extension promises never to do, so the scope stays as it is. A guest's top folder in a shared drive is shown as an ordinary folder, with the leading "…" that marks a path whose top is not visible.
+- **Permissions.** `identity` (`launchWebAuthFlow`, only from a click), `storage` (tokens and the short cache in `chrome.storage.session`, in memory only) and `scripting` (registering the content script, and injecting it into Docs tabs already open after a grant or an update); `https://docs.google.com/*` is an optional host permission, granted and removed from the options page's switch, never at install. No `tabs`, no `host_permissions`. `minimum_chrome_version: '111'`: the options page's `oklch()` colours have no fallback.
+- **Sign-in is not configured yet.** `GOOGLE_OAUTH.clientId` in `apps/ubermensch/src/constants.ts` is empty until the owner creates Übermensch's own Google Cloud project and a "Web application" OAuth client with `https://<extension id>.chromiumapp.org/` as its redirect URI. Until then sign-in stays off and the UI says it is not configured.
+- **Commands** (from the repository root): `pnpm --filter ubermensch dev`, `build` (into `apps/ubermensch/dist/`), `typecheck`, `test`, `icons`, `screenshots`, `zip` (into `apps/ubermensch/release/`) and `store:bundle`. CI runs its typecheck, test and build. The root `pnpm typecheck`, `test` and `build`, and with them the pre-push hook, are Tabinet's alone (the root vitest excludes `apps/**`); `pnpm format:check` and `pnpm lint` cover the whole repository. After a change to the content script run `scripts/qa-docs-dom.ts` too: headless and signed out, it puts the built script into Google's public sample files.
+- **Website and texts.** Its pages are on the project site under `/tabinet/ubermensch/` (`site/src/pages/[...locale]/ubermensch/`, copy in `site/src/i18n/ubermensch-copy.ts`). The privacy page renders `apps/ubermensch/PRIVACY_POLICY.md`, in English for every language, and `pages.yml` redeploys when that file, its assets or its images change. What is read (a file's name, folder and owner, and the account's address) is said in the button's tooltip, the settings, the store Descriptions (`apps/ubermensch/scripts/store-listing.ts`), the site and the policy: change them together.
+
+---
+
 ## CI/CD
 
 ### GitHub Actions (`ci.yml`)
@@ -711,16 +735,17 @@ Runs on push to `main`, PRs to `main`, and manual dispatch:
 5. `pnpm typecheck`
 6. `pnpm test` (vitest over the extension; includes `src/tests/store-listing.test.ts`, which fails on a store description over 500 characters, a summary over 132 or a permission without a justification, and `src/tests/i18n.test.ts`, which fails when the `_locales` drift apart)
 7. `pnpm server:typecheck` and `pnpm server:test` (the sync server, `server/`; its tests run against PGlite, no database needed)
-8. `pnpm format:check` (oxfmt; fails when any file is not formatted)
-9. `pnpm lint` (oxlint; fails on any warning or error)
-10. `pnpm build`
-11. `pnpm site:build` (the project website; `astro check` fails on any type error)
+8. `pnpm --filter ubermensch typecheck`, `test` and `build` (Übermensch, `apps/ubermensch/`)
+9. `pnpm format:check` (oxfmt; fails when any file is not formatted)
+10. `pnpm lint` (oxlint; fails on any warning or error)
+11. `pnpm build`
+12. `pnpm site:build` (the project website; `astro check` fails on any type error)
 
 Dependabot (`dependabot.yml`) opens weekly PRs for npm and GitHub Actions updates, grouping minor/patch bumps. Auto-merge is opt-in per pull request and Dependabot never opts its own in, so `dependabot-auto-merge.yml` runs `gh pr merge --auto --squash` on a Dependabot PR whose `update-type` (from `dependabot/fetch-metadata`) is minor or patch - and only when Dependabot itself caused the run, so a commit a person pushes onto its branch is not auto-merged; GitHub then merges it once the required `ci` check passes. Major updates stay open for a person. A merge made with the workflow's `GITHUB_TOKEN` does not start the `push` run of `ci.yml` on `main` - the PR's own run is the evidence.
 
 ### Website (`pages.yml`)
 
-Builds `site/` with `pnpm site:build` and deploys `site/dist` to GitHub Pages (`actions/configure-pages`, `actions/upload-pages-artifact`, `actions/deploy-pages`; concurrency group `pages`). Runs on a push to `main` that touches `site/**`, `assets/**`, `public/img/**`, `PRIVACY_POLICY.md`, `package.json` (the version the support page shows), the lockfile, `pnpm-workspace.yaml`, `mise.toml` or the workflow itself, and on manual dispatch. The repository's Pages source must be "GitHub Actions" (Settings > Pages).
+Builds `site/` with `pnpm site:build` and deploys `site/dist` to GitHub Pages (`actions/configure-pages`, `actions/upload-pages-artifact`, `actions/deploy-pages`; concurrency group `pages`). Runs on a push to `main` that touches `site/**`, `assets/**`, `public/img/**`, `src/constants.ts` (the languages), `PRIVACY_POLICY.md`, Übermensch's policy, assets and images, `package.json` (the version the support page shows), the lockfile, `pnpm-workspace.yaml`, `mise.toml` or the workflow itself, and on manual dispatch. The repository's Pages source must be "GitHub Actions" (Settings > Pages).
 
 ### CodeQL (`codeql.yml`)
 
@@ -836,7 +861,7 @@ Vitest + the chrome fake cannot catch Chrome's own argument validation or its na
 - **Tab group IDs**: `-1` means ungrouped in the Chrome API. The code uses this convention throughout.
 - **Tab ID arrays**: Chrome's `tabs.move()` and `tabs.group()` require `[number, ...number[]]` tuple type for non-empty arrays.
 - **`scripts/zip.ts` and archiver 8**: archiver 8 is ESM and exports no callable default - the archive classes come by name (`import { ZipArchive } from 'archiver'`). `finalize()` resolves before the file is complete, so the script also waits for the write stream's `close` event; don't "simplify" either back.
-- **`pnpm-workspace.yaml`**: Lists two workspace packages, `site` (the project website) and `server` (the sync server); the extension is the root package. It also holds pnpm's install policy: `allowBuilds` (only `esbuild` may run install scripts) and `minimumReleaseAge: 10080` (minutes - only versions published at least 7 days ago are installed; pnpm's default is 1 day). A lockfile entry younger than that makes `pnpm install --frozen-lockfile` fail, in CI too, so `dependabot.yml` carries the matching `cooldown: default-days: 7` for npm. `minimumReleaseAgeExclude` is the escape hatch (exact `name@version`) for a release that must be installed sooner; there is none at the moment.
+- **`pnpm-workspace.yaml`**: Lists the workspace packages: `site` (the project website), `server` (the sync server) and `apps/*` (Übermensch, `apps/ubermensch`); Tabinet is the root package. It also holds pnpm's install policy: `allowBuilds` (only `esbuild` may run install scripts) and `minimumReleaseAge: 10080` (minutes - only versions published at least 7 days ago are installed; pnpm's default is 1 day). A lockfile entry younger than that makes `pnpm install --frozen-lockfile` fail, in CI too, so `dependabot.yml` carries the matching `cooldown: default-days: 7` for npm. `minimumReleaseAgeExclude` is the escape hatch (exact `name@version`) for a release that must be installed sooner; there is none at the moment.
 - **The store text is data, pasted by hand**: `scripts/store-listing.ts` is the only source of the dashboard text; only Title and Summary come from the package (`_locales`).
 - **No Python** (set by the owner): every script is TypeScript run with `tsx`; no `.py` file, virtualenv, ruff or pip config in this repository.
 - **Pre-push `update-docs` hook amends commits**: on feature branches push with `LEFTHOOK_EXCLUDE=update-docs git push …` and do one manual docs pass per phase.
