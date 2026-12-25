@@ -279,7 +279,7 @@ const es: UbermenschCopy = {
       },
       {
         q: '¿Por qué no se pueden capturar algunas páginas?',
-        a: 'Chrome no deja a las extensiones entrar en sus propias páginas (chrome://), en Chrome Web Store ni en los PDF. El icono muestra entonces "!" y su descripción explica el motivo. Para un archivo de tu ordenador, activa "Permitir el acceso a URLs de archivo" para Übermensch en chrome://extensions.',
+        a: 'Chrome no deja a las extensiones entrar en sus propias páginas (chrome://), en Chrome Web Store ni en los PDF. El icono muestra entonces "!" y su descripción explica el motivo. Para un archivo de tu ordenador, activa "Permitir acceso a URL de archivo" para Übermensch en chrome://extensions.',
       },
     ],
   },

@@ -2,7 +2,7 @@
 
 **Übermensch** (Chrome extension)
 
-Last Updated: December 23, 2026
+Last Updated: December 26, 2026
 
 Übermensch collects nothing. It has no server of its own, no analytics, no ads and no tracking.
 This policy explains what the extension reads, where that goes, and how long it is kept.
@@ -30,9 +30,11 @@ bottom, as one image, and shows it in a new tab where you can download or copy i
   account a sign-in belongs to. It never requests file content.
 - **For a full-page screenshot:** only the tab you started it on, and only at that moment. The
   extension scrolls that page one screen at a time and takes a picture of each screen
-  (`chrome.tabs.captureVisibleTab`); while it does, fixed and sticky elements are hidden so they
-  appear once, and afterwards the page's styles and scroll position are put back exactly. It reads
-  the page's size, title and address, and nothing else from the page.
+  (`chrome.tabs.captureVisibleTab`); while it does, fixed and sticky elements are taken out of the
+  way so they appear once, and afterwards the page's styles and scroll position are put back. For
+  this it looks at how the page is laid out (the size, place and style of its parts, and whether its
+  pictures have loaded), and it takes the page's title and address for the screenshot's name. It
+  reads nothing else from the page.
 
 ## Sign-in
 
@@ -54,15 +56,13 @@ click, never when a page loads.
   closes, when you sign out, or when you click "Clear cached folder names" in the settings.
 - The open file itself is read each time: when its page loads, whenever you come back to the page,
   and when you move between its toolbar and its text. Nothing about it is stored.
-- Full-page screenshots, with the page's title and address and the time, are written to the
-  extension's own storage on this device (IndexedDB) only for the moment it takes their
-  screenshot tab to open, and deleted from it as that tab reads them. From then on a screenshot
-  exists only in that tab's memory and is gone when the tab closes, reloads or goes to another
-  page. One whose tab could not be opened is deleted at once; one that never reached its tab
-  (Chrome closed first, say) is deleted the next time Chrome starts, or the next time you take a
-  screenshot a minute or more later. A screenshot leaves the extension only when you click Download
-  (a file in your downloads) or Copy (the clipboard). An incognito tab is never captured, so nothing
-  of it is written outside incognito.
+- A full-page screenshot, with the page's title and address and the time, is kept in memory only:
+  by the extension for the moment it takes the screenshot's tab to open, then by that tab alone,
+  until it closes, reloads or goes to another page. The extension writes it to no file and no
+  storage. (If the computer runs short of memory, Chrome itself may hold images in a temporary file
+  of its own, which goes after the tab is closed.) A screenshot leaves the extension only when you
+  click Download (a file in your downloads) or Copy (the clipboard). An incognito tab is never
+  captured, so nothing of it is kept outside incognito.
 - One preference, the default quality of screenshots, is kept in Chrome's sync storage, so it
   follows your Chrome profile like any Chrome setting. Nothing else is stored in Chrome's local or
   sync storage.
@@ -91,9 +91,9 @@ including the Limited Use requirements.
   access, and adding it to Docs tabs already open at that moment or when the extension updates.
   When you turn access off, it is taken out of open tabs too. For a full-page screenshot it also
   runs the packaged scroll steps in the tab you capture.
-- `activeTab`: access to the one tab you capture, granted by Chrome only when you choose
-  "Capture full page" or press its shortcut, and only for that tab until it navigates. Chrome
-  shows no warning for it at install.
+- `activeTab`: access to the one tab you are on, granted by Chrome when you click the toolbar
+  icon, choose "Capture full page" or press its shortcut, until that tab goes to another site or
+  closes. Übermensch uses it only to take the screenshot. Chrome shows no warning for it at install.
 - `contextMenus`: the "Capture full page" item on the toolbar icon's right-click menu.
 - `https://docs.google.com/*` (optional, asked for only when you turn on "Access to Google Docs",
   removable there): lets that script show the folder path next to the title of Docs, Sheets and
