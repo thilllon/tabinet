@@ -348,9 +348,11 @@ function transact<T>(run: (tx: NotesTx) => Promise<T>): Promise<T> {
       }
       return found;
     };
-    const read = async (entryId: string): Promise<LocalDoc<NoteLive>> => {
+    const read = async (entryId: string, videoId?: string): Promise<LocalDoc<NoteLive>> => {
       let unreadable = false;
-      for (const found of (await allBodies()).values()) {
+      // A note never changes its video, so one unreadable body holds back only its own notes.
+      const where = videoId === undefined ? (await allBodies()).values() : [await body(videoId)];
+      for (const found of where) {
         if (found === 'unreadable') {
           unreadable = true;
           continue;

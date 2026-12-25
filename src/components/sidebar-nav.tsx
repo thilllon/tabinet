@@ -12,6 +12,7 @@ import { useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useHeldWhilePressed } from '@/hooks/use-held-while-pressed';
 import { formatRoute, type Route } from '@/lib/app-route';
 import { formatDateTime } from '@/lib/display-format';
 import { formatNumber, t, tp } from '@/lib/i18n';
@@ -181,8 +182,16 @@ export function SidebarNav({
     });
   };
 
+  // Pressing a row takes the focus out of the memo box, which saves the memo and moves its row to
+  // the top while the button is still down.
+  const { shown: shownMemos, onPointerDown } = useHeldWhilePressed(memos);
+
   return (
-    <nav aria-label={t('appNavLabel')} className="flex min-w-0 flex-col gap-0.5">
+    <nav
+      aria-label={t('appNavLabel')}
+      className="flex min-w-0 flex-col gap-0.5"
+      onPointerDown={onPointerDown}
+    >
       <ul className="contents">
         <NavItem
           icon={<LayoutGrid />}
@@ -238,11 +247,11 @@ export function SidebarNav({
       <MemosLabel onNew={() => onNavigate({ view: 'memo' })} />
       {memosLoading ? (
         <p className="px-2 text-xs text-muted-foreground">{t('commonLoading')}</p>
-      ) : memos.length === 0 ? (
+      ) : shownMemos.length === 0 ? (
         <p className="px-2 text-xs text-muted-foreground">{t('appNavNoMemos')}</p>
       ) : (
         <ul className="contents">
-          {memos.map((summary) => (
+          {shownMemos.map((summary) => (
             <NavItem
               key={summary.id}
               icon={<NotepadText />}

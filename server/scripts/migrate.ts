@@ -10,8 +10,10 @@ import { Pool } from '@neondatabase/serverless';
 
 import { runMigrations } from '../src/db/migrations.js';
 
-const connectionString = process.env.DATABASE_URL;
-if (connectionString === undefined || connectionString === '') {
+// The driver reads the string as a url and then once more as an http url, and its error for one it
+// cannot read quotes all of it, password included. So both are tried here first.
+const connectionString = process.env.DATABASE_URL?.trim() ?? '';
+if (!URL.canParse(connectionString) || !URL.canParse(connectionString.replace(/^[^:]*/, 'http'))) {
   console.error('Set DATABASE_URL to the Postgres connection string first.');
   process.exit(1);
 }

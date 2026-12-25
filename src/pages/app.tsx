@@ -26,7 +26,7 @@ import { useSessionIndex } from '@/hooks/use-session-index';
 import { useSessionSettings } from '@/hooks/use-session-settings';
 import { useConflictNotice } from '@/hooks/use-sync-notices';
 import { ToastContext, useErrorToast, useSavedToasts } from '@/hooks/use-toasts';
-import { formatRoute, HOME, type Route, routeSessionId } from '@/lib/app-route';
+import { formatRoute, HOME, isPageGone, type Route, routeSessionId } from '@/lib/app-route';
 import { assembleOutcome, assembleTabs } from '@/lib/assemble-tabs';
 import { isCloudSyncEnabled } from '@/lib/cloud-config';
 import { syncNow } from '@/lib/cloud-sync';
@@ -208,9 +208,30 @@ export function App() {
   // The memo editor follows its route, but keeps its identity (and so its focus and the text typed
   // meanwhile) when the address moves to the memo it now writes to.
   const memoSlot = useRef<MemoEditorSlot | null>(null);
-  if (page.view === 'memo') {
-    memoSlot.current = memoEditorFor(memoSlot.current, page.id);
-  }
+  // None once the view is left: a save that ends later must not bring the person back.
+  memoSlot.current = page.view === 'memo' ? memoEditorFor(memoSlot.current, page.id) : null;
+  // The first save of a new memo can end while the address is not the memo's (Settings opened over
+  // it): the address then follows once it is the memo's again, or Settings would close by itself.
+  const lateFollow = useRef<{ editorId: string; id: string } | null>(null);
+  const followMemo = (editorId: string, id: string) => {
+    const followed = followedSlot(memoSlot.current, editorId, id);
+    if (followed === null) {
+      return;
+    }
+    if (window.location.hash !== formatRoute({ view: 'memo', id: memoSlot.current?.routeId })) {
+      lateFollow.current = { editorId, id };
+      return;
+    }
+    memoSlot.current = followed;
+    navigate({ view: 'memo', id }, true);
+  };
+  useEffect(() => {
+    const late = lateFollow.current;
+    if (route.view === 'memo' && late !== null) {
+      lateFollow.current = null;
+      followMemo(late.editorId, late.id);
+    }
+  });
 
   const { saved, history } = useMemo(() => splitByKind(sessions), [sessions]);
   const recovered = recoveredSnapshot(history);
@@ -241,6 +262,13 @@ export function App() {
     navigate(next);
   };
 
+  // The session this page wrote last, until its list has read it: not there yet is not "gone".
+  const justWritten = useRef<string | undefined>(undefined);
+  const showWritten = (id: string, replace = false) => {
+    justWritten.current = id;
+    navigate({ view: 'saved', id }, replace);
+  };
+
   /**
    * Resolves with the ids of the tabs that are now stored, or undefined when nothing was saved -
    * the selection's "Save & close" closes those tabs and no others.
@@ -260,7 +288,7 @@ export function App() {
       const named: Session = { ...session, name: ensureUniqueName(session.name, names) };
       await sessionRepo.put(named);
       setNotice(t('appSavedNotice', named.name));
-      navigate({ view: 'saved', id: named.id });
+      showWritten(named.id);
       return tabIds;
     } catch (err) {
       reportWriteError(err);
@@ -504,9 +532,14 @@ export function App() {
   // nothing; fall back to the list rather than showing an empty pane. The same for a video whose
   // last note was deleted (here, or in the side panel).
   useEffect(() => {
-    const gone =
-      (!loading && selected === undefined && (page.view === 'saved' || page.view === 'auto')) ||
-      (!notesLoading && selectedNotes === undefined && page.view === 'notes');
+    if (selected !== undefined && selected.id === justWritten.current) {
+      justWritten.current = undefined;
+    }
+    const gone = isPageGone(
+      page,
+      { loading, found: selected !== undefined, written: justWritten.current },
+      { loading: notesLoading, found: selectedNotes !== undefined },
+    );
     if (gone) {
       if (settingsOpen) {
         // Deleted from inside Settings ("Delete all data"): the dialog stays, the pane behind it
@@ -622,15 +655,10 @@ export function App() {
           editorId={slot.editorId}
           memoId={slot.memoId}
           isNew={slot.isNew}
-          onFollow={(id) => {
-            if (memoSlot.current?.routeId === id) {
-              return;
-            }
-            memoSlot.current = followedSlot(slot, id);
-            navigate({ view: 'memo', id }, true);
-          }}
+          onFollow={(id) => followMemo(slot.editorId, id)}
           onDeleted={memoDeleted}
-          onGone={() => navigate(HOME, true)}
+          // Deleted elsewhere: with Settings open over it, only the pane behind changes.
+          onGone={() => (settingsOpen ? resetPage(HOME) : navigate(HOME, true))}
           onNotice={announce}
           onLeftUnsaved={memoLeftUnsaved}
         />
@@ -655,7 +683,7 @@ export function App() {
           keepLast={sessionSettings.settings.historyMaxSnapshots}
           onOpen={(session) => requestOpen(session, 'newWindows')}
           onNotice={announce}
-          onKept={(savedId) => navigate({ view: 'saved', id: savedId }, true)}
+          onKept={(savedId) => showWritten(savedId, true)}
           onDeleted={() => navigate(HOME, true)}
         />
       );

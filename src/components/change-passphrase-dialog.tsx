@@ -14,6 +14,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { POLICY } from '@/constants';
+import { useReturnFocus } from '@/hooks/use-return-focus';
 import { newPassphraseProblem } from '@/lib/cloud-auth';
 import { t, tp } from '@/lib/i18n';
 
@@ -45,8 +46,16 @@ export function ChangePassphraseDialog({
   const [problem, setProblem] = useState<string | undefined>(undefined);
   const clearProblem = problem === undefined ? undefined : () => setProblem(undefined);
 
+  const close = (next: boolean) => {
+    setProblem(undefined);
+    onOpenChange(next);
+  };
+
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (busy) {
+      return;
+    }
     const form = new FormData(event.currentTarget);
     const passphrase = formText(form, 'passphrase');
     const found = newPassphraseProblem(passphrase, formText(form, 'repeated'));
@@ -65,9 +74,10 @@ export function ChangePassphraseDialog({
     onSubmit(passphrase);
   };
 
+  const returnFocus = useReturnFocus();
   return (
-    <Dialog open={open} onOpenChange={(next) => (busy ? undefined : onOpenChange(next))}>
-      <DialogContent showCloseButton={false}>
+    <Dialog open={open} onOpenChange={(next) => (busy ? undefined : close(next))}>
+      <DialogContent showCloseButton={false} {...returnFocus}>
         <form onSubmit={submit} noValidate className="space-y-4">
           <DialogHeader>
             <DialogTitle>{t('settingsAccountChangeDialogTitle')}</DialogTitle>
@@ -101,13 +111,20 @@ export function ChangePassphraseDialog({
             <Button
               type="button"
               variant="outline"
-              onClick={() => onOpenChange(false)}
+              onClick={() => close(false)}
               disabled={busy}
               title={t('commonCancel')}
             >
               {t('commonCancel')}
             </Button>
-            <Button type="submit" disabled={busy} title={t('settingsAccountChangeTitle')}>
+            {/* Not `disabled`: that drops the focus, and the dialog stays when Google's window is
+              closed without an answer. */}
+            <Button
+              type="submit"
+              aria-disabled={busy || undefined}
+              className="aria-disabled:cursor-default aria-disabled:opacity-50"
+              title={t('settingsAccountChangeTitle')}
+            >
               <KeyRound />
               {t('settingsAccountChangePassphrase')}
             </Button>

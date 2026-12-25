@@ -92,7 +92,7 @@ The left column is what you have; the rest of the page is whatever you picked. E
 
 Restores run in batches with progress and Cancel; more than 10 tabs load lazily, more than 100 ask first; unopenable URLs are skipped and reported. Export is per group / window / session: JSON (round-trips exactly), Markdown, plain text, Netscape HTML (imports into Chrome bookmarks) or CSV, plus _Copy links_ and _Copy as Markdown_; import takes a file or pasted text with a preview. Light and dark follow your system setting.
 
-Everything lives in `chrome.storage.local` on the device, never in Chrome sync: a database in Chrome's profile folder (`Local Extension Settings/<extension id>/`), whose path Settings > Backup shows under the storage meter with a Copy path button. Export is the readable copy. Memos live there too. Only if you sign in to the optional cloud sync are saved sessions, memos, YouTube notes with their screenshots, and settings uploaded, end-to-end encrypted; snapshots never are.
+Sessions, snapshots, memos and notes live in `chrome.storage.local` on the device, never in Chrome sync: a database in Chrome's profile folder (`Local Extension Settings/<extension id>/`), whose path Settings > Backup shows under the storage meter with a Copy path button. Export is the readable copy. Only if you sign in to the optional cloud sync are saved sessions, memos, YouTube notes with their screenshots, and settings uploaded, end-to-end encrypted; snapshots never are.
 
 ## Languages
 
@@ -101,7 +101,7 @@ English, Spanish (Español), Korean (한국어) and Japanese (日本語). By def
 ## Privacy
 
 - **No network requests unless you sign in to sync**: works entirely offline, no analytics, no telemetry. The optional cloud sync (off until you click **Sign in with Google** in Settings) sends your Google email and account id to Tabinet's sync server (Vercel and Neon, Singapore) and your saved sessions, memos, YouTube notes (with screenshots) and settings encrypted with a random data key that your passphrase wraps on the device; neither ever leaves it, the server cannot read them, and snapshots never sync. Google confirms the account again whenever the passphrase is set, entered or changed and before cloud data is deleted.
-- **Ten permissions, no host permissions at install**: `tabs`, `tabGroups`, `storage` (settings via Chrome sync; sessions, notes and memos in local storage on this device), `contextMenus` (icon menu), `unlimitedStorage` (large sessions), `favicon` (site icons from Chrome's local cache), `alarms` (snapshot and sync timers; none exists when snapshots are off and you are not signed in), `scripting` (pausing YouTube, and reading a video's time and title, or its frame for a screenshot, for YouTube notes), `sidePanel` (the YouTube notes panel), `identity` (Sign in with Google for the optional sync, and the Google check before a passphrase change or a deletion, `openid` and `email` scopes only; never used unless you sign in). Plus one optional host permission, `https://*.youtube.com/*`, asked for only when you turn on **Access to YouTube** in Settings or in the notes panel, and removable in Settings. Requires Chrome 123 or newer.
+- **Ten permissions, no host permissions at install**: `tabs`, `tabGroups`, `storage` (settings via Chrome sync; sessions, notes and memos in local storage on this device), `contextMenus` (icon menu), `unlimitedStorage` (large sessions), `favicon` (site icons from Chrome's local cache), `alarms` (snapshot and sync timers; none exists when snapshots are off and you are not signed in), `scripting` (pausing YouTube, and reading a video's time and title, or its frame for a screenshot, for YouTube notes), `sidePanel` (the YouTube notes panel), `identity` (Sign in with Google for the optional sync, and the Google check whenever the passphrase is created, entered or changed and before cloud data is deleted, `openid` and `email` scopes only; never used unless you sign in). Plus one optional host permission, `https://*.youtube.com/*`, asked for only when you turn on **Access to YouTube** in Settings or in the notes panel, and removable in Settings. Requires Chrome 123 or newer.
 - **No content scripts**: nothing is injected into a web page, except on YouTube once you allowed it: **Pause all YouTube videos** runs one packaged function in your YouTube tabs that presses pause, and **YouTube notes** runs one that reads the video's time and title and moves it to a note's time, and one that draws the frame on screen when you press **Screenshot**. Nothing else is read, and notes leave the device only through the encrypted sync, if you sign in.
 - Full policy: [PRIVACY_POLICY.md](PRIVACY_POLICY.md), also on the [website](https://thilllon.github.io/tabinet/privacy/) in English, Spanish, Korean and Japanese.
 
@@ -127,7 +127,7 @@ pnpm dev
 ```shell
 pnpm dev                    # Start Vite dev server (port 5173)
 pnpm build                  # Vite build -> dist/ (no type check; run typecheck separately)
-pnpm typecheck              # Type check only (tsc --noEmit, then src/tests with Node types)
+pnpm typecheck              # Type check only (tsc --noEmit, then src/tests and scripts with Node types)
 pnpm format                 # oxfmt over the whole repository (format:check in CI)
 pnpm lint                   # oxlint
 pnpm test                   # Run tests (vitest)

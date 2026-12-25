@@ -104,6 +104,8 @@ export const SYNC_FALLBACK_MS = POLICY.sync.fallbackMs;
 export const SYNC_LOCK_NAME = 'tabinet:cloud-sync';
 /** What the largest ciphertext the server accepts leaves for one item, in KB, for Settings. */
 export const SYNC_ITEM_MAX_KB = Math.floor((POLICY.record.maxCiphertextBytes * 3) / 4 / 1024);
+/** The same for a screenshot, whose data URL is base64 already before it is encrypted. */
+export const SYNC_IMAGE_MAX_KB = Math.floor((POLICY.record.maxCiphertextBytes * 9) / 16 / 1024);
 
 const SETTINGS_ID = 'settings';
 const SETTINGS_REF = 'settings:settings';
@@ -429,7 +431,11 @@ async function decode(run: RunState, record: RecordOut): Promise<Decoded> {
         return { type: 'session', record, session: null };
       }
       const session = parseSyncedSession(content, id);
-      return session === null || session.updatedAt !== updatedAt
+      if (session === null) {
+        // A later schema: kept as it is, and no edit of the older copy here is sent over it.
+        return { type: 'held', record, ref: `session:${id}`, reason: 'newer' };
+      }
+      return session.updatedAt !== updatedAt
         ? { type: 'unreadable', record }
         : { type: 'session', record, session };
     }
@@ -686,6 +692,15 @@ async function applySettingsRecord(
       if (updatedAt < meta.settingsUpdatedAt && !meta.settingsDirty) {
         return { ...meta, settingsDirty: true };
       }
+      if (meta.settingsDirty && updatedAt > (meta.settingsSyncedAt ?? 0)) {
+        // Newer than the last exchange but older than the change here: from now on a change is
+        // compared with these, so putting the setting back still counts as one.
+        return {
+          ...meta,
+          settingsHash: settingsFingerprint(settings),
+          settingsSyncedAt: updatedAt,
+        };
+      }
       return meta;
     }
     apply = true;
@@ -755,7 +770,7 @@ async function retryBlocked(run: RunState): Promise<void> {
     if (item.type === 'held' || item.type === 'unreadable') {
       continue;
     }
-    if (blocked.reason === 'localUnreadable' && !(await localReadsNow(run, ref))) {
+    if (blocked.reason === 'localUnreadable' && !(await localReadsNow(run, ref, item))) {
       continue;
     }
     decoded.push(item);
@@ -788,7 +803,7 @@ async function retryBlocked(run: RunState): Promise<void> {
   });
 }
 
-async function localReadsNow(run: RunState, ref: string): Promise<boolean> {
+async function localReadsNow(run: RunState, ref: string, item: Decoded): Promise<boolean> {
   const at = ref.indexOf(':');
   const kind = ref.slice(0, at);
   const id = ref.slice(at + 1);
@@ -802,7 +817,8 @@ async function localReadsNow(run: RunState, ref: string): Promise<boolean> {
   if (store === undefined) {
     return kind === 'image' && imageStore(run) !== undefined;
   }
-  return store.transact(async (tx) => (await tx.read(id)).state !== 'unreadable');
+  const parent = item.type === 'doc' ? store.collection.parentOf?.(item.data) : undefined;
+  return store.transact(async (tx) => (await tx.read(id, parent)).state !== 'unreadable');
 }
 
 // ---------------------------------------------------------------------------
@@ -1081,6 +1097,12 @@ async function collectPass(
         settings,
       );
       if (item !== null) {
+        // Until the answer is in, what the server holds is unknown: a setting put back is a change.
+        await updateMeta(run, (current) => {
+          const next = { ...current };
+          delete next.settingsHash;
+          return next;
+        });
         items.push({ ...item, settingsHash: settingsFingerprint(settings) });
       }
     }
@@ -1221,8 +1243,10 @@ async function send(run: RunState, items: readonly OutItem[]): Promise<Set<strin
         'errorCloudBadResponse',
       );
     }
+    // `before` too: room made elsewhere since then releases what did not fit at once.
+    const before = run.usage;
     run.usage = usage;
-    for (const ref of await settle(run, sent, results)) {
+    for (const ref of await settle(run, sent, results, before)) {
       retry.add(ref);
     }
     await releaseNow(run);
@@ -1235,10 +1259,12 @@ async function settle(
   run: RunState,
   sent: readonly OutItem[],
   results: readonly WriteResult[],
+  before: Usage | undefined,
 ): Promise<string[]> {
   const retry: string[] = [];
   const stale: { item: OutItem; current: RecordOut }[] = [];
   let heldNow = false;
+  const someApplied = results.some((result) => result.status === 'applied');
   await updateMeta(
     run,
     (found) => {
@@ -1315,12 +1341,15 @@ async function settle(
           if (Object.keys(meta.held).length === 0) {
             delete meta.heldNoticed;
           }
-          meta.held[item.ref] = {
-            stamp: item.stamp,
-            reason: result.reason,
-            usage:
-              result.reason === 'storage_limit' ? (usage?.bytes ?? 0) : (usage?.screenshots ?? 0),
-          };
+          let refusedAt = Math.max(before?.screenshots ?? 0, usage?.screenshots ?? 0);
+          if (result.reason === 'storage_limit') {
+            // Among items that were stored, the usage it met inside the batch is not known: it is
+            // offered once more, and then held at the usage it really met.
+            refusedAt = someApplied
+              ? Number.MAX_SAFE_INTEGER
+              : Math.max(before?.bytes ?? 0, usage?.bytes ?? 0);
+          }
+          meta.held[item.ref] = { stamp: item.stamp, reason: result.reason, usage: refusedAt };
           heldNow = true;
           return;
         }
@@ -1517,6 +1546,9 @@ async function finish(run: RunState, failed: boolean, problem: unknown): Promise
       return;
     }
     const next: CloudSyncMeta = { ...meta };
+    if (run.usage !== undefined) {
+      next.usage = run.usage;
+    }
     if (lastError === undefined) {
       delete next.lastError;
     } else {

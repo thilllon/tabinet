@@ -656,6 +656,10 @@ class Preparation {
     });
 
     await shot('history', async () => {
+      // Three snapshot rows and the recovered one's page have to fit in 800 px (the website's alt
+      // text names both), so this last picture lists one memo and one video.
+      await seedMemos(worker, buildMemoFixtures(fixtureText(target.locale)).slice(0, 1));
+      await seedNotes(worker, notes.slice(0, 1));
       // The snapshots live folded in the sidebar; open them and show the newest one. The fold is
       // the sidebar's only button with aria-expanded; its name is its count ("3 snapshots") and
       // show/hide is only its title, so it is found by the attribute, the same in every language.
@@ -677,6 +681,7 @@ class Preparation {
         return 'no snapshot to show';
       }
       await snapshot.click();
+      await page.evaluate(() => window.scrollTo(0, 0));
       await page.waitForTimeout(400);
       return null;
     });

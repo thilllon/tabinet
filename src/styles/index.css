@@ -214,7 +214,7 @@
  * too without editing the component. `:not(:disabled)` leaves `cursor-not-allowed` alone, which
  * the disabled states in switch/radio/input/label rely on.
  */
-button:not(:disabled),
+button:not(:disabled, [aria-disabled='true']),
 summary,
 select:not(:disabled),
 [role='button']:not([aria-disabled='true']),

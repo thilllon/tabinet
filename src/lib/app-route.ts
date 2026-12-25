@@ -97,6 +97,30 @@ export function routeSessionId(route: Route): string | undefined {
   return route.view === 'saved' || route.view === 'auto' ? route.id : undefined;
 }
 
+/** What a list says about the item an address names. */
+interface ListedItem {
+  /** The list is still being read. */
+  loading: boolean;
+  found: boolean;
+}
+
+/**
+ * Whether the session, snapshot or video `page` names is not there (deleted in another tab, pushed
+ * out by the snapshot ring, or its last note went), so the page has to leave it. `written` is the
+ * session this page stored last: until the list has read it, "not found" is not "gone". Pure.
+ */
+export function isPageGone(
+  page: Route,
+  sessions: ListedItem & { written?: string },
+  notes: ListedItem,
+): boolean {
+  if (page.view === 'notes') {
+    return !notes.loading && !notes.found;
+  }
+  const id = routeSessionId(page);
+  return id !== undefined && !sessions.loading && !sessions.found && id !== sessions.written;
+}
+
 /**
  * What the page shows underneath: Settings is a dialog over the view you were in, so its route
  * keeps the previous view on screen, and every other route simply is the view.
