@@ -48,6 +48,13 @@ jobs:
 
       - run: pnpm server:test
 
+      # Übermensch (apps/ubermensch/): its own tsconfig, vitest and build.
+      - run: pnpm --filter ubermensch typecheck
+
+      - run: pnpm --filter ubermensch test
+
+      - run: pnpm --filter ubermensch build
+
       - run: pnpm format:check
 
       - run: pnpm lint
