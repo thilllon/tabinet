@@ -65,6 +65,82 @@ describe('the service worker', () => {
     });
   });
 
+  it('ends with what access is now, however fast it was switched off and on', async () => {
+    await loadWorker();
+    const { state } = getChromeFake();
+    await chrome.permissions.request(DOCS_ACCESS);
+    await vi.waitFor(() => {
+      expect(state.registered.size).toBe(1);
+    });
+    state.tabs = [
+      { id: 1, url: 'https://docs.google.com/document/d/abc/edit', script: 'frozen' },
+      { id: 2, url: 'https://docs.google.com/document/d/def/edit', script: 'running' },
+    ];
+    // Chrome is slow to take the script off the list.
+    const { unregisterContentScripts } = chrome.scripting;
+    let unregister = (): void => undefined;
+    vi.spyOn(chrome.scripting, 'unregisterContentScripts').mockImplementationOnce(
+      async (filter?: chrome.scripting.ContentScriptFilter) => {
+        await new Promise<void>((resolve) => {
+          unregister = resolve;
+        });
+        await unregisterContentScripts(filter);
+      },
+    );
+    await chrome.permissions.remove(DOCS_ACCESS);
+    await vi.waitFor(() => {
+      expect(chrome.scripting.unregisterContentScripts).toHaveBeenCalled();
+    });
+    await chrome.permissions.request(DOCS_ACCESS);
+    await new Promise((resolve) => {
+      setTimeout(resolve, 5);
+    });
+    unregister();
+    await vi.waitFor(() => {
+      expect(state.injected).toEqual([{ tabId: 2, files: ['assets/content-script.js'] }]);
+    });
+    expect(state.registered.size).toBe(1);
+  });
+
+  it('tells no tab to stop once access is back', async () => {
+    await loadWorker();
+    const { state } = getChromeFake();
+    await chrome.permissions.request(DOCS_ACCESS);
+    await vi.waitFor(() => {
+      expect(state.registered.size).toBe(1);
+    });
+    state.tabs = [{ id: 1, url: 'https://docs.google.com/document/d/abc/edit', script: 'running' }];
+    await Promise.all([
+      chrome.permissions.remove(DOCS_ACCESS),
+      chrome.permissions.request(DOCS_ACCESS),
+    ]);
+    await vi.waitFor(() => {
+      expect(state.injected).toHaveLength(1);
+    });
+    expect(state.tabMessages).toEqual([]);
+    expect(state.registered.size).toBe(1);
+  });
+
+  it('tells the open tabs to stop also when Chrome does not take the script off the list', async () => {
+    await loadWorker();
+    const { state } = getChromeFake();
+    await chrome.permissions.request(DOCS_ACCESS);
+    await vi.waitFor(() => {
+      expect(state.registered.size).toBe(1);
+    });
+    state.tabs = [{ id: 1, url: 'https://docs.google.com/document/d/abc/edit', script: 'running' }];
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(chrome.scripting, 'unregisterContentScripts').mockRejectedValueOnce(new Error('no'));
+    await chrome.permissions.remove(DOCS_ACCESS);
+    await vi.waitFor(() => {
+      expect(state.tabMessages).toEqual([{ tabId: 1, message: STOP_MESSAGE }]);
+    });
+    await chrome.permissions.request(DOCS_ACCESS); // one failure does not end the turns
+    await vi.waitFor(() => {
+      expect(state.injected).toHaveLength(1);
+    });
+  });
+
   it('refuses a page that still asks, or signs in, after access was switched off', async () => {
     await loadWorker('client');
     const { state, fire } = getChromeFake();

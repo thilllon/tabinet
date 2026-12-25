@@ -57,36 +57,51 @@ export async function handleRequest(request: PathRequest): Promise<PathAnswer | 
   }
 }
 
-async function resync(inject: boolean): Promise<void> {
-  try {
-    const state = await syncContentScript(contentScriptFile);
-    if (inject && state === 'registered') {
-      await injectIntoOpenDocs(contentScriptFile);
-    }
-  } catch (err) {
-    console.error('Übermensch: content script registration failed', err);
+/** What an event asks of the Docs tabs that are open already. */
+type InOpenTabs = 'start' | 'stop' | 'nothing';
+
+function reportFailure(err: unknown): void {
+  console.error('Übermensch: content script registration failed', err);
+}
+
+async function matchAccess(inOpenTabs: InOpenTabs): Promise<void> {
+  const state = await syncContentScript(contentScriptFile).catch(reportFailure);
+  if (inOpenTabs === 'start' && state === 'registered') {
+    // Not waited for: a frozen tab takes the script only when it is next looked at.
+    injectIntoOpenDocs(contentScriptFile).catch(reportFailure);
+  } else if (inOpenTabs === 'stop' && state !== 'registered') {
+    await stopInOpenTabs().catch(reportFailure);
   }
+}
+
+let matching: Promise<void> = Promise.resolve();
+
+/**
+ * One event after the other, each with a look of its own at the access: side by side, switching it
+ * off could finish after switching it on again, and leave the script out with the access there.
+ */
+function resync(inOpenTabs: InOpenTabs): void {
+  matching = matching.then(() => matchAccess(inOpenTabs));
 }
 
 chrome.runtime.onInstalled.addListener((details) => {
   // The copies in open Docs tabs lost their extension with the update: put new ones in.
-  void resync(details.reason === 'update');
+  resync(details.reason === 'update' ? 'start' : 'nothing');
 });
 
 chrome.runtime.onStartup.addListener(() => {
-  void resync(false);
+  resync('nothing');
 });
 
 chrome.permissions.onAdded.addListener((permissions) => {
   if (touchesDocsAccess(permissions)) {
-    void resync(true);
+    resync('start');
   }
 });
 
 chrome.permissions.onRemoved.addListener((permissions) => {
   if (touchesDocsAccess(permissions)) {
-    void resync(false);
-    void stopInOpenTabs();
+    resync('stop');
   }
 });
 

@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { signOut } from '@/lib/account-actions';
 import { overrideOAuthConfig } from '@/lib/google-oauth';
 import { answerPath } from '@/lib/path-service';
-import { saveToken } from '@/lib/token-store';
+import { writeCache } from '@/lib/session-cache';
+import { listTokens, saveToken } from '@/lib/token-store';
 import type { DocRef, StoredToken } from '@/types';
 
 import { createFakeDrive } from './drive-fetch';
@@ -39,6 +40,32 @@ describe('signOut', () => {
   it('forgets every sign-in of the account', async () => {
     await saveToken(['e.kim@example.com'], KIM);
     await saveToken(['u.1'], { ...KIM, accessToken: 'token-3' });
+    await signOut(KIM);
+    expect(stored()).toEqual([]);
+  });
+
+  it('leaves the account on the list when the page was closed half way', async () => {
+    const drive = kimsDrive();
+    await saveToken(['e.kim@example.com'], KIM);
+    await answerPath(DOC, { email: KIM.email }, { fetch: drive.fetch, now: () => 0 });
+    const { remove } = chrome.storage.session;
+    vi.spyOn(chrome.storage.session, 'remove')
+      .mockImplementationOnce(remove)
+      .mockRejectedValueOnce(new Error('the page went'));
+    await expect(signOut(KIM)).rejects.toThrow();
+    expect(await listTokens(0)).toEqual([KIM]);
+    await signOut(KIM);
+    expect(stored()).toEqual([]);
+  });
+
+  it('leaves no name that was stored just before the token went', async () => {
+    await saveToken(['e.kim@example.com'], KIM);
+    await writeCache('cache:folder:e.kim@example.com:f1', 'Projects', 0);
+    const { remove } = chrome.storage.session;
+    vi.spyOn(chrome.storage.session, 'remove').mockImplementationOnce(async (keys) => {
+      await remove(keys);
+      await writeCache('cache:folder:e.kim@example.com:f2', 'Finance', 0);
+    });
     await signOut(KIM);
     expect(stored()).toEqual([]);
   });

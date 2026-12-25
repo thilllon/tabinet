@@ -110,7 +110,7 @@ export const TEST_INSTRUCTIONS = `No test account is needed: use any Google acco
 2. Turn on "Access to Google Docs" and accept Chrome's prompt.
 3. Open a Google Docs, Sheets or Slides file of that account. Next to the title, "Show folder" appears.
 4. Click "Show folder" and sign in with Google (Google may warn that the app is not verified yet while verification is pending; choose Advanced, then continue). The folder path appears, for example "My Drive › Folder". Each folder opens in Google Drive.
-5. Open a file shared with you that is not in your Drive: "Location not visible · owner: name" appears.
+5. Open a file that someone shared with you on its own, from a folder your account cannot open: "Location not visible · owner: name" appears.
 6. On the settings page, "Sign out" forgets the account and "Clear cached folder names" empties the cache.`;
 
 export const DESCRIPTION_MAX_CHARS = 500;

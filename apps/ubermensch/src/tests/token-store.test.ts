@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { POLICY } from '@/constants';
 import {
@@ -6,6 +6,7 @@ import {
   dropTokens,
   isTokenLive,
   listTokens,
+  msUntilNextExpiry,
   readToken,
   saveToken,
   tokenKeysFor,
@@ -51,6 +52,38 @@ describe('the token store', () => {
     await saveToken(['u.2'], token('b', 'lee@example.com'));
     await dropTokens((stored) => stored.accessToken === 'a');
     expect([...getChromeFake().state.session.keys()]).toEqual(['token:u.2']);
+  });
+
+  it('never drops the token that was saved under the same key meanwhile', async () => {
+    await saveToken(['e.kim@example.com', 'u.0'], token('a', 'kim@example.com'));
+    const { get } = chrome.storage.session;
+    let saving: Promise<void> | undefined;
+    vi.spyOn(chrome.storage.session, 'get').mockImplementationOnce(async () => {
+      const read = await get(null);
+      saving = saveToken(['e.lee@example.com', 'u.0'], token('b', 'lee@example.com'));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 5);
+      });
+      return read;
+    });
+    await dropTokens((stored) => stored.accessToken === 'a');
+    await saving;
+    expect([...getChromeFake().state.session.keys()].sort()).toEqual([
+      'token:e.lee@example.com',
+      'token:u.0',
+    ]);
+  });
+
+  it('says when the first of the listed tokens stops being used', () => {
+    const [first, second] = [
+      token('a', 'kim@example.com', 200_000),
+      token('b', 'lee@x.y', 300_000),
+    ];
+    const margin = POLICY.auth.expiryMarginMs;
+    expect(msUntilNextExpiry([second, first], 0)).toBe(200_000 - margin);
+    expect(isTokenLive(first, 200_000 - margin)).toBe(false);
+    expect(msUntilNextExpiry([second, first], 500_000)).toBe(0);
+    expect(msUntilNextExpiry([], 0)).toBeUndefined();
   });
 
   it('lists each address once, live tokens only', async () => {

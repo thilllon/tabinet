@@ -42,6 +42,10 @@ function start(): void {
   let view: PathView = loadingView();
   const listening = new AbortController();
 
+  /** Whether the page names an account, and not the one the view was read for. */
+  const isOtherAccount = (address: string | undefined): boolean =>
+    address !== undefined && address !== email;
+
   const draw = (next: PathView): void => {
     view = next;
     renderView(root, view, (action) => {
@@ -103,7 +107,7 @@ function start(): void {
     asking = false;
     schedule(); // the account button or the person may have come meanwhile
     // A sign-in that ran out takes no path away; one that may be another account's does go.
-    if (again && answer.state !== 'ready' && !(email === undefined && address !== undefined)) {
+    if (again && answer.state !== 'ready' && !isOtherAccount(address)) {
       return;
     }
     email = address;
@@ -179,7 +183,7 @@ function start(): void {
     } else if (
       // One question at a time: asking another would drop the answer on its way, a sign-in's too.
       !asking &&
-      (stale || (email === undefined && findAccountEmail(document) !== undefined))
+      (stale || isOtherAccount(findAccountEmail(document)))
     ) {
       stale = false;
       void load(false, view.kind !== 'loading');
@@ -210,6 +214,9 @@ function start(): void {
   };
 
   function stop(): void {
+    if (stopped) {
+      return; // told twice: by now the flag may be a new copy's
+    }
     stopped = true;
     observer.disconnect();
     listening.abort();

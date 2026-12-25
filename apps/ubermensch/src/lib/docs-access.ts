@@ -78,17 +78,15 @@ export async function injectIntoOpenDocs(file: string): Promise<number> {
 
 /**
  * Right after access is taken away, the copies already running in open tabs are told to remove
- * themselves: unregistering only keeps the script out of later page loads. Every tab is asked,
- * because without access Chrome no longer says which ones show Docs, and all at once, because a
- * frozen tab answers only when it is next looked at.
+ * themselves: unregistering only keeps the script out of later page loads. Every tab is told,
+ * because without access Chrome no longer says which ones show Docs. Resolves once all are told, not
+ * once they have answered: a frozen tab does that only when it is next looked at.
  */
 export async function stopInOpenTabs(): Promise<void> {
   const tabs = await chrome.tabs.query({});
-  await Promise.allSettled(
-    tabs.map(async (tab) => {
-      if (tab.id !== undefined) {
-        await chrome.tabs.sendMessage(tab.id, STOP_MESSAGE);
-      }
-    }),
-  );
+  tabs.forEach(({ id }) => {
+    if (id !== undefined) {
+      chrome.tabs.sendMessage(id, STOP_MESSAGE).catch(() => undefined); // most have no copy to hear it
+    }
+  });
 }

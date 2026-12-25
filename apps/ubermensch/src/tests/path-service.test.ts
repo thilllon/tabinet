@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { POLICY } from '@/constants';
 import { overrideOAuthConfig } from '@/lib/google-oauth';
@@ -207,6 +207,38 @@ describe('answerPath', () => {
     });
   });
 
+  it("does not answer with the account that had the page's number before", async () => {
+    const { drive, deps } = setup();
+    await saveToken(['e.kim@example.com', 'u.0'], {
+      accessToken: drive.token,
+      email: drive.email,
+      expiresAt: 10 * 60 * 60 * 1000,
+    });
+    expect(await answerPath(DOC, { index: 0 }, deps)).toMatchObject({ state: 'ready' });
+    // The first account of the browser is Lee's now, as a page with an address says.
+    expect(await answerPath(DOC, { index: 0, email: 'lee@example.com' }, deps)).toEqual({
+      state: 'needs-sign-in',
+    });
+    expect(await answerPath(DOC, { index: 0 }, deps)).toEqual({ state: 'needs-sign-in' });
+    expect(await answerPath(DOC, HINT, deps)).toMatchObject({ state: 'ready' });
+  });
+
+  it("leaves the page's number to the account that has it", async () => {
+    const { drive, deps } = setup();
+    await saveToken(['e.kim@example.com', 'u.0'], {
+      accessToken: drive.token,
+      email: 'Kim@example.com',
+      expiresAt: 10 * 60 * 60 * 1000,
+    });
+    // An address without a number is the first account's, as in Google's own addresses.
+    expect(await answerPath(DOC, HINT, deps)).toMatchObject({ state: 'ready' });
+    expect(await answerPath(DOC, {}, deps)).toMatchObject({ state: 'ready' });
+    expect(await answerPath(DOC, { index: 1, email: 'lee@example.com' }, deps)).toEqual({
+      state: 'needs-sign-in',
+    });
+    expect(await answerPath(DOC, { index: 0 }, deps)).toMatchObject({ state: 'ready' });
+  });
+
   it('keeps what one account sees apart from another', async () => {
     const { drive, deps } = setup();
     await signedIn(drive);
@@ -227,6 +259,24 @@ describe('signInAndAnswer', () => {
     expect(
       new URL(getChromeFake().state.authRequests[0] ?? '').searchParams.get('login_hint'),
     ).toBe('kim@example.com');
+  });
+
+  it('answers for the account that signed in, also when another one takes its number', async () => {
+    const { drive, clock, deps } = setup();
+    getChromeFake().state.authAnswer = (url) =>
+      `https://${FAKE_EXTENSION_ID}.chromiumapp.org/#access_token=${drive.token}&expires_in=3600&state=${new URL(url).searchParams.get('state') ?? ''}`;
+    const { set } = chrome.storage.session;
+    vi.spyOn(chrome.storage.session, 'set').mockImplementationOnce(async (items: object) => {
+      await set(items);
+      await set({
+        'token:u.0': {
+          accessToken: 'token-2',
+          email: 'lee@example.com',
+          expiresAt: clock.now * 9e6,
+        },
+      });
+    });
+    expect(await signInAndAnswer(DOC, { index: 0 }, deps)).toMatchObject({ state: 'ready' });
   });
 
   it('opens no window when another tab has signed in already', async () => {

@@ -79,7 +79,7 @@ const en: UbermenschCopy = {
       },
       {
         title: 'When it is not yours',
-        text: 'For a file shared with you, it says the location is not visible and who owns it.',
+        text: 'When only the file was shared with you, not its folder, it says that the location is not visible and who owns the file.',
       },
     ],
   },
@@ -176,7 +176,7 @@ const es: UbermenschCopy = {
       },
       {
         title: 'Cuando no es tuyo',
-        text: 'Si te compartieron el archivo, indica que la ubicación no es visible y quién es el propietario.',
+        text: 'Si te compartieron solo el archivo y no su carpeta, indica que la ubicación no es visible y quién es el propietario.',
       },
     ],
   },
@@ -272,7 +272,7 @@ const ko: UbermenschCopy = {
       },
       {
         title: '내 파일이 아닐 때',
-        text: '공유받은 파일이면 위치를 볼 수 없다는 것과 소유자를 표시합니다.',
+        text: '폴더 없이 파일만 공유받았다면 위치를 볼 수 없다는 것과 소유자를 표시합니다.',
       },
     ],
   },
@@ -368,7 +368,7 @@ const ja: UbermenschCopy = {
       },
       {
         title: '自分のファイルでないとき',
-        text: '共有されたファイルなら、場所を表示できないことと、オーナーを表示します。',
+        text: 'フォルダではなくファイルだけが共有された場合は、場所を表示できないことと、オーナーを表示します。',
       },
     ],
   },

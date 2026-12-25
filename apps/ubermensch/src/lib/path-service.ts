@@ -9,7 +9,7 @@ import {
 import { resolvePath } from '@/lib/drive-path';
 import { AuthError, isSignInConfigured, signIn } from '@/lib/google-oauth';
 import { cacheKey, clearCache, readCache, writeCache } from '@/lib/session-cache';
-import { accountKey, dropTokens, readToken } from '@/lib/token-store';
+import { accountKey, dropTokens, readToken, releaseNumber } from '@/lib/token-store';
 import type { AccountHint, DocRef, DriveFile, DrivePath, PathAnswer, StoredToken } from '@/types';
 
 /**
@@ -107,19 +107,12 @@ async function walk(
   });
 }
 
-/** Where `doc` lives for the account in `hint`, without ever opening a sign-in window. */
-export async function answerPath(
+async function answerWith(
+  token: StoredToken,
   doc: DocRef,
   hint: AccountHint,
   deps: ServiceDeps,
 ): Promise<PathAnswer> {
-  if (!isSignInConfigured()) {
-    return { state: 'not-configured' };
-  }
-  const token = await readToken(accountKey(hint), deps.now());
-  if (token === undefined) {
-    return { state: 'needs-sign-in' };
-  }
   try {
     return { state: 'ready', path: await walk(doc, hint, token, deps) };
   } catch (err) {
@@ -135,6 +128,20 @@ export async function answerPath(
     }
     return { state: 'error', reason: 'unknown' };
   }
+}
+
+/** Where `doc` lives for the account in `hint`, without ever opening a sign-in window. */
+export async function answerPath(
+  doc: DocRef,
+  hint: AccountHint,
+  deps: ServiceDeps,
+): Promise<PathAnswer> {
+  if (!isSignInConfigured()) {
+    return { state: 'not-configured' };
+  }
+  await releaseNumber(hint);
+  const token = await readToken(accountKey(hint), deps.now());
+  return token === undefined ? { state: 'needs-sign-in' } : answerWith(token, doc, hint, deps);
 }
 
 /** For a click on "Show folder": sign in for the page's account, then answer. */
@@ -156,10 +163,11 @@ export async function signInAndAnswer(
     return known;
   }
   try {
-    const result = await signIn(hint, deps.fetch, deps.now);
-    if (result.outcome === 'wrong-account') {
-      return { state: 'error', reason: 'wrong-account' };
-    }
+    const { outcome, token } = await signIn(hint, deps.fetch, deps.now);
+    // With this token, not the one stored for the page: another tab may have signed in by now.
+    return outcome === 'wrong-account'
+      ? { state: 'error', reason: 'wrong-account' }
+      : await answerWith(token, doc, hint, deps);
   } catch (err) {
     if (err instanceof AuthError && err.reason === 'unreachable') {
       return { state: 'error', reason: 'network' };
@@ -175,5 +183,4 @@ export async function signInAndAnswer(
     }
     return { state: 'error', reason: 'unknown' };
   }
-  return answerPath(doc, hint, deps);
 }

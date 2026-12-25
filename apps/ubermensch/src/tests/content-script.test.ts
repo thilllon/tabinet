@@ -34,6 +34,8 @@ interface Question {
   answer(answer: PathAnswer): void;
   /** The worker ended before it answered, or the extension went away. */
   lose(): void;
+  /** Access was off when the worker looked. */
+  stop(): void;
 }
 
 /** From now on the worker leaves every question open; the list has them in the order asked. */
@@ -45,6 +47,9 @@ function leaveOpen(): Question[] {
         answer: resolve,
         lose: () => {
           reject(new Error('The message channel closed before a response was received.'));
+        },
+        stop: () => {
+          resolve(STOP_MESSAGE);
         },
       });
     });
@@ -290,6 +295,21 @@ describe('the content script', () => {
       expect(page.labels()).toEqual(['Projects']);
     });
 
+    it('takes the path away when the page names another account than before', async () => {
+      const { state } = getChromeFake();
+      state.answer = byAddress;
+      page.signedInAs('kim@example.com');
+      await inject();
+      expect(page.labels()).toEqual(["Kim's folder"]);
+      page.signedInAs('lee@example.com');
+      await settle();
+      expect(page.labels()).toEqual(['Show folder']);
+      page.focused();
+      await settle();
+      expect(page.labels()).toEqual(['Show folder']);
+      expect(state.asked).toHaveLength(3); // for Kim, for Lee, and for the return
+    });
+
     it('does not drop the answer to a sign-in for it', async () => {
       const { state } = getChromeFake();
       state.answer = () => ({ state: 'needs-sign-in' });
@@ -420,6 +440,24 @@ describe('the content script', () => {
       await inject();
       await fire.message(STOP_MESSAGE);
       await inject();
+      expect(page.labels()).toEqual(['Projects']);
+    });
+
+    it('stays one copy when the old one hears it again after that', async () => {
+      const { state, fire } = getChromeFake();
+      state.answer = () => folder('Projects');
+      await inject();
+      const open = leaveOpen();
+      page.focused();
+      await settle();
+      await fire.message(STOP_MESSAGE);
+      state.answer = () => folder('Projects');
+      await inject();
+      open[0]?.stop(); // the answer to what the old copy had asked
+      await settle();
+      const asked = state.asked.length;
+      await inject();
+      expect(state.asked).toHaveLength(asked);
       expect(page.labels()).toEqual(['Projects']);
     });
   });
