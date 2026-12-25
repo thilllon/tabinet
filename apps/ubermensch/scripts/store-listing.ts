@@ -107,17 +107,10 @@ export const DATA_TYPES = {
   notCollected: 'health, financial, personal communications, location, web history, user activity',
 } as const;
 
-export const TEST_INSTRUCTIONS = `No test account is needed: use any Google account that has a file in a folder of its My Drive.
-1. Click the toolbar icon: the settings page opens.
-2. Turn on "Access to Google Docs" and accept Chrome's prompt.
-3. Open a Google Docs, Sheets or Slides file of that account. Next to the title, "Show folder" appears.
-4. Click "Show folder" and sign in with Google (Google may warn that the app is not verified yet while verification is pending; choose Advanced, then continue). The folder path appears, for example "My Drive › Folder". Each folder opens in Google Drive.
-5. Open a file that someone shared with you on its own, from a folder your account cannot open: "Location not visible · owner: name" appears.
-6. On the settings page, "Sign out" forgets the account and "Clear cached folder names" empties the cache.
-7. Open any long web page, for example https://developer.chrome.com/docs/extensions/reference/api/tabs. Right-click the toolbar icon and choose "Capture full page" (or press Alt+Shift+F, Option+Shift+F on a Mac). The page scrolls by itself for a few seconds, then a new tab shows the whole page as one image.
-8. In that tab, choose a quality (PNG or JPEG), then "Download" saves the file and "Copy" puts the image on the clipboard. Closing the tab deletes the screenshot.
-9. On a page Chrome protects, such as chrome://settings, the same menu item shows a "!" on the icon; its tooltip explains why.
-10. On the settings page, "Full-page screenshot" sets the default quality and shows the shortcut.`;
+export const TEST_INSTRUCTIONS = `No test account is needed: use any Google account with a file in a My Drive folder.
+1. Click the icon: settings open. Turn on "Access to Google Docs".
+2. Open one of its Docs files, click "Show folder" next to the title and sign in (the app may still be unverified: Advanced, continue). The folder path appears. "Sign out" is in settings.
+3. On any long web page, right-click the icon: "Capture full page". The page scrolls, then a tab shows it as one image to "Download" or "Copy".`;
 
 /**
  * The store screenshots, in the order uploaded: the store takes five at most. assets/<code>/ also
@@ -134,6 +127,10 @@ export const CWS_MAX_SCREENSHOTS = 5;
 
 export const DESCRIPTION_MAX_CHARS = 500;
 export const CWS_SUMMARY_MAX_CHARS = 132;
+/** What the dashboard takes for the single purpose and for each permission justification. */
+export const CWS_JUSTIFICATION_MAX_CHARS = 1000;
+/** What the dashboard takes as "Additional instructions" on the Test instructions tab. */
+export const CWS_TEST_INSTRUCTIONS_MAX_CHARS = 500;
 
 export const LOCALES_SOURCE = path.resolve(import.meta.dirname, '..', 'public', '_locales');
 

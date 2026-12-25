@@ -6,8 +6,10 @@ import { describe, expect, it } from 'vitest';
 import { DOCS_ORIGINS, POLICY } from '@/constants';
 
 import {
+  CWS_JUSTIFICATION_MAX_CHARS,
   CWS_MAX_SCREENSHOTS,
   CWS_SUMMARY_MAX_CHARS,
+  CWS_TEST_INSTRUCTIONS_MAX_CHARS,
   DATA_TYPES,
   DATA_USAGE,
   DESCRIPTION_MAX_CHARS,
@@ -120,18 +122,30 @@ describe('the store listing', () => {
   });
 
   it('quotes the extension own labels in the test instructions', () => {
-    for (const key of [
-      'pathShowButton',
-      'optionsDocsAccess',
-      'optionsSignOut',
-      'optionsClearCache',
-      'cmdCaptureFullPage',
-      'previewDownload',
-      'previewCopy',
-      'optionsCaptureHeading',
-    ] as const) {
-      expect(TEST_INSTRUCTIONS).toContain(readLocaleMessage('en', key));
+    const quoted = [...TEST_INSTRUCTIONS.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+    const labels = (
+      [
+        'optionsDocsAccess',
+        'pathShowButton',
+        'optionsSignOut',
+        'cmdCaptureFullPage',
+        'previewDownload',
+        'previewCopy',
+      ] as const
+    ).map((key) => readLocaleMessage('en', key));
+    expect(quoted).toEqual(labels);
+  });
+
+  it('fits every answer into its field in the dashboard', () => {
+    const answers = {
+      'single purpose': SINGLE_PURPOSE,
+      ...PERMISSION_JUSTIFICATIONS,
+      ...OPTIONAL_HOST_PERMISSION_JUSTIFICATIONS,
+    };
+    for (const [field, text] of Object.entries(answers)) {
+      expect(text.length, field).toBeLessThanOrEqual(CWS_JUSTIFICATION_MAX_CHARS);
     }
+    expect(TEST_INSTRUCTIONS.length).toBeLessThanOrEqual(CWS_TEST_INSTRUCTIONS_MAX_CHARS);
   });
 
   it('has no long dash in any text', () => {
