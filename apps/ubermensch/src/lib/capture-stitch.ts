@@ -69,11 +69,7 @@ export function createCanvasStitcher(layout: DeviceLayout): Stitcher<ImageBitmap
 
   return {
     draw(frame, slices, rows) {
-      // A source rectangle past the image would be clipped and the rest stretched; cut it instead.
-      const width = Math.min(layout.width, frame.width - layout.sourceX);
-      if (width <= 0) {
-        return;
-      }
+      const { width, sourceX } = layout;
       for (const { part, sourceY, destY, height } of slices) {
         const expected = Math.min(layout.partHeight, rows - part * layout.partHeight);
         const canvas = canvasOf(
@@ -82,7 +78,7 @@ export function createCanvasStitcher(layout: DeviceLayout): Stitcher<ImageBitmap
         );
         contextOf(canvas).drawImage(
           frame,
-          layout.sourceX,
+          sourceX,
           sourceY,
           width,
           height,

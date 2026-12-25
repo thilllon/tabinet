@@ -18,6 +18,8 @@ export interface CaptureCase {
   at?: number;
   /** The page goes on for ever: `shows` only has to begin like the image, and a note says so. */
   endless?: boolean;
+  /** Chrome draws this one between two pixels, so the rows next to an edge are a blend of both. */
+  soft?: boolean;
 }
 
 /** A capture that must stop, with a part of the reason the person is shown. */
@@ -47,12 +49,6 @@ export function bands(count: number, from = 0, height = 100): string {
 }
 export function bandRuns(count: number, from = 0, height = 100): Run[] {
   return Array.from({ length: count }, (_unused, index) => [height, bandColor(from + index)]);
-}
-
-/** Without the last `rows` rows. */
-function less(runs: Run[], rows: number): Run[] {
-  const [height, colour] = runs.at(-1) ?? [0, WHITE];
-  return [...runs.slice(0, -1), [height - rows, colour]];
 }
 
 function doc(css: string, body: string, script = ''): string {
@@ -166,12 +162,25 @@ export const CASES: CaptureCase[] = [
       'html,body{height:100%;overflow:hidden}#bar{height:60px}#l{height:100vh;overflow:auto}',
       `<div id="bar"></div><div id="l">${bands(20)}</div>`,
     ),
-    shows: () => less(bandRuns(20), 60),
+    shows: () => bandRuns(20),
   },
   {
     name: 'an app on a page that keeps its margin',
     html: doc('body{margin:8px}#l{height:100vh;overflow:auto}', `<div id="l">${bands(20)}</div>`),
-    shows: () => less(bandRuns(20), 8),
+    shows: () => bandRuns(20),
+  },
+  {
+    name: 'an app of three columns',
+    html: doc(
+      `#a{display:flex;height:100vh}#a>*{overflow:auto}#n{width:18%}#t{width:30%}
+        #m{flex:1;display:flex;flex-direction:column}
+        #l{flex:1;overflow:auto;border:1px solid rgb(1,2,3)}
+        header,footer{flex:none;height:50px;background:#f00}`,
+      `<div id="a"><div id="n"><div style="height:1500px"></div></div>
+        <div id="m"><header></header><div id="l">${bands(20)}</div><footer></footer></div>
+        <div id="t"><div style="height:2500px"></div></div></div>`,
+    ),
+    shows: () => bandRuns(20),
   },
   {
     name: 'an app drawn smaller with a transform',
@@ -181,6 +190,7 @@ export const CASES: CaptureCase[] = [
       `<div id="l">${bands(20)}</div>`,
     ),
     shows: () => bandRuns(20, 0, 80),
+    soft: true,
   },
   {
     name: 'an app drawn smaller with zoom',
@@ -191,12 +201,12 @@ export const CASES: CaptureCase[] = [
     shows: () => bandRuns(20, 0, 80),
   },
   {
-    name: 'a small box that scrolls on a page that fits the window',
+    name: 'a box that scrolls on a page that fits the window',
     html: doc(
-      'pre{width:50%;height:150px;margin:40px auto;overflow:auto;background:#f00}',
+      'pre{width:96%;height:55vh;margin:40px auto;overflow:auto;background:#f00}',
       `<pre>${'a line of code\n'.repeat(60)}</pre>`,
     ),
-    at: 0.05,
+    at: 0.01,
     shows: (view) => [[view, WHITE]],
   },
   {

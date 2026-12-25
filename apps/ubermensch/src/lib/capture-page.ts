@@ -40,6 +40,8 @@ export interface PageView {
    * header that turns fixed leaves its place, a picture further up arrives late.
    */
   moved: number;
+  /** How many elements the page has: a feed brings more of them each time it gets taller. */
+  elements: number;
   /** The window's size and zoom: a screenshot taken with others does not fit the ones before. */
   windowState: string;
 }
@@ -48,8 +50,9 @@ export interface PageView {
 export interface PageMetrics {
   ok: true;
   view: PageView;
-  /** The width of the window, which is what a screenshot shows. */
+  /** The width of the window, which is what a screenshot shows, and its device pixels per pixel. */
   innerWidth: number;
+  devicePixelRatio: number;
   /** The page's own address and title, for when the tab Chrome handed over carries neither. */
   url: string;
   title: string;
@@ -59,9 +62,9 @@ export type PrepareResult = PageMetrics | { ok: false; reason: 'pdf' | 'zoomed' 
 
 /**
  * Runs one step in the page.
- * - `prepare`: picks the scrolling area (the document, else the largest scrolling element that
- *   fills at least half of the window), turns off what moves the page by itself (smooth and
- *   snapping scrolling, sizes that are only estimated until they are seen), and measures.
+ * - `prepare`: picks the scrolling area (the document, else the largest scrolling element that is
+ *   most of the window's height), turns off what moves the page by itself (smooth and snapping
+ *   scrolling, sizes that are only estimated until they are seen), and measures.
  * - `scroll`: scrolls the area to `target.top` and takes fixed and sticky elements out of the way.
  * - `ready`: right before the screenshot. Waits for what is still loading or fading in, puts the
  *   page where it should be once more, and says where it really is.
@@ -190,40 +193,57 @@ export async function capturePageStep(
 
   const look = (state: State): Omit<PageView, 'moved'> => {
     const { scroller, viewport } = state;
+    // The window without its scrollbars, to the fraction. The other sizes of it are whole numbers:
+    // 914 for 914.9 at 67 %, a row too few in the image.
+    const inside = window.visualViewport ?? {
+      width: viewport.clientWidth,
+      height: viewport.clientHeight,
+    };
+    const elements = document.getElementsByTagName('*').length;
     const windowState = [
       window.innerWidth,
       window.innerHeight,
       window.devicePixelRatio,
       window.visualViewport?.scale ?? 1,
     ].join(' ');
-    if (state.documentScrolls) {
+    if (state.documentScrolls || !(scroller instanceof HTMLElement)) {
       return {
         left: 0,
         top: 0,
-        width: viewport.clientWidth,
-        height: viewport.clientHeight,
+        width: inside.width,
+        height: inside.height,
         scrollTop: window.scrollY,
         scrollHeight: scroller.scrollHeight,
+        elements,
         windowState,
       };
     }
     const ratio = ratioOf(state);
     const rect = scroller.getBoundingClientRect();
-    const contentLeft = rect.left + scroller.clientLeft * ratio;
-    const contentTop = rect.top + scroller.clientTop * ratio;
-    const right = Math.min(contentLeft + scroller.clientWidth * ratio, window.innerWidth);
-    const bottom = Math.min(contentTop + scroller.clientHeight * ratio, window.innerHeight);
-    const left = Math.max(0, contentLeft);
-    const top = Math.max(0, contentTop);
-    const height = Math.max(0, bottom - top);
+    const { clientLeft, clientTop, clientWidth, clientHeight } = scroller;
+    // From the edges inwards: borders are exact in the style, scrollbars only the difference of two
+    // rounded sizes. Where that is not exact, a pixel of content goes rather than one of a bar stays.
+    const style = getComputedStyle(scroller);
+    const spare = ratio === 1 && Number.isInteger(window.devicePixelRatio) ? 0 : 1;
+    const inset = (side: 'top' | 'right' | 'bottom' | 'left', taken: number): number => {
+      const border = Number.parseFloat(style.getPropertyValue(`border-${side}-width`)) || 0;
+      const bar = taken - border;
+      return (bar > 1 ? taken + spare : border) * ratio;
+    };
+    const left = Math.max(0, rect.left + inset('left', clientLeft));
+    const top = Math.max(0, rect.top + inset('top', clientTop));
+    const right = rect.right - inset('right', scroller.offsetWidth - clientLeft - clientWidth);
+    const bottom = rect.bottom - inset('bottom', scroller.offsetHeight - clientTop - clientHeight);
+    const height = Math.max(0, Math.min(bottom, inside.height) - top);
     return {
       left,
       top,
-      width: Math.max(0, right - left),
+      width: Math.max(0, Math.min(right, inside.width) - left),
       height,
       scrollTop: scroller.scrollTop * ratio,
       // Less the rows that stay beyond the window's edges however far the area is scrolled.
       scrollHeight: (scroller.scrollHeight - scroller.clientHeight) * ratio + height,
+      elements,
       windowState,
     };
   };
@@ -271,8 +291,8 @@ export async function capturePageStep(
       document.compatMode === 'BackCompat' && document.body !== null ? document.body : html;
     const windowX = window.scrollX;
     const windowY = window.scrollY;
-    let innerX = 0;
-    let innerY = 0;
+    /** Where every other box this capture scrolls was. */
+    const scrolled = new Map<Element, { left: number; top: number }>();
     const state: State = {
       scroller: root,
       documentScrolls: true,
@@ -309,8 +329,8 @@ export async function capturePageStep(
             }
           }
         }
-        if (!state.documentScrolls) {
-          state.scroller.scrollTo({ left: innerX, top: innerY, behavior: 'instant' });
+        for (const [box, was] of scrolled) {
+          box.scrollTo({ ...was, behavior: 'instant' });
         }
         window.scrollTo({ left: windowX, top: windowY, behavior: 'instant' });
       },
@@ -331,11 +351,12 @@ export async function capturePageStep(
       }
     }
 
-    // An app scrolls inside an element, while its document has next to nothing to scroll. A small
-    // box with a scrollbar on a page that fits the window is not one.
+    // An app scrolls inside an element, while its document has next to nothing to scroll. That is
+    // most of the window's height, often between other columns; a box with a scrollbar on a page
+    // that fits the window is lower.
     const spare = root.scrollHeight - viewport.clientHeight;
     if (spare <= viewport.clientHeight / 2) {
-      let largest = (window.innerWidth * window.innerHeight) / 2;
+      let largest = 0;
       for (const element of elements) {
         if (
           element === root ||
@@ -348,7 +369,11 @@ export async function capturePageStep(
         const rect = element.getBoundingClientRect();
         const width = Math.min(rect.right, window.innerWidth) - Math.max(rect.left, 0);
         const height = Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0);
-        if (width > 0 && height > 0 && width * height >= largest) {
+        if (
+          width >= window.innerWidth / 3 &&
+          height >= window.innerHeight * 0.6 &&
+          width * height >= largest
+        ) {
           largest = width * height;
           state.scroller = element;
           state.documentScrolls = false;
@@ -387,16 +412,25 @@ export async function capturePageStep(
     }
 
     if (!documentScrolls) {
-      innerX = scroller.scrollLeft;
-      innerY = scroller.scrollTop;
-      state.startX = innerX;
-      // The little the document can scroll could keep the top of the area outside the window.
+      scrolled.set(scroller, { left: scroller.scrollLeft, top: scroller.scrollTop });
+      state.startX = scroller.scrollLeft;
+      // The area can reach below the window (a header above a list as tall as the window), and its
+      // end is seen only when what is around it scrolls the little it can.
       window.scrollTo({ left: 0, top: 0, behavior: 'instant' });
+      for (let box = around(scroller); box !== null; box = around(box)) {
+        const { top, bottom } = scroller.getBoundingClientRect();
+        const below = Math.min(top, bottom - window.innerHeight);
+        if (below > 0) {
+          scrolled.set(box, { left: box.scrollLeft, top: box.scrollTop });
+          box.scrollBy({ top: below, behavior: 'instant' });
+        }
+      }
     }
     return {
       ok: true,
       view: { ...look(state), moved: 0 },
       innerWidth: window.innerWidth,
+      devicePixelRatio: window.devicePixelRatio,
       url: location.href,
       title: document.title,
     };

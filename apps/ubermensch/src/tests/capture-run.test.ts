@@ -6,6 +6,8 @@ import type { DeviceLayout } from '@/lib/capture-plan';
 import { CaptureError, type CaptureDeps, type Frame, runCapture } from '@/lib/capture-run';
 
 const VIEW = 600;
+/** What a screen keeps clear of each edge of its screenshot, unless the page ends there. */
+const MARGIN = 6;
 const { frameIntervalMs, settleMs, maxFrames, maxGrowths } = POLICY.capture;
 
 /** A screenshot at scale 1: the page row each of its rows shows. */
@@ -19,6 +21,7 @@ class FakePage {
   /** What the page function reports: see `PageView.moved`. */
   moved = 0;
   windowState = '800 600 1 1';
+  elements = 100;
   rows: number[];
 
   constructor(height: number) {
@@ -35,6 +38,7 @@ class FakePage {
       scrollTop: this.scrollTop,
       scrollHeight: Math.max(VIEW, this.rows.length),
       moved: this.moved,
+      elements: this.elements,
       windowState: this.windowState,
     };
   }
@@ -89,7 +93,8 @@ function fakeRun(options: Options = {}) {
       if (step === 'prepare' || target === undefined) {
         prepared = true;
         const view = page.scrollTo(page.scrollTop);
-        return { ok: true, view, innerWidth: 800, url: 'https://example.com/long', title: 'Long' };
+        const window = { innerWidth: 800, devicePixelRatio: 1 };
+        return { ok: true, view, ...window, url: 'https://example.com/long', title: 'Long' };
       }
       if (target.screen !== screen) {
         screen = target.screen;
@@ -183,11 +188,11 @@ describe('runCapture', () => {
       'scroll 0',
       'ready 0',
       'shot 0',
-      'scroll 594',
-      'ready 594',
+      'scroll 582',
+      'ready 582',
       'shot 1',
-      'scroll 900',
-      'ready 900',
+      'scroll 901',
+      'ready 901',
       'shot 2',
       'restore',
       'finish 1500',
@@ -202,8 +207,8 @@ describe('runCapture', () => {
     });
     expect(run.released()).toBe(3);
     expect(run.progress).toEqual([
-      [596, 1500],
-      [1192, 1500],
+      [588, 1500],
+      [1176, 1500],
       [1500, 1500],
     ]);
   });
@@ -305,36 +310,59 @@ describe('a page that changes while it is captured', () => {
       },
     });
     expect((await runCapture(gone.deps)).cutAfter).toBeUndefined();
-    expect(gone.output).toEqual(sequence(1192));
+    expect(gone.output).toEqual(sequence(1176));
   });
 
-  it('ends an endless feed after it has grown a few times, and says how far it got', async () => {
-    const run = fakeRun({
+  /** A page that gets taller once its end is `ahead` rows below the window. */
+  const growing = (ahead: number, elements: number): ReturnType<typeof fakeRun> => {
+    let growths = 0;
+    return fakeRun({
       change: (page, step) => {
-        if (step === 'ready' && page.scrollTop + VIEW >= page.rows.length) {
+        if (step === 'ready' && page.scrollTop + VIEW + ahead >= page.rows.length && growths < 9) {
+          growths += 1;
           page.rows = sequence(page.rows.length + 1500);
+          page.elements += elements;
         }
       },
     });
+  };
+
+  it('ends an endless feed after it has grown a few times, and says how far it got', async () => {
+    const run = growing(0, 10);
     const { cutAfter, heights } = await runCapture(run.deps);
     const screens = run.log.filter((line) => line.startsWith('shot')).length;
     expect(cutAfter).toBe(screens);
     expect(screens).toBeLessThan(20);
     // The page as it was, and what each growth but the last one brought, less the margin that
-    // every screenshot keeps at its edge when the page goes on below.
-    const rows = 1500 + maxGrowths * 1500 - 2;
+    // every screenshot keeps at its edge when the page goes on below. The last screen asks for a
+    // pixel more than the bottom, and gets it from a page that has just grown.
+    const rows = 1500 + maxGrowths * 1500 + 1 - MARGIN;
     expect(heights).toEqual([rows]);
     expect(run.output).toEqual(sequence(rows));
+  });
+
+  it('knows a feed that loads more before its end is in the window', async () => {
+    const run = growing(400, 10);
+    const { cutAfter } = await runCapture(run.deps);
+    expect(cutAfter).toBeLessThan(20);
+    expect(run.output.length).toBeGreaterThan(1500 + maxGrowths * 1500 - VIEW);
+  });
+
+  it('goes on to the end of a page whose pictures get their size late', async () => {
+    const run = growing(0, 0);
+    expect((await runCapture(run.deps)).cutAfter).toBeUndefined();
+    expect(run.output).toEqual(sequence(1500 + 9 * 1500));
   });
 
   it('stops after maxFrames screens and encodes images as soon as they are complete', async () => {
     const run = fakeRun({ height: 200_000 });
     const result = await runCapture(run.deps);
     expect(result.cutAfter).toBe(maxFrames);
-    // Each screen keeps the window less a 2 px margin at its top and bottom edge.
-    expect(run.output).toHaveLength(maxFrames * 596);
-    expect(run.output).toEqual(sequence(maxFrames * 596));
-    expect(result.heights.reduce((sum, height) => sum + height, 0)).toBe(maxFrames * 596);
+    // Each screen keeps the window less a margin at its top and bottom edge.
+    const rows = maxFrames * (VIEW - 2 * MARGIN);
+    expect(run.output).toHaveLength(rows);
+    expect(run.output).toEqual(sequence(rows));
+    expect(result.heights.reduce((sum, height) => sum + height, 0)).toBe(rows);
     expect(result.heights.length).toBeGreaterThan(1);
     expect(run.log).toContain('complete 0');
   });
@@ -380,8 +408,8 @@ describe('a page that changes while it is captured', () => {
       },
     });
     const result = await runCapture(run.deps);
-    expect(run.output).toEqual(sequence(598));
-    expect(result).toMatchObject({ heights: [598], cutAfter: 2 });
+    expect(run.output).toEqual(sequence(VIEW - MARGIN));
+    expect(result).toMatchObject({ heights: [VIEW - MARGIN], cutAfter: 2 });
   });
 });
 

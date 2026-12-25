@@ -14,6 +14,7 @@ import {
   lastPartOf,
   nextFrame,
   partHeights,
+  scaleOf,
   shownFrame,
   type Slice,
   toDevice,
@@ -171,6 +172,7 @@ async function shootPage<F extends Frame>(
   /** The page's rows above this one are in the output, where they are `offset` rows higher. */
   let captured = 0;
   let offset = 0;
+  let rows = 0;
   let growths = 0;
   let cutAfter: number | undefined;
   for (let screen = 0; ; screen += 1) {
@@ -190,14 +192,17 @@ async function shootPage<F extends Frame>(
     captured += seen.moved;
     offset += seen.moved;
     const frame = shownFrame(captured, seen);
-    const grew = seen.scrollHeight - seen.moved > view.scrollHeight + 1;
-    if (grew && planned.end === Math.floor(view.scrollHeight)) {
+    // A feed brings new elements once its end is near, often before that is in the window. Pictures
+    // that make the page taller when they get their size are there from the start.
+    const end = view.scrollHeight + seen.moved;
+    const isNear = end < seen.scrollTop + seen.height * 2;
+    if (isNear && seen.scrollHeight > end + 1 && seen.elements > view.elements) {
       growths += 1;
     }
     view = seen;
     if (frame === undefined) {
       // Shorter than it was, so all of it is taken; or it does not let itself be scrolled on.
-      cutAfter = captured < Math.floor(view.scrollHeight) ? screen : undefined;
+      cutAfter = captured < view.scrollHeight ? screen : undefined;
       break;
     }
 
@@ -208,32 +213,33 @@ async function shootPage<F extends Frame>(
         throw new CaptureError('interrupted', 'the window changed its size');
       }
       if (output === undefined) {
-        // The real scale, from the screenshot itself: the ratio Chrome reports can be rounded.
-        const layout = deviceLayout(view, image.width / Math.max(1, page.innerWidth), {
+        const scale = scaleOf(image.width, page.innerWidth, page.devicePixelRatio);
+        const layout = deviceLayout(view, scale, image.width, {
           maxSide: POLICY.capture.maxCanvasSide,
           maxArea: POLICY.capture.maxCanvasArea,
         });
         output = { layout, stitcher: deps.stitcher(layout) };
       }
       const { layout, stitcher } = output;
-      stitcher.draw(
-        image,
-        frameSlices(frame, view, offset, layout, image.height),
-        toDevice(view.scrollHeight - offset, layout.scale),
-      );
+      const slices = frameSlices(frame, view, offset, layout, image.height);
+      stitcher.draw(image, slices, toDevice(view.scrollHeight - offset, layout.scale));
+      const last = slices.at(-1);
+      if (last !== undefined) {
+        rows = last.part * layout.partHeight + last.destY + last.height;
+      }
     } finally {
       deps.release(image);
     }
     captured = frame.end;
     const { layout, stitcher } = output;
-    await stitcher.complete(lastPartOf(toDevice(captured - offset, layout.scale), layout) - 1);
+    await stitcher.complete(lastPartOf(rows, layout) - 1);
     deps.progress(captured - offset, view.scrollHeight - offset);
   }
 
   if (output === undefined) {
     throw new CaptureError('failed', 'nothing was captured');
   }
-  return { ...output, rows: toDevice(captured - offset, output.layout.scale), cutAfter };
+  return { ...output, rows, cutAfter };
 }
 
 /**

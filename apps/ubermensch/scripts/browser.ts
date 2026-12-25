@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -119,8 +119,9 @@ export async function launchWithExtension(options: {
   locale?: string;
   window?: { width: number; height: number };
   args?: string[];
-  /** Keep pages that were left ready for Back, as a person's Chrome does; Playwright turns it off. */
+  /** What Playwright turns off and a person's Chrome does: pages kept ready for Back, scrollbars. */
   backForwardCache?: boolean;
+  scrollbars?: boolean;
 }): Promise<ExtensionBrowser> {
   const { scale = 1, locale = 'en', window = { width: 1000, height: 700 }, args = [] } = options;
   const profile = mkdtempSync(path.join(tmpdir(), 'ubermensch-e2e-'));
@@ -129,9 +130,10 @@ export async function launchWithExtension(options: {
     .launchPersistentContext(profile, {
       headless: true,
       ...chromiumBinary(),
-      ...(options.backForwardCache === true
-        ? { ignoreDefaultArgs: ['--disable-back-forward-cache'] }
-        : {}),
+      ignoreDefaultArgs: [
+        ...(options.backForwardCache === true ? ['--disable-back-forward-cache'] : []),
+        ...(options.scrollbars === true ? ['--hide-scrollbars'] : []),
+      ],
       viewport: null,
       env: { ...process.env, LANGUAGE: locale },
       args: [
@@ -144,6 +146,9 @@ export async function launchWithExtension(options: {
       ],
     })
     .finally(restoreLanguage);
+  context.on('close', () => {
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+  });
   // tsx names nested functions with a `__name` helper that pages do not have.
   await context.addInitScript({ content: 'window.__name = (fn) => fn;' });
   const found = context.serviceWorkers().find((w) => w.url().endsWith('/service-worker-loader.js'));

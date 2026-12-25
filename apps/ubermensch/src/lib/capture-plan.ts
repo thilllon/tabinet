@@ -11,43 +11,53 @@ export interface FramePlan {
   scrollTop: number;
   start: number;
   end: number;
+  /** Its window is at the bottom of the page, so everything it shows below `start` is kept. */
+  last: boolean;
 }
 
 /**
- * CSS pixels a frame keeps clear of the screenshot's top and bottom edge. At a fractional scale
- * (125 %, say) a viewport is not a whole number of device rows, so the rows a frame keeps can
- * round to one more than the screenshot has; with this margin the frame is cut from rows the
- * screenshot really shows, and the next one starts exactly where it ended.
+ * CSS pixels a frame keeps clear of the screenshot's top and bottom edge. Page coordinates are
+ * rounded, so without it a frame could want a row or two more than its screenshot has. A row and a
+ * half at 25 %, the smallest zoom Chrome has, which is as much as the rounding can add up to.
  */
-const EDGE_MARGIN = 2;
+const EDGE_MARGIN = 6;
 
-/** The height a screen counts with, and the margin: one too small for it to matter goes without. */
-function measure(viewHeight: number): { view: number; margin: number } {
-  const view = Math.max(1, Math.floor(viewHeight));
-  return { view, margin: view > EDGE_MARGIN * 4 ? EDGE_MARGIN : 0 };
+/** CSS pixels by which a page's height can miss its real end: Chrome gives it in whole ones. */
+const ROUNDING = 1.5;
+
+/** One screen's margin: a window too small for it to matter goes without. */
+function marginOf(viewHeight: number): number {
+  return viewHeight > EDGE_MARGIN * 4 ? EDGE_MARGIN : 0;
 }
 
 /**
  * The next screen of a page `scrollHeight` tall whose rows above `captured` are taken already;
  * `undefined` when none is left. The first scrolls to 0, the others to the margin above their own
- * start, and the last to the bottom (it cannot scroll further), each keeping only the rows below
- * the one before, so the overlap is cropped rather than repeated. Planned one at a time, because
- * a page grows and shrinks while it is scrolled.
+ * start, and the last to the bottom, each keeping only the rows below the one before, so the
+ * overlap is cropped rather than repeated. Planned one at a time, because a page grows and shrinks
+ * while it is scrolled.
  */
 export function nextFrame(
   captured: number,
   scrollHeight: number,
   viewHeight: number,
 ): FramePlan | undefined {
-  const height = Math.floor(scrollHeight);
-  if (captured >= height) {
+  if (captured >= scrollHeight) {
     return undefined;
   }
-  const { view, margin } = measure(viewHeight);
+  const view = Math.max(1, viewHeight);
+  const margin = marginOf(view);
+  const bottom = Math.max(0, scrollHeight - view);
+  const scrollTop = Math.max(0, captured - margin);
+  if (scrollTop < bottom) {
+    return { scrollTop, start: captured, end: captured + view - margin * 2, last: false };
+  }
+  // A pixel further than the bottom: Chrome stops at the real one, which rounded heights can miss.
   return {
-    scrollTop: Math.max(0, Math.min(captured - margin, height - view)),
+    scrollTop: bottom === 0 ? 0 : bottom + 1,
     start: captured,
-    end: height <= view ? height : Math.min(captured + view - margin * 2, height),
+    end: scrollHeight,
+    last: true,
   };
 }
 
@@ -59,19 +69,18 @@ export function shownFrame(
   captured: number,
   seen: Pick<PageView, 'scrollTop' | 'scrollHeight' | 'height'>,
 ): FramePlan | undefined {
-  const frame = nextFrame(captured, seen.scrollHeight, seen.height);
-  if (frame === undefined) {
+  const planned = nextFrame(captured, seen.scrollHeight, seen.height);
+  if (planned === undefined) {
     return undefined;
   }
-  const { view, margin } = measure(seen.height);
-  const bottom = seen.scrollTop + view;
-  // A page's height is a whole number, its scroll position need not be: allow for the difference.
-  const end = frame.end <= bottom + 1 ? frame.end : bottom - margin;
-  return end > captured ? { scrollTop: seen.scrollTop, start: captured, end } : undefined;
+  const bottom = seen.scrollTop + seen.height;
+  const last = planned.last && planned.end <= bottom + ROUNDING;
+  const end = last ? planned.end : Math.min(planned.end, bottom - marginOf(seen.height));
+  return end > captured ? { scrollTop: seen.scrollTop, start: captured, end, last } : undefined;
 }
 
 export interface DeviceLayout {
-  /** Device pixels per CSS pixel, measured from the first screenshot. */
+  /** Device pixels per CSS pixel. */
   scale: number;
   /** Output width, and the first screenshot column it is cut from. */
   width: number;
@@ -85,31 +94,47 @@ export interface CanvasLimits {
   maxArea: number;
 }
 
-/** Chrome reports positions as 32-bit numbers: 2986.3999 for 2986.4, which is row 3733 at 125 %. */
-const IMPRECISION = 0.02;
-
-/**
- * The row (or column) a CSS coordinate lands on in device pixels: rounded down, as Chrome sizes a
- * screenshot (a 614 px viewport at 125 % is 767 rows, not 768).
- */
+/** The device row a CSS coordinate of the page (or of the output) is in. */
 export function toDevice(css: number, scale: number): number {
-  return Math.floor(css * scale + IMPRECISION);
+  return Math.floor(css * scale);
 }
 
 /**
- * The output geometry once the first screenshot told the real scale. Each image is at most
- * `maxSide` tall and `maxArea` in pixels; the width is the scrolling area's, scrollbar excluded.
+ * Where in a screenshot Chrome draws the edge of a box: at the nearest device pixel. It lays out in
+ * 64ths of one, but tells the page 32-bit numbers, so that 33.5 comes back as 33.49999.
+ */
+function toEdge(css: number, scale: number): number {
+  return Math.round(css * scale + 1 / 128);
+}
+
+/**
+ * Device pixels per CSS pixel: what the page says, as long as the screenshot agrees. Its width over
+ * the window's is only nearly that, because the window's is rounded (667 for 666.7 at 150 %), and
+ * on a long page "nearly" costs a row at every other seam.
+ */
+export function scaleOf(imageWidth: number, innerWidth: number, devicePixelRatio: number): number {
+  return Math.abs(imageWidth / devicePixelRatio - innerWidth) <= 1
+    ? devicePixelRatio
+    : imageWidth / Math.max(1, innerWidth);
+}
+
+/**
+ * The output geometry, once there is a screenshot. Each image is at most `maxSide` tall and
+ * `maxArea` in pixels; the width is the scrolling area's, scrollbar excluded.
  */
 export function deviceLayout(
   view: Pick<PageView, 'left' | 'width'>,
   scale: number,
+  imageWidth: number,
   limits: CanvasLimits,
 ): DeviceLayout {
-  const width = Math.max(1, Math.min(limits.maxSide, toDevice(view.width, scale)));
+  const sourceX = toEdge(view.left, scale);
+  const right = Math.min(imageWidth, toEdge(view.left + view.width, scale));
+  const width = Math.max(1, Math.min(limits.maxSide, right - sourceX));
   return {
     scale,
     width,
-    sourceX: toDevice(view.left, scale),
+    sourceX,
     partHeight: Math.max(1, Math.min(limits.maxSide, Math.floor(limits.maxArea / width))),
   };
 }
@@ -131,9 +156,6 @@ export interface Slice {
   height: number;
 }
 
-/** Rounding can push a frame a row or two past the visible area; up to this much is shifted back. */
-const ROUNDING_SLACK = 2;
-
 /**
  * The copies that put one screenshot in place. `offset` is how much further down a row is on the
  * page than in the output: content that moved while it was captured goes where it was seen first.
@@ -147,44 +169,25 @@ export function frameSlices(
   imageHeight: number,
 ): Slice[] {
   const { scale, partHeight } = layout;
-  const visibleTop = toDevice(view.top, scale);
-  // Rounded up: an area that ends within a row (a scaled app) shows its last row there.
-  const visibleBottom = Math.min(
-    imageHeight,
-    Math.ceil((view.top + view.height) * scale - IMPRECISION),
+  const visibleTop = toEdge(view.top, scale);
+  const visibleBottom = Math.min(imageHeight, toEdge(view.top + view.height, scale));
+  // How much further down a row is in the screenshot than in the output. Rounded this once: Chrome
+  // scrolls by whole device pixels, and only an app that is drawn smaller is between two.
+  const down = visibleTop - Math.round((frame.scrollTop - offset) * scale);
+  const start = Math.max(toDevice(frame.start - offset, scale), visibleTop - down);
+  const end = Math.min(
+    frame.last ? Infinity : toDevice(frame.end - offset, scale),
+    visibleBottom - down,
   );
-  let outStart = toDevice(frame.start - offset, scale);
-  let outEnd = toDevice(frame.end - offset, scale);
-  let sourceY = visibleTop + toDevice(frame.start, scale) - toDevice(frame.scrollTop, scale);
-
-  const over = sourceY + (outEnd - outStart) - visibleBottom;
-  if (over > 0 && over <= ROUNDING_SLACK && sourceY - over >= visibleTop) {
-    sourceY -= over;
-  }
-  const under = visibleTop - sourceY;
-  if (
-    under > 0 &&
-    under <= ROUNDING_SLACK &&
-    sourceY + under + (outEnd - outStart) <= visibleBottom
-  ) {
-    sourceY += under;
-  }
-  if (sourceY < visibleTop) {
-    outStart += visibleTop - sourceY;
-    sourceY = visibleTop;
-  }
-  if (sourceY + (outEnd - outStart) > visibleBottom) {
-    outEnd = outStart + Math.max(0, visibleBottom - sourceY);
-  }
 
   const slices: Slice[] = [];
-  let from = outStart;
-  while (from < outEnd) {
+  let from = start;
+  while (from < end) {
     const part = Math.floor(from / partHeight);
-    const to = Math.min(outEnd, (part + 1) * partHeight);
+    const to = Math.min(end, (part + 1) * partHeight);
     slices.push({
       part,
-      sourceY: sourceY + (from - outStart),
+      sourceY: from + down,
       destY: from - part * partHeight,
       height: to - from,
     });

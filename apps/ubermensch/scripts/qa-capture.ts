@@ -11,8 +11,9 @@
  * the screenshot gone, and nothing of it was stored).
  * Then the layouts a page can scroll in: no doctype (quirks mode), an app in a fixed frame that
  * scrolls inside, and a body that scrolls instead of the document; a chrome:// page must be
- * refused with the `!` badge; and the pages of scripts/capture-cases.ts, compared row by row, with
- * the captures that must stop half way.
+ * refused with the `!` badge; and the pages of scripts/capture-cases.ts, compared row by row at
+ * device scale 1 and 1.25 and at other steps of Chrome's zoom menu, there with scrollbars that take
+ * room; and the captures that must stop half way.
  *
  * What this cannot check: the shipped build has no `<all_urls>`, only `activeTab`, which Chrome
  * grants on a real shortcut or menu click. The `captureBare` hook hands the capture a tab without
@@ -20,6 +21,7 @@
  * Once per release, on the store build: press Alt+Shift+F on an https page and see the preview.
  *
  *   pnpm --filter ubermensch exec tsx scripts/qa-capture.ts
+ *   pnpm --filter ubermensch exec tsx scripts/qa-capture.ts "scroll snapping"   (pages by their name)
  */
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -44,6 +46,10 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const START_SCROLL = 1232;
 
 type Rgba = [number, number, number, number];
+
+/** Steps of Chrome's zoom menu that make the window no whole number of CSS pixels. */
+const ZOOMS = [0.67, 1.1, 1.5, 0.9, 1.75];
+const SCROLLBAR: Rgb = [1, 2, 3];
 
 let failures = 0;
 function check(name: string, ok: boolean, detail = ''): void {
@@ -416,7 +422,10 @@ async function checkVariants(
     const measured = await measureLast(worker);
     const s = await page.evaluate(() => window.devicePixelRatio);
     const total = measured.heights.reduce((sum, height) => sum + height, 0);
-    check(`${label}: the whole 4000px`, total === Math.floor(4000 * s), `${total}`);
+    // Below a bar that ends in the middle of a device row, Chrome does not scroll the last one of the
+    // app into the window.
+    const hidden = route === '/fixed-app.html' && !Number.isInteger(50 * s) ? 1 : 0;
+    check(`${label}: the whole 4000px`, total === Math.floor(4000 * s) - hidden, `${total}`);
     checkBands(label, measured, s, (index) => index * 100);
     if (bare) {
       check(
@@ -445,9 +454,10 @@ function firstDifference(column: Rgba[], wanted: CaptureCase, view: number, scal
   let edge = 0;
   for (const [rows, colour] of wanted.shows(view)) {
     // A row that an edge runs through at a fractional scale may show either colour.
-    const from = Math.ceil(edge * scale);
+    const blend = wanted.soft === true ? 1 : 0;
+    const from = Math.ceil(edge * scale) + blend;
     edge += rows;
-    for (let row = from; row < Math.floor(edge * scale); row += 1) {
+    for (let row = from; row < Math.floor(edge * scale) - blend; row += 1) {
       const shown = column[row];
       if (shown === undefined) {
         return wanted.endless === true ? '' : `only ${column.length} rows, no ${colour.join()}`;
@@ -457,8 +467,8 @@ function firstDifference(column: Rgba[], wanted: CaptureCase, view: number, scal
       }
     }
   }
-  const height = Math.floor(edge * scale);
-  return height === column.length ? '' : `${column.length} rows, not ${height}`;
+  const height = edge * scale;
+  return Math.abs(height - column.length) < 1 ? '' : `${column.length} rows, not ${height}`;
 }
 
 /** What a capture left in the page: every style it sets is an important one, the cases have none. */
@@ -476,23 +486,35 @@ async function checkCase(
   page: Page,
   origin: string,
   wanted: CaptureCase,
+  scrollbars: boolean,
 ): Promise<void> {
   const url = `${origin}/case/${CASES.indexOf(wanted)}`;
   await page.goto(url, { waitUntil: 'commit' });
   await page.waitForFunction(() => document.querySelector('script') !== null);
+  if (scrollbars) {
+    await page.addStyleTag({
+      content: `::-webkit-scrollbar{width:15px;background:rgb(${SCROLLBAR.join()})}`,
+    });
+  }
   const started = Date.now();
   const preview = await capture(context, worker, url);
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
   await preview.getByRole('button', { name: /^Download/ }).waitFor({ timeout: 10_000 });
   const note = await preview.getByRole('note').allInnerTexts();
   const { column } = await measureLast(worker, wanted.at);
+  const edge = scrollbars ? (await measureLast(worker, 0.9999)).column : [];
   await preview.close();
-  const [view, scale] = await page.evaluate(
-    () => [window.innerHeight, window.devicePixelRatio] as const,
+  const [view, ratio] = await page.evaluate(
+    () => [window.visualViewport?.height ?? 0, window.devicePixelRatio] as const,
   );
+  const scale = Number(ratio.toFixed(4)); // 1.1, which the page knows as a 32-bit number
   const wrong = firstDifference(column, wanted, view, scale);
   const label = `${wanted.name} at scale ${scale}`;
   check(`${label}: every row (${seconds} s)`, wrong === '', wrong);
+  if (scrollbars) {
+    const shown = edge.filter((rgb) => near(rgb, SCROLLBAR)).length;
+    check(`${label}: no scrollbar`, shown === 0, `${shown} rows`);
+  }
   const cut = note.some((text) => text.startsWith('Only the first'));
   check(`${label}: says so when it is cut`, cut === (wanted.endless === true), note.join());
   const left = await leftBehind(page);
@@ -590,10 +612,24 @@ async function checkBack({ worker }: ExtensionBrowser, page: Page, origin: strin
   );
 }
 
-async function checkCases(browser: ExtensionBrowser, origin: string, cases: CaptureCase[]) {
+/** With `zooms`, each page at the next of them, and with scrollbars, which must not be captured. */
+async function checkCases(
+  browser: ExtensionBrowser,
+  origin: string,
+  cases: CaptureCase[],
+  zooms: number[] = [],
+): Promise<void> {
   const page = browser.context.pages()[0] ?? (await browser.context.newPage());
-  for (const wanted of cases) {
-    await checkCase(browser, page, origin, wanted).catch((err: unknown) => {
+  await page.goto(`${origin}/stopped.html`);
+  for (const [index, wanted] of cases.entries()) {
+    const zoom = zooms[index % zooms.length];
+    if (zoom !== undefined) {
+      await browser.worker.evaluate(async (factor) => {
+        const [tab] = await chrome.tabs.query({ active: true });
+        await chrome.tabs.setZoom(tab?.id ?? -1, factor);
+      }, zoom);
+    }
+    await checkCase(browser, page, origin, wanted, zoom !== undefined).catch((err: unknown) => {
       check(`${wanted.name}: captured`, false, err instanceof Error ? err.message : String(err));
     });
   }
@@ -626,6 +662,11 @@ async function main(): Promise<void> {
       for (const scale of [1, 1.25]) {
         await inBrowser({ scale }, (browser) => checkCases(browser, origin, some));
       }
+      await inBrowser({ scrollbars: true }, async (browser) => {
+        for (const zoom of ZOOMS) {
+          await checkCases(browser, origin, some, [zoom]);
+        }
+      });
     } else {
       await Promise.all([
         (async () => {
@@ -646,6 +687,7 @@ async function main(): Promise<void> {
         ...[1, 1.25].map((scale) =>
           inBrowser({ scale }, (browser) => checkCases(browser, origin, CASES)),
         ),
+        inBrowser({ scrollbars: true }, (browser) => checkCases(browser, origin, CASES, ZOOMS)),
       ]);
     }
   } finally {
