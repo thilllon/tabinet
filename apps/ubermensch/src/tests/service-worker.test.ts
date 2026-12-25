@@ -100,6 +100,8 @@ describe('the service worker', () => {
       expect(state.injected).toEqual([{ tabId: 2, files: ['assets/content-script.js'] }]);
     });
     expect(state.registered.size).toBe(1);
+    // A frozen tab would hear it only once it is looked at again, and end its copy then.
+    expect(state.tabMessages).toEqual([]);
   });
 
   it('tells no tab to stop once access is back', async () => {

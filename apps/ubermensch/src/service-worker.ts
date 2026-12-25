@@ -69,8 +69,8 @@ async function matchAccess(inOpenTabs: InOpenTabs): Promise<void> {
   if (inOpenTabs === 'start' && state === 'registered') {
     // Not waited for: a frozen tab takes the script only when it is next looked at.
     injectIntoOpenDocs(contentScriptFile).catch(reportFailure);
-  } else if (inOpenTabs === 'stop' && state !== 'registered') {
-    await stopInOpenTabs().catch(reportFailure);
+  } else if (inOpenTabs === 'stop' && !(await hasDocsAccess())) {
+    await stopInOpenTabs();
   }
 }
 
@@ -81,7 +81,7 @@ let matching: Promise<void> = Promise.resolve();
  * off could finish after switching it on again, and leave the script out with the access there.
  */
 function resync(inOpenTabs: InOpenTabs): void {
-  matching = matching.then(() => matchAccess(inOpenTabs));
+  matching = matching.then(() => matchAccess(inOpenTabs)).catch(reportFailure);
 }
 
 chrome.runtime.onInstalled.addListener((details) => {
