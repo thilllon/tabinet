@@ -8,7 +8,7 @@
     "description": "Do not translate. The brand name alone, shown in the page header and the browser tab title."
   },
   "extDescription": {
-    "message": "Ordena y agrupa tus pestañas en un clic; guarda y restaura ventanas como sesiones. Sin conexión; sincronización cifrada opcional.",
+    "message": "Ordena tus pestañas por sitio en un clic; guarda y restaura ventanas como sesiones. Sin conexión; sincronización cifrada opcional.",
     "description": "The store summary and the line under the name at chrome://extensions. At most 132 characters."
   },
   "localeCode": {
@@ -332,7 +332,7 @@
     "description": "Label in front of the number field for how many automatic snapshots are kept; the field is followed by settingsSnapshotsUnit."
   },
   "settingsKeepLastHint": {
-    "message": "Las instantáneas más antiguas se eliminan primero. Las protegidas nunca cuentan.",
+    "message": "Las instantáneas más antiguas se eliminan primero. Las marcadas como «recuperada» o «conservada» nunca cuentan.",
     "description": "Grey hint under the Keep last setting."
   },
   "settingsSnapshotsUnit": {
@@ -2004,7 +2004,7 @@
     "description": "Inline error when the typed sync passphrase does not match the account."
   },
   "settingsAccountReady": {
-    "message": "Frase de contraseña de sincronización guardada en este dispositivo.",
+    "message": "La sincronización está lista en este dispositivo.",
     "description": "Toast after a sync passphrase was created or entered correctly."
   },
   "settingsAccountSignOut": {
@@ -2192,8 +2192,8 @@
     "description": "Sync explanation: what never syncs. Quote \"Keep\" and \"Access to YouTube\" by their own labels."
   },
   "settingsAccountHelpWhatTooLarge": {
-    "message": "Demasiado grande para sincronizarse: una sesión, las notas de un vídeo o una captura de más de unos $1 KB. Se queda en este dispositivo.",
-    "description": "Sync explanation: the size limit of one item. $1 is the limit in KB (768)."
+    "message": "Demasiado grande para sincronizarse: una sesión, un apunte o una nota de más de unos $1 KB, o una captura de más de unos $2 KB. Se queda en este dispositivo.",
+    "description": "Sync explanation: the size limits of one item. $1 is the limit in KB (768), $2 the limit of a screenshot (576)."
   },
   "settingsAccountHelpConflictTitle": {
     "message": "Si dos dispositivos cambian lo mismo",
@@ -2760,7 +2760,7 @@
     "description": "Error when Google could not be reached to confirm the account."
   },
   "errorCloudKeyChanged": {
-    "message": "La sincronización está en pausa porque los datos de la nube tienen otra clave. Abre Ajustes > Cuenta.",
+    "message": "La sincronización está en pausa porque los datos de la nube tienen otra clave. Abre Configuración > Cuenta.",
     "description": "Error when sync is paused because the cloud data has another key."
   },
   "errorCloudKeyConflict": {

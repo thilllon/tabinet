@@ -216,7 +216,7 @@ describe('the text', () => {
       expect(text).not.toBe('');
       expect(text).not.toMatch(/\$\d/);
     }
-    for (const number of ['10', '15', '30', '100', '768']) {
+    for (const number of ['10', '15', '30', '100', '576', '768']) {
       expect(all.join(' ')).toContain(number);
     }
     // Buttons and settings are quoted by their own labels.

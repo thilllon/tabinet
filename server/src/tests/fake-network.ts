@@ -1,7 +1,7 @@
 // Replaces fetch, so the real production deps run with no network: Neon's HTTP protocol with one
 // signed-in account that has a key, and a Google that refuses every token. Imported by
 // adaptors.test.ts and preloaded into the server it starts, where it also pins the test key encryption key's id
-// in place of the empty PINNED_KEY_ENCRYPTION_KEY_ID (a loader hook), so the production check passes there.
+// in place of PINNED_KEY_ENCRYPTION_KEY_ID (a loader hook), so the production check passes there.
 import { register } from 'node:module';
 
 import { keyEncryptionKeyIdOfSync } from '../envelope.js';

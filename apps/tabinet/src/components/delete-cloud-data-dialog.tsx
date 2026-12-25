@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { useReturnFocus } from '@/hooks/use-return-focus';
 import { t } from '@/lib/i18n';
 
 interface DeleteCloudDataDialogProps {
@@ -29,9 +30,10 @@ export function DeleteCloudDataDialog({
   onOpenChange,
   onConfirm,
 }: DeleteCloudDataDialogProps) {
+  const returnFocus = useReturnFocus();
   return (
     <Dialog open={open} onOpenChange={(next) => (busy ? undefined : onOpenChange(next))}>
-      <DialogContent showCloseButton={false}>
+      <DialogContent showCloseButton={false} {...returnFocus}>
         <DialogHeader>
           <DialogTitle>{t('settingsAccountDeleteTitle')}</DialogTitle>
           <DialogDescription>{t('settingsAccountDeleteBody')}</DialogDescription>

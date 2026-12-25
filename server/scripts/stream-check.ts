@@ -1,6 +1,6 @@
 /**
- * The streaming check of the cutover runbook (spec 15.2, step 12), run by the owner against the
- * deployed server with a freshly created account:
+ * The streaming check of the cutover, run by the owner against the deployed server with a freshly
+ * created account:
  *
  *   pnpm --filter tabinet-server stream-check
  *
@@ -9,8 +9,12 @@
  * account already holding more than 5 MiB, then: writes 40 junk docs of 1 MiB of random
  * ciphertext; pulls from 0 and cuts the connection after about 10 MiB; resumes from the last
  * checkpoint it saw and reads to an end line with `complete: true` and `cursor === through`;
- * starts a third pull and cancels it after the first batch; and tombstones all 40. It prints
- * counts, byte totals and timings only. The junk cannot be read by any extension (it is random).
+ * starts a third pull and cancels it after the first batch; and tombstones every doc it wrote,
+ * also when a step before that failed. It prints counts, byte totals and timings only.
+ *
+ * Once it has written anything, passed or not, use Settings > Account > Delete cloud data
+ * afterwards. The deletion markers hold random bytes that no device can read: they stay counted in
+ * the account, and every device would go on saying that 40 items were skipped.
  */
 import { randomBytes } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
@@ -68,28 +72,29 @@ export async function runStreamCheck(options: StreamCheckOptions): Promise<void>
   // 1. Junk docs: random ids, 1 MiB of random ciphertext each, one per request.
   const junkBytes = (POLICY.record.maxCiphertextBytes / 4) * 3;
   const written: { id: string; seq: number; updatedAt: number }[] = [];
+  let tombstoneError: unknown;
   let started = now();
-  for (let n = 0; n < JUNK_RECORDS; n++) {
-    const record = {
-      kind: 'doc',
-      id: randomBytes(32).toString('base64url'),
-      updatedAt: now(),
-      deleted: false,
-      iv: randomBytes(12).toString('base64'),
-      ciphertext: randomBytes(junkBytes).toString('base64'),
-      baseSeq: null,
-    };
-    const result = await post(send, url('/v2/records'), headers, record);
-    if (result.status !== 'applied') {
-      throw new Error(`Junk record ${n + 1} was ${result.status}`);
-    }
-    written.push({ id: record.id, seq: result.seq, updatedAt: record.updatedAt });
-  }
-  log(
-    `Wrote ${JUNK_RECORDS} records of ${POLICY.record.maxCiphertextBytes} bytes in ${now() - started} ms`,
-  );
-
   try {
+    for (let n = 0; n < JUNK_RECORDS; n++) {
+      const record = {
+        kind: 'doc',
+        id: randomBytes(32).toString('base64url'),
+        updatedAt: now(),
+        deleted: false,
+        iv: randomBytes(12).toString('base64'),
+        ciphertext: randomBytes(junkBytes).toString('base64'),
+        baseSeq: null,
+      };
+      const result = await post(send, url('/v2/records'), headers, record);
+      if (result.status !== 'applied') {
+        throw new Error(`Junk record ${n + 1} was ${result.status}`);
+      }
+      written.push({ id: record.id, seq: result.seq, updatedAt: record.updatedAt });
+    }
+    log(
+      `Wrote ${JUNK_RECORDS} records of ${POLICY.record.maxCiphertextBytes} bytes in ${now() - started} ms`,
+    );
+
     // 2. A pull from 0, cut after about 10 MiB.
     started = now();
     const cut = await pull(
@@ -142,7 +147,8 @@ export async function runStreamCheck(options: StreamCheckOptions): Promise<void>
       `Cancelled a pull after its first batch: ${cancelled.records} records, ${now() - started} ms`,
     );
   } finally {
-    // 5. Tombstones for all 40, whatever happened above.
+    // 5. Tombstones for all that was written, whatever happened above. One that fails must not
+    // leave the rest behind, nor hide an error from above.
     started = now();
     let deleted = 0;
     for (const junk of written) {
@@ -155,13 +161,24 @@ export async function runStreamCheck(options: StreamCheckOptions): Promise<void>
         ciphertext: randomBytes(32).toString('base64'),
         baseSeq: junk.seq,
       };
-      const result = await post(send, url('/v2/records'), headers, tombstone);
-      if (result.status === 'applied') {
-        deleted += 1;
+      try {
+        const result = await post(send, url('/v2/records'), headers, tombstone);
+        if (result.status === 'applied') {
+          deleted += 1;
+        }
+      } catch (err) {
+        tombstoneError ??= err;
       }
     }
     log(`Tombstoned ${deleted} of ${written.length} records in ${now() - started} ms`);
   }
+  if (tombstoneError !== undefined) {
+    throw tombstoneError;
+  }
+  log('Stream check passed');
+  log(
+    `Now use Settings > Account > Delete cloud data: no device can read the ${JUNK_RECORDS} deletion markers this left, so every device would go on saying that ${JUNK_RECORDS} items were skipped.`,
+  );
 }
 
 async function post(
@@ -270,7 +287,6 @@ async function main(): Promise<void> {
   const keyId = await promptHidden('Key id (cloudKeyV2.keyId): ');
   try {
     await runStreamCheck({ apiBase, token, keyId });
-    console.log('Stream check passed');
   } catch (err) {
     // The message only: none of them holds the bearer.
     console.error('Stream check failed:', err instanceof Error ? err.message : typeof err);

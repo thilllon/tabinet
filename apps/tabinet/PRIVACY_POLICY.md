@@ -1,6 +1,6 @@
 # Privacy Policy - Tabinet
 
-Last Updated: November 26, 2026
+Last Updated: December 26, 2026
 
 ## Overview
 
@@ -25,7 +25,7 @@ Incognito windows, empty windows and the extension's own pages are never capture
 
 Without cloud sync, this data, and your memos, never leave your device: it is not synced through Chrome sync, not uploaded to any server, and not accessible to web pages. Session data leaves the extension only when you choose it: Export writes a file or copies text to your clipboard, on your explicit action only, and, if you sign in to cloud sync, your saved sessions and memos (never your automatic snapshots) are sent to the sync server end-to-end encrypted, as described below.
 
-Your sorting preferences (the grouping mode and how duplicate tabs are handled) and the language you chose for the extension in Settings (if any) are stored with Chrome's sync storage, together with the version number recorded when the extension was installed or updated. If you have Chrome sync enabled, those preferences, and nothing else, may sync across devices signed into the same Chrome account. Session data and session settings are never placed in Chrome's sync storage.
+Your sorting preferences (the grouping mode and how duplicate tabs are handled) and the language you chose for the extension in Settings (if any) are stored with Chrome's sync storage. If you have Chrome sync enabled, those preferences, and nothing else, may sync across devices signed into the same Chrome account. Session data and session settings are never placed in Chrome's sync storage.
 
 ### Automatic snapshots
 
@@ -45,7 +45,7 @@ For this the extension needs access to youtube.com (`https://*.youtube.com/*`, w
 
 For each video you take notes on, the extension stores in local extension storage (`chrome.storage.local`) on this device: the video's id and address (`https://www.youtube.com/watch?v=<id>`), its title, the text of each note with the time in the video it belongs to, any screenshot you took for a note (a picture of the video frame, at most 1280 pixels wide), and when each note was written and last changed. Deleting a note deletes its screenshot. Without cloud sync, notes never leave your device. If you sign in to cloud sync, each note is synced as its own end-to-end encrypted item, with its screenshot; the video's id and title are only inside the encrypted content (see "Cloud sync" below).
 
-To work, the panel needs the same access to youtube.com as pausing (see above), which it asks for with the same "Access to YouTube" switch. With it, while the panel is open on a video, a small function that is part of the extension reads that video's current time, its length, whether it is playing, and the page's title, about once a second while the panel is visible; when you ask, it moves the video to a note's time, and, if you leave "Pause the video while I write" on, pauses it while you write a note and plays it again after. When you press Screenshot, it draws the frame the video shows at that moment into a picture and hands it to the panel, which stores it with a new note. It reads nothing else from the page, and what it reads is not stored except as part of a note you save.
+To work, the panel needs the same access to youtube.com as pausing (see above), which it asks for with the same "Access to YouTube" switch. With it, while the panel is open on a video, a small function that is part of the extension reads that video's current time and the page's title, about once a second while the panel is visible; when you ask, it moves the video to a note's time, and, if you leave "Pause the video while I write" on, pauses it while you write a note and plays it again after. When you press Screenshot, it draws the frame the video shows at that moment into a picture and hands it to the panel, which stores it with a new note. It reads nothing else from the page, and what it reads is not stored except as part of a note you save.
 
 ### Cloud sync (optional)
 
@@ -71,17 +71,17 @@ Automatic snapshots are **never** synced. An account holds up to 50 MB of encryp
 
 **Where.** The sync server runs on Vercel and its database on Neon, both in the Singapore region. They act as hosting providers. Vercel may record standard request information such as IP addresses in its logs. Google checks the access tokens.
 
-**Retention and deletion.** Synced data and deletion markers are kept until you delete them. "Delete cloud data" in Settings, Account deletes your account and everything stored for it from the live database after a Google check. The database provider's recovery history can keep it for a limited time afterwards. The data on your devices stays. "Sign out" forgets the session token and the data key on that device and leaves the cloud copy.
+**Retention and deletion.** Synced data and deletion markers are kept until you delete them. "Delete cloud data" in Settings, Account deletes your account and everything stored for it from the live database after a Google check. The database provider's recovery history can keep it for a limited time afterwards. The data on your devices stays. "Sign out" forgets the session token and the data key on that device and leaves the cloud copy. After either one, the device still remembers the email address of the account it last synced with, so that it can tell you before your data goes to another account. Removing the extension clears it.
 
 **Use.** Synced data is used only to sync your own devices. It is never sold, used for advertising, analytics or profiling, or shared beyond the providers above.
 
 ## Data Retention
 
 - Saved sessions are kept until you delete them in the Tabinet page.
-- Automatic snapshots are kept in a rolling set: only the most recent unprotected snapshots are retained (20 by default; you choose how many in Settings on the Tabinet page), and older ones are removed automatically. A snapshot you mark as protected is kept until you delete it. The "Previous session (recovered)" snapshot created after a browser restart is protected automatically, as is the one before it; older recovered snapshots return to the rolling set and age out of it like any other. Marking one as protected yourself makes it yours to keep. Snapshots can be deleted one at a time or all at once.
+- Automatic snapshots are kept in a rolling set: only the most recent unprotected snapshots are retained (20 by default; you choose how many in Settings on the Tabinet page), and older ones are removed automatically. Press Keep on a snapshot to move it to your saved sessions, where it stays until you delete it. The "Previous session (recovered)" snapshot created after a browser restart is protected automatically, as is the one before it; older recovered snapshots return to the rolling set and age out of it like any other. Snapshots can be deleted one at a time or all at once.
 - Memos are kept until you delete them on the Tabinet page; after a deletion, Undo is offered for a few seconds.
 - "Delete all session data" in the Tabinet page removes every saved session and snapshot immediately; your settings, YouTube notes and memos are kept.
-- YouTube notes are kept until you delete them in the notes panel or on the Tabinet page; deleting a video's last note removes everything stored for that video.
+- YouTube notes are kept until you delete them in the notes panel or on the Tabinet page; deleting a video's last note removes everything stored for that video. If you use cloud sync, a deletion marker with the video's id stays on the device until you delete your cloud data, so that an older copy cannot bring the note back.
 - Uninstalling the extension makes Chrome delete all of its stored data on that device. Data on the sync server, if you signed in, stays until you delete it with "Delete cloud data" (sign in again to reach that button).
 
 ## Permissions
@@ -90,7 +90,7 @@ This extension requires the following permissions:
 
 - **tabs**: Used to read tab URLs and titles for sorting, for saving sessions and for the Tabinet page's list of open windows, and to create tabs when restoring a session.
 - **tabGroups**: Used to sort and organize tab groups within the current window and to recreate tab groups when restoring a session.
-- **storage**: Used to save your sorting preferences and language choice using Chrome's sync storage, and to store saved sessions, snapshots, session settings, YouTube notes, memos and, if you use cloud sync, its session token, data key and bookkeeping in local storage on this device.
+- **storage**: Used to save your sorting preferences and language choice using Chrome's sync storage, and to store saved sessions, snapshots, session settings, YouTube notes, memos and, if you use cloud sync, its session token, its data key, the account's email address and bookkeeping in local storage on this device.
 - **contextMenus**: Used to add "Assemble!", "Save all windows as session", "Pause all YouTube videos" and "YouTube notes" to the extension icon's right-click menu. No menu items are added to web pages.
 - **unlimitedStorage**: Allows large saved sessions to exceed Chrome's default local storage quota. It does not change where data is stored and sends nothing anywhere.
 - **favicon**: Used to display site icons next to tabs in the Tabinet page from Chrome's local favicon cache. No icons are fetched from the network and no icon data is stored by the extension.
@@ -108,6 +108,7 @@ The extension requests no host permissions at install and declares no content sc
 - When you save a session, or while automatic snapshots are enabled, the data listed above is stored in local extension storage on your device. Memos you write are stored there too. This data is transmitted only if you sign in to cloud sync, and then only your saved sessions, memos, YouTube notes with their screenshots, and settings, end-to-end encrypted; automatic snapshots never are.
 - Sorting preferences are stored using Chrome's built-in storage API; with cloud sync they also go to the sync server, encrypted. They are never shared with third parties.
 - Nothing is ever sold, shared, or used for any purpose other than sorting tabs, pausing YouTube videos when you ask, keeping your notes on YouTube videos and your memos, and saving, restoring, searching, importing, exporting and, if you sign in, syncing sessions, memos and notes.
+- The use of information received from Google APIs will adhere to the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/limited-use), including the Limited Use requirements.
 
 ## Third-Party Services
 
