@@ -4,6 +4,7 @@ import { SUPPORTED_LOCALES } from '@/constants';
 import { CLOUD_SYNC_ALARM, CLOUD_SYNC_SOON_ALARM, SYNC_LOCK_NAME } from '@/lib/cloud-sync';
 import { syncHelp } from '@/lib/cloud-sync-help';
 import {
+  heldNoticeStep,
   loadSyncFacts,
   nextCheckAt,
   nextCheckText,
@@ -223,6 +224,52 @@ describe('the text', () => {
     for (const key of ['settingsAccountSyncNow', 'settingsYoutubeAccess', 'sessionKeep'] as const) {
       expect(all.join(' ')).toContain(t(key));
     }
+  });
+});
+
+describe('heldNoticeStep', () => {
+  /** What a page that reads `steps` one after the other says: the number held, each time. */
+  function saidOver(steps: { held: number; heldNoticed?: boolean; running?: boolean }[]): number[] {
+    const numbers: number[] = [];
+    let said = false;
+    for (const { held, heldNoticed = false, running = false } of steps) {
+      const step = heldNoticeStep({ held, heldNoticed, running }, said);
+      said = step.said;
+      if (step.say) {
+        numbers.push(held);
+      }
+    }
+    return numbers;
+  }
+
+  it('says once what a run leaves, not what it holds and lets go of on the way', () => {
+    // As recorded while an account filled up with Settings open.
+    const during = [
+      { held: 1, running: true },
+      { held: 0, running: true },
+      { held: 2, running: true },
+      { held: 12, running: true },
+    ];
+    expect(saidOver([...during, { held: 12 }, { held: 12, heldNoticed: true }])).toEqual([12]);
+    expect(saidOver([...during, { held: 0 }])).toEqual([]);
+  });
+
+  it('does not say it again before the bookkeeping knows', () => {
+    expect(saidOver([{ held: 2 }, { held: 3 }, { held: 3, heldNoticed: true }])).toEqual([2]);
+  });
+
+  it('says it again for a set that a later run holds anew', () => {
+    const said = [{ held: 2 }, { held: 2, heldNoticed: true }];
+    const again = [
+      { held: 0, heldNoticed: true, running: true },
+      { held: 1, running: true },
+    ];
+    expect(saidOver([...said, ...again, { held: 1 }])).toEqual([2, 1]);
+    expect(saidOver([...said, { held: 0, heldNoticed: true }, { held: 4 }])).toEqual([2, 4]);
+  });
+
+  it('says nothing that was said before the page opened', () => {
+    expect(saidOver([{ held: 5, heldNoticed: true }])).toEqual([]);
   });
 });
 
