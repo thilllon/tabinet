@@ -1,8 +1,9 @@
+import { POLICY } from '@/constants';
 import { showCaptureProgress } from '@/lib/capture-badge';
-import { capturePageStep, type PageStep } from '@/lib/capture-page';
+import { capturePageStep } from '@/lib/capture-page';
 import { CaptureError, runCapture } from '@/lib/capture-run';
 import { createCanvasStitcher, decodeScreenshot } from '@/lib/capture-stitch';
-import { deleteCapture, putCapture } from '@/lib/capture-store';
+import { dropCapture, holdCapture } from '@/lib/capture-store';
 import type { CaptureRecord } from '@/types';
 
 /** The preview page of one capture. */
@@ -12,7 +13,7 @@ export function previewUrl(id: string): string {
 
 /**
  * Captures the whole page of `tab` (the tab a command or menu click came from, which `activeTab`
- * opens to us), keeps it in IndexedDB and opens the preview in a new tab next to it. Throws a
+ * opens to us) and opens the preview, which takes the images, in a new tab next to it. Throws a
  * `CaptureError` with the reason the person is shown.
  */
 export async function captureFullPage(tab: chrome.tabs.Tab): Promise<void> {
@@ -22,12 +23,15 @@ export async function captureFullPage(tab: chrome.tabs.Tab): Promise<void> {
     throw new CaptureError('failed', 'no tab id');
   }
 
+  const { lateMs, abandonedMs } = POLICY.capture;
   const result = await runCapture<ImageBitmap>({
-    inPage: async (step: PageStep, arg = 0) => {
+    inPage: async (step, target = { screen: 0, top: 0, seam: 0 }) => {
       const [first] = await chrome.scripting.executeScript({
         target: { tabId },
+        // Without waiting for a page that is still loading, perhaps for ever.
+        injectImmediately: true,
         func: capturePageStep,
-        args: [step, arg],
+        args: [step, target, { lateMs, abandonedMs }],
       });
       if (first === undefined) {
         throw new Error('no result from the page');
@@ -67,11 +71,11 @@ export async function captureFullPage(tab: chrome.tabs.Tab): Promise<void> {
     width: result.width,
     parts: result.parts,
     heights: result.heights,
-    truncated: result.truncated,
+    cutAfter: result.cutAfter,
   };
-  await putCapture(record);
+  holdCapture(record);
   // The headless check (scripts/qa-capture.ts) measures the images here, since the preview takes
-  // the stored copy away as it opens. Only a `vite build --mode e2e` build keeps this.
+  // them away as it opens. Only a `vite build --mode e2e` build keeps this.
   if (import.meta.env.MODE === 'e2e') {
     Reflect.set(globalThis, '__ubermenschE2eLast', record);
   }
@@ -83,10 +87,14 @@ export async function captureFullPage(tab: chrome.tabs.Tab): Promise<void> {
       openerTabId: tabId,
       active: true,
     });
-  } catch (err) {
-    // No preview will ever take this capture (the window closed, say), so it goes now rather than
-    // waiting for the next sweep.
-    await deleteCapture(id).catch(() => undefined);
-    throw err;
+  } catch {
+    try {
+      // The tab was closed, or its window, while the last image was made: Chrome then refuses a
+      // tab next to it, but the capture is whole.
+      await chrome.tabs.create({ url: previewUrl(id), active: true });
+    } catch (err) {
+      dropCapture(id); // no preview will ever ask for it
+      throw err;
+    }
   }
 }

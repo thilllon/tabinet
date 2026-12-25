@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
 import { dataUrlToBlob } from '@/lib/capture-stitch';
-import { isCaptureRecord, isExpiredCapture } from '@/lib/capture-store';
+import {
+  dropCapture,
+  handOverCapture,
+  holdCapture,
+  isCaptureRecord,
+  takeCapture,
+} from '@/lib/capture-store';
+import { isCaptureRequest } from '@/lib/messages';
+
+import { getChromeFake } from './setup';
 
 const RECORD = {
   id: 'a',
@@ -11,23 +20,45 @@ const RECORD = {
   width: 100,
   parts: [new Blob(['x'])],
   heights: [50],
-  truncated: false,
+  cutAfter: undefined,
 };
 
-describe('stored captures', () => {
+/** The worker's side of the question, as src/service-worker.ts answers it. */
+function answerAsWorker(): void {
+  getChromeFake().state.answer = (message) =>
+    isCaptureRequest(message) && handOverCapture(message.id);
+}
+
+describe('handing a capture over', () => {
+  it('gives the images to the preview that asks, once, and keeps nothing', async () => {
+    answerAsWorker();
+    holdCapture({ ...RECORD, id: 'first', parts: [new Blob(['image'], { type: 'image/png' })] });
+    const taken = await takeCapture('first');
+    expect(taken).toMatchObject({ id: 'first', title: 'T', heights: [50] });
+    expect(await taken?.parts[0]?.text()).toBe('image');
+    // A reload asks again.
+    expect(await takeCapture('first')).toBeUndefined();
+  });
+
+  it('answers at once that a capture is gone: another id, or one no preview was opened for', async () => {
+    answerAsWorker();
+    holdCapture({ ...RECORD, id: 'second' });
+    expect(await takeCapture('other')).toBeUndefined();
+    dropCapture('second');
+    expect(await takeCapture('second')).toBeUndefined();
+  });
+});
+
+describe('isCaptureRecord', () => {
   it('accepts a whole record and nothing less', () => {
     expect(isCaptureRecord(RECORD)).toBe(true);
     expect(isCaptureRecord({ ...RECORD, parts: [] })).toBe(false);
     expect(isCaptureRecord({ ...RECORD, heights: [50, 60] })).toBe(false);
     expect(isCaptureRecord({ ...RECORD, parts: ['x'] })).toBe(false);
     expect(isCaptureRecord({ ...RECORD, id: 1 })).toBe(false);
+    expect(isCaptureRecord({ ...RECORD, cutAfter: 12 })).toBe(true);
+    expect(isCaptureRecord({ ...RECORD, cutAfter: 'x' })).toBe(false);
     expect(isCaptureRecord(null)).toBe(false);
-  });
-
-  it('expires what is older than the cutoff, or has no valid time', () => {
-    expect(isExpiredCapture(99, 100)).toBe(true);
-    expect(isExpiredCapture(100, 100)).toBe(false);
-    expect(isExpiredCapture(Number.NaN, 100)).toBe(true);
   });
 });
 

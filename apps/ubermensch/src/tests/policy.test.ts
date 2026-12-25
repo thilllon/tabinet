@@ -19,10 +19,13 @@ describe('POLICY', () => {
       request: { timeoutMs: 15_000 },
       capture: {
         frameIntervalMs: 550,
+        settleMs: 700,
+        lateMs: 2_000,
+        maxGrowths: 3,
+        abandonedMs: 30_000,
         maxFrames: 100,
         maxCanvasSide: 16_384,
         maxCanvasArea: 67_108_864,
-        keepMs: 60_000,
         errorBadgeMs: 8_000,
         defaultQuality: 'png',
         jpegQuality: { high: 0.92, medium: 0.8, low: 0.6 },
@@ -40,6 +43,12 @@ describe('the full-page capture limits', () => {
     expect(POLICY.capture.frameIntervalMs).toBeGreaterThan(500);
     expect(POLICY.capture.maxCanvasSide).toBeLessThanOrEqual(32_767);
     expect(POLICY.capture.maxCanvasArea).toBeLessThanOrEqual(16_384 * 16_384);
+  });
+
+  it('gives the page back only when no step can still be on its way', () => {
+    const { settleMs, lateMs, frameIntervalMs, abandonedMs } = POLICY.capture;
+    // The longest quiet stretch between two steps, with the wait after a refused screenshot.
+    expect(abandonedMs).toBeGreaterThan(5 * (settleMs + lateMs + 2 * frameIntervalMs) - 1000);
   });
 
   it('keeps the JPEG choices in falling order', () => {

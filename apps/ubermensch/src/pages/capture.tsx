@@ -2,16 +2,16 @@ import { useEffect, useId, useState } from 'react';
 
 import { CaptureActions } from '@/components/capture-actions';
 import { QualitySelect } from '@/components/quality-select';
-import { POLICY } from '@/constants';
 import { useCaptureQuality } from '@/hooks/use-capture-quality';
 import { useCaptureRecord } from '@/hooks/use-capture-record';
 import { useEncodedCapture } from '@/hooks/use-encoded-capture';
 import { useObjectUrls } from '@/hooks/use-object-urls';
-import { copyPng, downloadBlob } from '@/lib/capture-encode';
+import { copyPng, downloadBlob, downloadEach } from '@/lib/capture-encode';
 import { captureFilename } from '@/lib/capture-filename';
 import { qualityFormat } from '@/lib/capture-quality';
 import { formatBytes, formatDateTime, formatInteger } from '@/lib/display-format';
 import { t, uiLocale } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import type { CaptureQuality } from '@/types';
 
 interface Props {
@@ -119,9 +119,9 @@ export function CapturePage({ id }: Props) {
           )}
         </p>
         {parts > 1 && <p className="text-sm">{t('previewSplit', formatInteger(parts, locale))}</p>}
-        {record.truncated && (
+        {record.cutAfter !== undefined && (
           <p role="note" className="rounded-md bg-muted p-3 text-sm">
-            {t('previewTruncated', formatInteger(POLICY.capture.maxFrames, locale))}
+            {t('previewTruncated', formatInteger(record.cutAfter, locale))}
           </p>
         )}
         <p className="text-sm text-muted-foreground">{t('previewLocalNote')}</p>
@@ -158,9 +158,7 @@ export function CapturePage({ id }: Props) {
             copyTitle={t('previewCopyTitle')}
             disabled={encoded.files === undefined}
             onDownload={() => {
-              for (let part = 0; part < parts; part += 1) {
-                download(part);
-              }
+              void downloadEach(parts, download);
             }}
             onCopy={
               parts > 1
@@ -171,21 +169,20 @@ export function CapturePage({ id }: Props) {
             }
           />
         </div>
+        {encoded.failed && (
+          <p role="alert" className="basis-full text-sm text-destructive">
+            {t('previewConvertFailed')}
+          </p>
+        )}
+        {notice !== undefined && (
+          <p
+            role={notice.kind === 'error' ? 'alert' : 'status'}
+            className={cn('basis-full text-sm', notice.kind === 'error' && 'text-destructive')}
+          >
+            {notice.text}
+          </p>
+        )}
       </div>
-
-      {encoded.failed && (
-        <p role="alert" className="text-sm text-destructive">
-          {t('previewConvertFailed')}
-        </p>
-      )}
-      {notice !== undefined && (
-        <p
-          role={notice.kind === 'error' ? 'alert' : 'status'}
-          className={notice.kind === 'error' ? 'text-sm text-destructive' : 'text-sm'}
-        >
-          {notice.text}
-        </p>
-      )}
 
       {urls.map((url, part) => (
         <figure key={url} className="flex flex-col gap-2">

@@ -43,6 +43,22 @@ export function downloadBlob(blob: Blob, filename: string): void {
   }, 60_000);
 }
 
+/** Chrome lets a page start ten downloads within a second, and drops the others without a word. */
+const DOWNLOADS_AT_ONCE = 10;
+const DOWNLOAD_PAUSE_MS = 1100;
+
+/** Runs `download` for every image of a capture, at a pace at which Chrome takes them all. */
+export async function downloadEach(parts: number, download: (part: number) => void): Promise<void> {
+  for (let part = 0; part < parts; part += 1) {
+    if (part > 0 && part % DOWNLOADS_AT_ONCE === 0) {
+      await new Promise((resolve) => {
+        setTimeout(resolve, DOWNLOAD_PAUSE_MS);
+      });
+    }
+    download(part);
+  }
+}
+
 /** Puts one PNG on the clipboard (the clipboard takes PNG only, whatever the quality chosen). */
 export async function copyPng(png: Blob): Promise<void> {
   await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);

@@ -2,22 +2,20 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { POLICY } from '@/constants';
 
+import { FAKE_EXTENSION_ID } from './chrome-fake';
 import { getChromeFake } from './setup';
 
 vi.mock('../content-script.ts?iife', () => ({ default: 'assets/content-script.js' }));
 
 const capture = vi.hoisted(() => ({
   run: vi.fn<(tab: chrome.tabs.Tab) => Promise<void>>(),
-  swept: vi.fn<(cutoff: number) => Promise<number>>(),
 }));
 
 vi.mock('@/lib/full-page-capture', () => ({ captureFullPage: capture.run }));
-vi.mock('@/lib/capture-store', () => ({ sweepCaptures: capture.swept }));
 
 async function loadWorker(): Promise<void> {
   vi.resetModules();
   capture.run.mockReset().mockResolvedValue(undefined);
-  capture.swept.mockReset().mockResolvedValue(0);
   await import('@/service-worker');
 }
 
@@ -40,45 +38,34 @@ describe('the full-page capture wiring', () => {
       ]);
     });
     fake.fire.startup();
-    await vi.waitFor(() => {
-      expect(capture.swept).toHaveBeenCalledTimes(2);
-    });
+    await new Promise((resolve) => setTimeout(resolve, 10));
     expect(fake.state.menus).toHaveLength(1);
   });
 
-  it('deletes every stored capture when Chrome starts, whatever its age', async () => {
+  it('hands a capture over to its own preview page only, and only once', async () => {
     await loadWorker();
-    getChromeFake().fire.startup();
-    await vi.waitFor(() => {
-      expect(capture.swept).toHaveBeenCalledTimes(1);
+    const { holdCapture } = await import('@/lib/capture-store');
+    const { fire } = getChromeFake();
+    const request = { type: 'ubermensch:take-capture', id: 'x' };
+    const preview = {
+      id: FAKE_EXTENSION_ID,
+      url: `chrome-extension://${FAKE_EXTENSION_ID}/capture.html#x`,
+    };
+    expect(await fire.message(request, preview)).toBe(false); // nothing held
+    holdCapture({
+      id: 'x',
+      title: 'T',
+      url: 'https://example.com/',
+      capturedAt: 1,
+      width: 1,
+      parts: [new Blob(['png'])],
+      heights: [1],
+      cutAfter: undefined,
     });
-    expect(capture.swept.mock.calls[0]?.[0]).toBe(Number.POSITIVE_INFINITY);
-  });
-
-  it('deletes captures older than the keep time before each capture', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(10 * POLICY.capture.keepMs);
-    await loadWorker();
-    getChromeFake().fire.command('capture-full-page', tab('https://example.com/'));
-    await vi.waitFor(() => {
-      expect(capture.run).toHaveBeenCalledTimes(1);
-    });
-    expect(capture.swept).toHaveBeenCalledTimes(1);
-    expect(capture.swept.mock.invocationCallOrder[0]).toBeLessThan(
-      capture.run.mock.invocationCallOrder[0] ?? 0,
-    );
-    const cutoff = capture.swept.mock.calls[0]?.[0] ?? 0;
-    expect(cutoff).toBe(9 * POLICY.capture.keepMs);
-  });
-
-  it('still captures when the sweep fails', async () => {
-    await loadWorker();
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    capture.swept.mockRejectedValueOnce(new Error('no IndexedDB'));
-    getChromeFake().fire.command('capture-full-page', tab('https://example.com/'));
-    await vi.waitFor(() => {
-      expect(capture.run).toHaveBeenCalledTimes(1);
-    });
+    const page = { id: FAKE_EXTENSION_ID, url: 'https://docs.google.com/document/d/x/edit' };
+    expect(await fire.message(request, page)).toBe(false);
+    expect(await fire.message(request, preview)).toBe(true);
+    expect(await fire.message(request, preview)).toBe(false);
   });
 
   it('tries the page itself when the event tab carries no url', async () => {
@@ -189,7 +176,7 @@ describe('the full-page capture wiring', () => {
     });
   });
 
-  it('refuses an incognito tab, so nothing of it is stored outside incognito', async () => {
+  it('refuses an incognito tab, so nothing of it is kept outside incognito', async () => {
     await loadWorker();
     const fake = getChromeFake();
     fake.fire.command('capture-full-page', { ...tab('https://example.com/', 8), incognito: true });

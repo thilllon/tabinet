@@ -1,13 +1,22 @@
 import { POLICY } from '@/constants';
-import type { PageStep, PrepareResult } from '@/lib/capture-page';
+import type {
+  PageMetrics,
+  PageStep,
+  PageTarget,
+  PageView,
+  PrepareResult,
+} from '@/lib/capture-page';
 import {
-  type CapturePlan,
   type DeviceLayout,
   deviceLayout,
+  type FramePlan,
   frameSlices,
   lastPartOf,
-  planFrames,
+  nextFrame,
+  partHeights,
+  shownFrame,
   type Slice,
+  toDevice,
 } from '@/lib/capture-plan';
 import type { CaptureFailure } from '@/types';
 
@@ -19,15 +28,17 @@ export interface Frame {
 
 /** Puts screenshots together into the output images, which `finish` returns as PNGs. */
 export interface Stitcher<F extends Frame> {
-  draw(frame: F, slices: Slice[]): void;
+  /** `rows` is how tall the whole output will be, as far as the page tells by now. */
+  draw(frame: F, slices: Slice[], rows: number): void;
   /** Every image up to `part` is complete and can be encoded and let go. */
   complete(part: number): Promise<void>;
-  finish(): Promise<Blob[]>;
+  /** The images of an output that turned out `rows` tall. */
+  finish(rows: number): Promise<Blob[]>;
 }
 
 /** Everything a capture touches outside itself, so the order of the steps can be tested. */
 export interface CaptureDeps<F extends Frame> {
-  inPage(step: PageStep, arg?: number): Promise<unknown>;
+  inPage(step: PageStep, target?: PageTarget): Promise<unknown>;
   /** Whether the captured tab is still the visible one in its window. */
   stillVisible(): Promise<boolean>;
   /** `chrome.tabs.captureVisibleTab` of the window, as a PNG data URL. */
@@ -44,7 +55,8 @@ export interface CaptureResult {
   parts: Blob[];
   width: number;
   heights: number[];
-  truncated: boolean;
+  /** Set when the page goes on below: how many screens of it were captured. */
+  cutAfter: number | undefined;
   /** The page's address and title as the page itself reported them. */
   url: string;
   title: string;
@@ -60,10 +72,17 @@ export class CaptureError extends Error {
   }
 }
 
-function isMetrics(value: unknown): value is PrepareResult {
-  return (
-    typeof value === 'object' && value !== null && typeof Reflect.get(value, 'ok') === 'boolean'
-  );
+function fieldType(value: unknown, field: string): string {
+  return typeof value === 'object' && value !== null ? typeof Reflect.get(value, field) : 'none';
+}
+
+function isPrepareResult(value: unknown): value is PrepareResult {
+  return fieldType(value, 'ok') === 'boolean';
+}
+
+/** Chrome turns an error inside an injected function into an empty result, not into an error. */
+function isView(value: unknown): value is PageView {
+  return fieldType(value, 'scrollTop') === 'number' && fieldType(value, 'windowState') === 'string';
 }
 
 /** Chrome's wording when screenshots come faster than it allows. */
@@ -71,111 +90,186 @@ function isRateLimited(err: unknown): boolean {
   return err instanceof Error && err.message.includes('MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND');
 }
 
-/**
- * Captures the whole page: measure, then viewport by viewport from the top, hiding fixed and
- * sticky elements after the first, each screenshot at least `POLICY.capture.frameIntervalMs`
- * after the one before. The page is always restored (styles and scroll position), also when a
- * step fails.
- */
-export async function runCapture<F extends Frame>(deps: CaptureDeps<F>): Promise<CaptureResult> {
+function messageOf(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+async function preparePage(deps: Pick<CaptureDeps<Frame>, 'inPage'>): Promise<PageMetrics> {
   let measured: unknown;
   try {
-    // A capture a crash cut short may have left its changes: put them back first.
+    // A capture that was cut short may have left its changes: put them back first.
     await deps.inPage('restore');
     measured = await deps.inPage('prepare');
   } catch (err) {
     // Chrome refused the script: an error page, or a page closed to extensions.
-    throw new CaptureError('restricted', err instanceof Error ? err.message : 'no access');
+    throw new CaptureError('restricted', messageOf(err));
   }
-  if (!isMetrics(measured)) {
+  if (!isPrepareResult(measured)) {
     throw new CaptureError('failed', 'the page did not answer');
   }
   if (!measured.ok) {
     throw new CaptureError(measured.reason);
   }
+  return measured;
+}
 
-  let stitcher: Stitcher<F> | undefined;
-  let layout: DeviceLayout | undefined;
-  const plan: CapturePlan = planFrames(
-    measured.scrollHeight,
-    measured.viewHeight,
-    POLICY.capture.maxFrames,
-  );
+interface Shots<F extends Frame> {
+  stitcher: Stitcher<F>;
+  layout: DeviceLayout;
+  /** How tall the output is, in device pixels. */
+  rows: number;
+  cutAfter: number | undefined;
+}
+
+/** Screen by screen from the top, each planned from what the one before showed. */
+async function shootPage<F extends Frame>(
+  deps: CaptureDeps<F>,
+  page: PageMetrics,
+): Promise<Shots<F>> {
+  const { frameIntervalMs, settleMs, maxFrames, maxGrowths } = POLICY.capture;
+  let { view } = page;
+  let output: Pick<Shots<F>, 'stitcher' | 'layout'> | undefined;
+  let size: Frame | undefined;
   let lastShot = Number.NEGATIVE_INFINITY;
-  try {
-    const view = {
-      left: measured.viewLeft,
-      top: measured.viewTop,
-      width: measured.viewWidth,
-      height: measured.viewHeight,
-    };
-    for (const [index, frame] of plan.frames.entries()) {
-      if (index === 1) {
-        await deps.inPage('hide');
-      }
-      const scrolled = await deps.inPage('scroll', frame.scrollTop);
-      const scrolledTo = typeof scrolled === 'number' ? scrolled : frame.scrollTop;
 
-      const gap = lastShot + POLICY.capture.frameIntervalMs - deps.now();
-      if (gap > 0) {
-        await deps.wait(gap);
-      }
-      if (!(await deps.stillVisible())) {
-        throw new CaptureError('interrupted', 'the tab is no longer visible');
-      }
-      let dataUrl: string;
+  /** A step that fails or brings no answer now means that the prepared page is gone. */
+  const stepInPage = async (step: PageStep, target: PageTarget): Promise<PageView> => {
+    const seen = await deps.inPage(step, target).catch((err: unknown) => {
+      throw new CaptureError('interrupted', messageOf(err));
+    });
+    if (!isView(seen)) {
+      throw new CaptureError('interrupted', 'another page is in the tab');
+    }
+    if (seen.windowState !== page.view.windowState) {
+      throw new CaptureError('interrupted', 'the window or its zoom changed');
+    }
+    return seen;
+  };
+  const requireVisible = async (): Promise<void> => {
+    if (!(await deps.stillVisible())) {
+      throw new CaptureError('interrupted', 'the tab is no longer visible');
+    }
+  };
+  const screenshot = async (): Promise<string> => {
+    for (let retried = false; ; retried = true) {
+      await requireVisible();
+      lastShot = deps.now();
       try {
-        lastShot = deps.now();
-        dataUrl = await deps.screenshot();
+        const dataUrl = await deps.screenshot();
+        await requireVisible(); // else it may show the tab that was switched to meanwhile
+        return dataUrl;
       } catch (err) {
-        if (!isRateLimited(err)) {
+        await requireVisible(); // the reason, when Chrome refused another tab
+        if (retried || !isRateLimited(err)) {
           throw err;
         }
-        await deps.wait(POLICY.capture.frameIntervalMs * 2);
-        lastShot = deps.now();
-        dataUrl = await deps.screenshot();
       }
+      await deps.wait(frameIntervalMs * 2);
+    }
+  };
 
-      const image = await deps.decode(dataUrl);
-      try {
-        if (layout === undefined) {
-          // The real scale, from the screenshot itself: the ratio Chrome reports can be rounded.
-          const scale = image.width / Math.max(1, measured.innerWidth);
-          layout = deviceLayout(plan, view, scale, {
-            maxSide: POLICY.capture.maxCanvasSide,
-            maxArea: POLICY.capture.maxCanvasArea,
-          });
-          stitcher = deps.stitcher(layout);
-        }
-        stitcher?.draw(image, frameSlices(frame, scrolledTo, layout, image.height));
-      } finally {
-        deps.release(image);
-      }
-      await stitcher?.complete(lastPartOf(frame, layout) - 1);
-      deps.progress(index + 1, plan.frames.length);
+  /** The page's rows above this one are in the output, where they are `offset` rows higher. */
+  let captured = 0;
+  let offset = 0;
+  let growths = 0;
+  let cutAfter: number | undefined;
+  for (let screen = 0; ; screen += 1) {
+    const planned: FramePlan | undefined = nextFrame(captured, view.scrollHeight, view.height);
+    if (planned === undefined) {
+      break;
     }
-  } finally {
+    if (screen === maxFrames || growths > maxGrowths) {
+      cutAfter = screen;
+      break;
+    }
+    const target = { screen, top: planned.scrollTop, seam: captured };
+    await stepInPage('scroll', target);
+    await deps.wait(Math.max(settleMs, lastShot + frameIntervalMs - deps.now()));
+    const seen = await stepInPage('ready', target);
+
+    captured += seen.moved;
+    offset += seen.moved;
+    const frame = shownFrame(captured, seen);
+    const grew = seen.scrollHeight - seen.moved > view.scrollHeight + 1;
+    if (grew && planned.end === Math.floor(view.scrollHeight)) {
+      growths += 1;
+    }
+    view = seen;
+    if (frame === undefined) {
+      // Shorter than it was, so all of it is taken; or it does not let itself be scrolled on.
+      cutAfter = captured < Math.floor(view.scrollHeight) ? screen : undefined;
+      break;
+    }
+
+    const image = await deps.decode(await screenshot());
     try {
-      await deps.inPage('restore');
-    } catch (err) {
-      // The tab was closed or navigated: nothing is left to restore.
-      console.error(
-        'Übermensch: restoring the page failed',
-        err instanceof Error ? err.message : err,
+      size ??= { width: image.width, height: image.height };
+      if (image.width !== size.width || image.height !== size.height) {
+        throw new CaptureError('interrupted', 'the window changed its size');
+      }
+      if (output === undefined) {
+        // The real scale, from the screenshot itself: the ratio Chrome reports can be rounded.
+        const layout = deviceLayout(view, image.width / Math.max(1, page.innerWidth), {
+          maxSide: POLICY.capture.maxCanvasSide,
+          maxArea: POLICY.capture.maxCanvasArea,
+        });
+        output = { layout, stitcher: deps.stitcher(layout) };
+      }
+      const { layout, stitcher } = output;
+      stitcher.draw(
+        image,
+        frameSlices(frame, view, offset, layout, image.height),
+        toDevice(view.scrollHeight - offset, layout.scale),
       );
+    } finally {
+      deps.release(image);
     }
+    captured = frame.end;
+    const { layout, stitcher } = output;
+    await stitcher.complete(lastPartOf(toDevice(captured - offset, layout.scale), layout) - 1);
+    deps.progress(captured - offset, view.scrollHeight - offset);
   }
 
-  if (stitcher === undefined || layout === undefined) {
+  if (output === undefined) {
     throw new CaptureError('failed', 'nothing was captured');
   }
-  const parts = await stitcher.finish();
+  return { ...output, rows: toDevice(captured - offset, output.layout.scale), cutAfter };
+}
+
+/**
+ * Captures the whole page: measure, then screen by screen from the top. Each screen is scrolled
+ * to, given time to load and fade in what it shows, and scrolled to once more right before its
+ * screenshot, at least `POLICY.capture.frameIntervalMs` after the one before. The page is always
+ * put back (styles and scroll position), also when a step fails.
+ */
+export async function runCapture<F extends Frame>(deps: CaptureDeps<F>): Promise<CaptureResult> {
+  const page = await preparePage(deps);
+  let shots: Shots<F> | undefined;
+  let failure: unknown;
+  try {
+    shots = await shootPage(deps, page);
+  } catch (err) {
+    failure = err;
+  }
+  const restored = await deps.inPage('restore').catch((err: unknown) => {
+    // The tab was closed or shows another site: nothing is left to restore.
+    console.error('Übermensch: restoring the page failed', messageOf(err));
+    return false;
+  });
+  if (shots === undefined) {
+    throw failure;
+  }
+  if (restored !== true) {
+    // Another document took the page's place, perhaps already in the last screenshots.
+    throw new CaptureError('interrupted', 'the page was replaced');
+  }
+  const { stitcher, layout, rows, cutAfter } = shots;
   return {
-    parts,
+    parts: await stitcher.finish(rows),
     width: layout.width,
-    heights: layout.parts.map((part) => part.height),
-    truncated: plan.truncated,
-    url: typeof measured.url === 'string' ? measured.url : '',
-    title: typeof measured.title === 'string' ? measured.title : '',
+    heights: partHeights(rows, layout),
+    cutAfter,
+    url: page.url,
+    title: page.title,
   };
 }

@@ -1,7 +1,6 @@
-import { CAPTURE_COMMAND, POLICY } from '@/constants';
+import { CAPTURE_COMMAND } from '@/constants';
 import { clearCaptureBadge, showCaptureFailure } from '@/lib/capture-badge';
 import { CaptureError } from '@/lib/capture-run';
-import { sweepCaptures } from '@/lib/capture-store';
 import { captureBlockReason } from '@/lib/capture-url';
 import { captureFullPage } from '@/lib/full-page-capture';
 import { t } from '@/lib/i18n';
@@ -20,15 +19,10 @@ export async function triggerCapture(tab: chrome.tabs.Tab | undefined): Promise<
     return;
   }
   capturing = true;
-  // A capture its preview never took (Chrome closed first, say) goes now, once it is old enough
-  // that no preview can still be opening it.
-  await sweepCaptures(Date.now() - POLICY.capture.keepMs).catch((err: unknown) => {
-    console.error('Übermensch: sweeping old captures failed', err);
-  });
   try {
     if (tab.incognito) {
-      // The extension runs in incognito in Chrome's default "spanning" mode, which shares this
-      // profile's IndexedDB: a capture would write an incognito page to disk in the normal profile.
+      // The extension runs in incognito in Chrome's default "spanning" mode: the preview of an
+      // incognito page would open, and stay, among the tabs of the normal profile.
       await fail(tabId, 'incognito', 'refused in incognito');
       return;
     }
@@ -76,12 +70,4 @@ export async function registerCaptureMenu(): Promise<void> {
     title: t('cmdCaptureFullPage'),
     contexts: ['action'],
   });
-}
-
-/**
- * Deletes every stored capture. Run when Chrome starts and when the extension is installed or
- * updated: no capture is running then, and a preview restored with its tab finds it gone.
- */
-export async function sweepAllCaptures(): Promise<void> {
-  await sweepCaptures(Number.POSITIVE_INFINITY);
 }

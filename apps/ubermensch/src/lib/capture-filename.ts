@@ -2,8 +2,21 @@
 // oxlint-disable-next-line no-control-regex -- control characters are exactly what is removed
 const UNSAFE = /[\\/:*?"<>|\u0000-\u001f\u007f]+/g;
 
-/** The longest slug kept from a page title, in characters. */
+/**
+ * The longest slug kept from a page title: in characters, and in UTF-8 bytes. Chrome cuts a whole
+ * name at about 240 bytes from its end, so a longer title (three bytes for each Japanese or
+ * Korean character) would cost the name its date and number.
+ */
 const MAX_SLUG_CHARS = 80;
+const MAX_SLUG_BYTES = 200;
+
+function shorten(slug: string): string {
+  const characters = [...slug].slice(0, MAX_SLUG_CHARS);
+  while (new TextEncoder().encode(characters.join('')).length > MAX_SLUG_BYTES) {
+    characters.pop();
+  }
+  return characters.join('').replace(/[-.]+$/, '');
+}
 
 /**
  * A page title as part of a file name: letters of any script kept, spaces and unsafe characters
@@ -17,11 +30,7 @@ export function titleSlug(title: string): string {
     .replace(/-+/g, '-')
     .replace(/^[-.]+|[-.]+$/g, '')
     .replace(/[A-Z]/g, (letter) => letter.toLowerCase());
-  const cut = [...slug]
-    .slice(0, MAX_SLUG_CHARS)
-    .join('')
-    .replace(/[-.]+$/, '');
-  return cut === '' ? 'screenshot' : cut;
+  return shorten(slug) || 'screenshot';
 }
 
 function pad(value: number): string {

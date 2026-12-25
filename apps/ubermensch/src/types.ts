@@ -77,10 +77,11 @@ export type CaptureFailure =
   | 'file-access'
   | 'incognito'
   | 'pdf'
+  | 'zoomed'
   | 'interrupted'
   | 'failed';
 
-/** One full-page screenshot, kept in IndexedDB until its preview tab closes. */
+/** One full-page screenshot, kept in the memory of its preview tab. */
 export interface CaptureRecord {
   id: string;
   /** The page's title and address when it was captured. */
@@ -94,6 +95,6 @@ export interface CaptureRecord {
   parts: Blob[];
   /** The height of each image, in pixels. */
   heights: number[];
-  /** True when the page was longer than `POLICY.capture.maxFrames` viewports. */
-  truncated: boolean;
+  /** Set when the page goes on below: how many screens of it were captured. */
+  cutAfter: number | undefined;
 }

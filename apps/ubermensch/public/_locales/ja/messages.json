@@ -59,7 +59,9 @@
   "pathWrongAccountTitle": {
     "message": "このドキュメントを開いているアカウントを選んでください。クリックするともう一度ログインします。"
   },
-  "pathFullTitle": { "message": "Drive フォルダ: $1" },
+  "pathFullTitle": {
+    "message": "Drive フォルダ: $1"
+  },
   "pathPartialFullTitle": {
     "message": "Drive フォルダ: $1。表示されている最初のフォルダより上は、あなたのアカウントでは見えません。"
   },
@@ -153,8 +155,11 @@
   "captureErrorPdf": {
     "message": "PDF はページ全体としてキャプチャできません。"
   },
+  "captureErrorZoomed": {
+    "message": "ページがピンチ操作で拡大されています。元の大きさに戻してから、もう一度キャプチャしてください。"
+  },
   "captureErrorInterrupted": {
-    "message": "キャプチャが中断されました。タブが切り替わったか、閉じられたか、再読み込みされました。"
+    "message": "キャプチャが中断されました。タブが切り替わったか、閉じられたか、再読み込みされたか、サイズが変わったか、別のページに移動しました。"
   },
   "captureErrorFailed": {
     "message": "ページをキャプチャできませんでした。"
@@ -181,7 +186,7 @@
     "message": "ページが 1 枚の画像に収まらないため、上から順に $1 枚に分けました。"
   },
   "previewTruncated": {
-    "message": "ページが長すぎるため、最初の $1 画面分だけをキャプチャしました。"
+    "message": "最初の $1 画面分だけをキャプチャしました。ページが非常に長いか、続きを読み込み続けるためです。"
   },
   "previewLocalNote": {
     "message": "このデバイスのこのタブにだけ保持され、タブを閉じるか再読み込みすると消えます。"

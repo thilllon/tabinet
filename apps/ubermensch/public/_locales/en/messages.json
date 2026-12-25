@@ -207,8 +207,12 @@
     "message": "A PDF cannot be captured as a full page.",
     "description": "Reason a PDF shown in Chrome's viewer cannot be captured."
   },
+  "captureErrorZoomed": {
+    "message": "The page is zoomed in with a pinch. Zoom back out, then capture it again.",
+    "description": "Reason a capture was refused: the person zoomed into the page with a trackpad or touchscreen pinch, and a screenshot would show that part only."
+  },
   "captureErrorInterrupted": {
-    "message": "The capture stopped: the tab was switched, closed or reloaded.",
+    "message": "The capture stopped: the tab was switched, closed, reloaded or resized, or went to another page.",
     "description": "Reason a full-page screenshot stopped half way."
   },
   "captureErrorFailed": {
@@ -244,8 +248,8 @@
     "description": "Shown when a very tall page was cut into several images. $1 is how many, always 2 or more."
   },
   "previewTruncated": {
-    "message": "The page is very long: only its first $1 screens were captured.",
-    "description": "Shown when a page was too long to capture whole. $1 is the number of screens captured."
+    "message": "Only the first $1 screens were captured: the page is very long or keeps loading more.",
+    "description": "Shown when only the top of a page was captured, because it is too long or loads more at its end again and again. $1 is the number of screens captured."
   },
   "previewLocalNote": {
     "message": "Kept in this tab only, on this device: it is gone once the tab closes or reloads.",

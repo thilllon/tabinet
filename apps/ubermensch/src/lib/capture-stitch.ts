@@ -1,4 +1,4 @@
-import type { DeviceLayout } from '@/lib/capture-plan';
+import { type DeviceLayout, partHeights } from '@/lib/capture-plan';
 import type { Stitcher } from '@/lib/capture-run';
 
 /** A `data:<type>;base64,...` URL as a Blob, decoded here (no fetch). */
@@ -31,71 +31,78 @@ export async function decodeScreenshot(dataUrl: string): Promise<ImageBitmap> {
  */
 export function createCanvasStitcher(layout: DeviceLayout): Stitcher<ImageBitmap> {
   const canvases = new Map<number, OffscreenCanvas>();
-  const done = new Map<number, Blob>();
-  let encodedUpTo = -1;
+  const done: Blob[] = [];
 
-  const canvasFor = (part: number): OffscreenCanvasRenderingContext2D => {
-    let canvas = canvases.get(part);
-    if (canvas === undefined) {
-      canvas = new OffscreenCanvas(layout.width, layout.parts[part]?.height ?? 1);
-      canvases.set(part, canvas);
-    }
+  const contextOf = (canvas: OffscreenCanvas): OffscreenCanvasRenderingContext2D => {
     const context = canvas.getContext('2d');
     if (context === null) {
       throw new Error('no 2d context');
     }
     return context;
   };
-
-  const encode = async (part: number): Promise<void> => {
-    const canvas =
-      canvases.get(part) ?? new OffscreenCanvas(layout.width, layout.parts[part]?.height ?? 1);
-    done.set(part, await canvas.convertToBlob({ type: 'image/png' }));
-    canvases.delete(part);
-    // Let the memory go now rather than when the canvas is collected.
+  /** Lets the memory go now rather than when the canvas is collected. */
+  const release = (canvas: OffscreenCanvas): void => {
     canvas.width = 0;
     canvas.height = 0;
   };
+  /** The canvas of one image, copied over when the page turned out taller or shorter. */
+  const canvasOf = (part: number, height: number): OffscreenCanvas => {
+    const now = canvases.get(part);
+    if (now?.height === height) {
+      return now;
+    }
+    const canvas = new OffscreenCanvas(layout.width, height);
+    if (now !== undefined) {
+      contextOf(canvas).drawImage(now, 0, 0);
+      release(now);
+    }
+    canvases.set(part, canvas);
+    return canvas;
+  };
+  const encodeNext = async (height: number): Promise<void> => {
+    const part = done.length;
+    const canvas = canvasOf(part, height);
+    done.push(await canvas.convertToBlob({ type: 'image/png' }));
+    canvases.delete(part);
+    release(canvas);
+  };
 
   return {
-    draw(frame, slices) {
+    draw(frame, slices, rows) {
       // A source rectangle past the image would be clipped and the rest stretched; cut it instead.
       const width = Math.min(layout.width, frame.width - layout.sourceX);
       if (width <= 0) {
         return;
       }
-      for (const slice of slices) {
-        canvasFor(slice.part).drawImage(
+      for (const { part, sourceY, destY, height } of slices) {
+        const expected = Math.min(layout.partHeight, rows - part * layout.partHeight);
+        const canvas = canvasOf(
+          part,
+          Math.max(expected, destY + height, canvases.get(part)?.height ?? 0),
+        );
+        contextOf(canvas).drawImage(
           frame,
           layout.sourceX,
-          slice.sourceY,
+          sourceY,
           width,
-          slice.height,
+          height,
           0,
-          slice.destY,
+          destY,
           width,
-          slice.height,
+          height,
         );
       }
     },
     async complete(part) {
-      while (encodedUpTo < part) {
-        encodedUpTo += 1;
-        await encode(encodedUpTo);
+      while (done.length <= part) {
+        await encodeNext(layout.partHeight);
       }
     },
-    async finish() {
-      while (encodedUpTo < layout.parts.length - 1) {
-        encodedUpTo += 1;
-        await encode(encodedUpTo);
+    async finish(rows) {
+      for (const height of partHeights(rows, layout).slice(done.length)) {
+        await encodeNext(height);
       }
-      return layout.parts.map((_part, index) => {
-        const blob = done.get(index);
-        if (blob === undefined) {
-          throw new Error(`image ${index} was not encoded`);
-        }
-        return blob;
-      });
+      return done;
     },
   };
 }

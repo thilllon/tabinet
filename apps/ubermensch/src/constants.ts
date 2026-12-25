@@ -37,6 +37,20 @@ export const POLICY = {
      * second (MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND), so 550 ms keeps a margin.
      */
     frameIntervalMs: 550,
+    /**
+     * How long a page is left alone after a scroll before the screenshot: pages load what comes
+     * into view, and fade it in, only then.
+     */
+    settleMs: 700,
+    /** How much longer it waits for pictures still on their way and for fades to end. */
+    lateMs: 2000,
+    /**
+     * How often a page may grow when its end comes into view. After that it counts as endless (a
+     * feed that loads more and more), and the screenshot ends there.
+     */
+    maxGrowths: 3,
+    /** The page takes back what the capture changed in it when no step comes for this long. */
+    abandonedMs: 30 * 1000,
     /** At most this many viewports are captured; a longer page keeps its top part only. */
     maxFrames: 100,
     /**
@@ -49,12 +63,6 @@ export const POLICY = {
      * quarter of Chrome's own canvas limit. A taller page is split into several images.
      */
     maxCanvasArea: 8192 * 8192,
-    /**
-     * A capture its preview never took out of storage (Chrome closed first, say) is deleted by
-     * the next capture once it is this old, and by the next start of Chrome whatever its age. A
-     * preview takes its capture within a second of it being stored.
-     */
-    keepMs: 60 * 1000,
     /** How long the error badge and its explanation stay on the toolbar icon. */
     errorBadgeMs: 8 * 1000,
     /** The quality a new install starts with. */

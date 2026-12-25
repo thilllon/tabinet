@@ -1,5 +1,6 @@
 import { CAPTURE_COMMAND } from '@/constants';
-import { registerCaptureMenu, sweepAllCaptures, triggerCapture } from '@/lib/capture-trigger';
+import { handOverCapture } from '@/lib/capture-store';
+import { registerCaptureMenu, triggerCapture } from '@/lib/capture-trigger';
 import {
   hasDocsAccess,
   injectIntoOpenDocs,
@@ -8,7 +9,9 @@ import {
   touchesDocsAccess,
 } from '@/lib/docs-access';
 import {
+  isCaptureRequest,
   isOwnContentScript,
+  isOwnPreview,
   isPathRequest,
   type PathRequest,
   STOP_MESSAGE,
@@ -87,26 +90,22 @@ function resync(inOpenTabs: InOpenTabs): void {
   matching = matching.then(() => matchAccess(inOpenTabs)).catch(reportFailure);
 }
 
-/** The icon menu and the sweep of captures no preview took; failures are only logged. */
-async function setUpCapture(): Promise<void> {
-  await registerCaptureMenu().catch((err: unknown) => {
+function setUpCaptureMenu(): void {
+  registerCaptureMenu().catch((err: unknown) => {
     console.error('Übermensch: menu registration failed', err);
-  });
-  await sweepAllCaptures().catch((err: unknown) => {
-    console.error('Übermensch: sweeping old captures failed', err);
   });
 }
 
 chrome.runtime.onInstalled.addListener((details) => {
   // The copies in open Docs tabs lost their extension with the update: put new ones in.
   resync(details.reason === 'update' ? 'start' : 'nothing');
-  void setUpCapture();
+  setUpCaptureMenu();
 });
 
 chrome.runtime.onStartup.addListener(() => {
   resync('nothing');
   // Menus keep the language they were made in; making them again follows a new Chrome language.
-  void setUpCapture();
+  setUpCaptureMenu();
 });
 
 chrome.commands.onCommand.addListener((command, tab) => {
@@ -138,6 +137,10 @@ chrome.action.onClicked.addListener(() => {
 });
 
 chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
+  if (isCaptureRequest(message)) {
+    sendResponse(isOwnPreview(sender, chrome.runtime.id) && handOverCapture(message.id));
+    return false;
+  }
   if (!isPathRequest(message) || !isOwnContentScript(sender, chrome.runtime.id)) {
     return false;
   }

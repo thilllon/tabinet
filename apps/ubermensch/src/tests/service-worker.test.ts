@@ -8,8 +8,6 @@ import { createFakeDrive, type FakeDrive } from './drive-fetch';
 import { getChromeFake } from './setup';
 
 vi.mock('../content-script.ts?iife', () => ({ default: 'assets/content-script.js' }));
-// IndexedDB is not there under Node; the capture wiring has its own test.
-vi.mock('@/lib/capture-store', () => ({ sweepCaptures: async () => 0 }));
 
 /** A fresh worker on this test's fake; the OAuth client is set on the same fresh module graph. */
 async function loadWorker(clientId = ''): Promise<void> {

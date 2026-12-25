@@ -14,6 +14,7 @@ const FAILURE_KEYS: Record<CaptureFailure, MessageKey> = {
   'file-access': 'captureErrorFileAccess',
   incognito: 'captureErrorIncognito',
   pdf: 'captureErrorPdf',
+  zoomed: 'captureErrorZoomed',
   interrupted: 'captureErrorInterrupted',
   failed: 'captureErrorFailed',
 };

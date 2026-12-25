@@ -7,10 +7,12 @@
  * at device scale 1, 2 and 1.25 (a viewport that is not a whole number of device rows), and checks:
  * the image is exactly as tall as the page, no row is left blank, the fixed header and each sticky
  * bar appear once, every band is where it belongs, the page's scroll position and styles are back
- * as they were, and the stored copy is gone once the preview has opened (a reload shows it gone).
+ * as they were, and the worker has let go of the images once the preview has them (a reload shows
+ * the screenshot gone, and nothing of it was stored).
  * Then the layouts a page can scroll in: no doctype (quirks mode), an app in a fixed frame that
- * scrolls inside, and a body that scrolls instead of the document; and a chrome:// page must be
- * refused with the `!` badge.
+ * scrolls inside, and a body that scrolls instead of the document; a chrome:// page must be
+ * refused with the `!` badge; and the pages of scripts/capture-cases.ts, compared row by row, with
+ * the captures that must stop half way.
  *
  * What this cannot check: the shipped build has no `<all_urls>`, only `activeTab`, which Chrome
  * grants on a real shortcut or menu click. The `captureBare` hook hands the capture a tab without
@@ -26,14 +28,22 @@ import path from 'node:path';
 
 import type { BrowserContext, Page, Worker } from '@playwright/test';
 
-import { buildE2e, launchWithExtension } from './browser';
+import { buildE2e, type ExtensionBrowser, launchWithExtension } from './browser';
+import {
+  bandColor,
+  bands,
+  type CaptureCase,
+  CASES,
+  type Rgb,
+  STOPPED,
+  STOPPED_PAGE,
+} from './capture-cases';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 // A whole number of device rows at every scale checked (x 1.25 = 1540), so it can be restored exactly.
 const START_SCROLL = 1232;
 
 type Rgba = [number, number, number, number];
-type Rgb = [number, number, number];
 
 let failures = 0;
 function check(name: string, ok: boolean, detail = ''): void {
@@ -43,46 +53,55 @@ function check(name: string, ok: boolean, detail = ''): void {
   }
 }
 
-function bandColor(index: number): Rgb {
-  return [((index * 61) % 160) + 40, ((index * 37) % 200) + 30, ((index * 53) % 160) + 40];
-}
-
-/** 40 plain bands of 100px for the layout variants, in the long page's colours. */
-function bandsHtml(): string {
-  return Array.from({ length: 40 }, (_unused, index) => {
-    const [r, g, b] = bandColor(index);
-    return `<div style="height:100px;background:rgb(${r},${g},${b})"></div>`;
-  }).join('');
-}
-
 /** The pages other than the long page: the same bands in the layouts a page can scroll in. */
 const VARIANTS: Record<string, string> = {
   // No doctype: quirks mode, where the html element measures the whole page, not the viewport.
-  '/quirks.html': `<html><head><title>Quirks page</title></head><body style="margin:0">${bandsHtml()}</body></html>`,
+  '/quirks.html': `<html><head><title>Quirks page</title></head><body style="margin:0">${bands(40)}</body></html>`,
   // An app in a fixed frame under a fixed bar, scrolling inside the frame.
   '/fixed-app.html': `<!doctype html><html><head><title>Fixed app</title><style>
     html,body{margin:0;height:100%;overflow:hidden}
     #bar{position:fixed;top:0;left:0;right:0;height:50px;background:#ff0000}
     #sc{position:fixed;top:50px;bottom:0;left:0;right:0;overflow:auto}
-  </style></head><body><div id="bar"></div><div id="sc">${bandsHtml()}</div></body></html>`,
+  </style></head><body><div id="bar"></div><div id="sc">${bands(40)}</div></body></html>`,
+  '/stopped.html': STOPPED_PAGE,
   // The body scrolls, the document does not.
   '/body-scroll.html': `<!doctype html><html><head><title>Body scroller</title><style>
     html{overflow:hidden;height:100%}
     body{margin:0;height:100%;overflow:auto}
-  </style></head><body>${bandsHtml()}</body></html>`,
+  </style></head><body>${bands(40)}</body></html>`,
 };
 
 function serveFixtures(): Promise<{ origin: string; close: () => void }> {
   const longPage = readFileSync(path.join(ROOT, 'scripts/fixtures/long-page.html'));
   const server = createServer((request, response) => {
-    const variant = VARIANTS[request.url ?? ''];
+    const { pathname } = new URL(request.url ?? '/', 'http://localhost');
+    if (pathname === '/never.svg') {
+      return; // a picture whose server does not answer
+    }
+    if (pathname === '/late.svg') {
+      setTimeout(() => {
+        response.writeHead(200, { 'content-type': 'image/svg+xml' });
+        response.end(
+          '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300"><rect width="600" height="300" fill="#f00"/></svg>',
+        );
+      }, 500);
+      return;
+    }
+    const [, kind, index] = pathname.split('/');
+    const page = kind === 'case' ? CASES[Number(index)]?.html : VARIANTS[pathname];
     response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-    response.end(variant ?? longPage);
+    response.end(page ?? longPage);
   });
   return new Promise((resolve) => {
     server.listen(0, '127.0.0.1', () => {
       const { port } = server.address() as AddressInfo;
-      resolve({ origin: `http://127.0.0.1:${port}`, close: () => server.close() });
+      resolve({
+        origin: `http://127.0.0.1:${port}`,
+        close: () => {
+          server.closeAllConnections();
+          server.close();
+        },
+      });
     });
   });
 }
@@ -93,7 +112,7 @@ interface Measured {
   title: string;
   width: number;
   heights: number[];
-  /** One colour per output row, sampled in the middle of the image. */
+  /** One colour per output row, sampled in one column of the image. */
   column: Rgba[];
 }
 
@@ -124,8 +143,9 @@ async function capture(
   return preview;
 }
 
-async function measureLast(worker: Worker): Promise<Measured> {
-  return worker.evaluate(async () => {
+/** `at`: which column to sample, as a share of the width. */
+async function measureLast(worker: Worker, at = 0.5): Promise<Measured> {
+  return worker.evaluate(async (share) => {
     const record = Reflect.get(globalThis, '__ubermenschE2eLast') as {
       url: string;
       title: string;
@@ -141,7 +161,7 @@ async function measureLast(worker: Worker): Promise<Measured> {
       if (context2d === null) {
         throw new Error('no canvas');
       }
-      const x = Math.floor(bitmap.width / 2);
+      const x = Math.floor(bitmap.width * share);
       context2d.drawImage(bitmap, x, 0, 1, bitmap.height, 0, 0, 1, bitmap.height);
       const data = context2d.getImageData(0, 0, 1, bitmap.height).data;
       for (let row = 0; row < bitmap.height; row += 1) {
@@ -160,28 +180,19 @@ async function measureLast(worker: Worker): Promise<Measured> {
       heights: record.heights,
       column,
     };
-  });
+  }, at);
 }
 
-async function storedCount(worker: Worker): Promise<number> {
+/** Everywhere the extension could keep an image: nothing of a capture may be there. */
+async function storedAnywhere(worker: Worker): Promise<string> {
   return worker.evaluate(async () => {
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const req = indexedDB.open('ubermensch-captures');
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-    try {
-      if (!db.objectStoreNames.contains('captures')) {
-        return 0;
-      }
-      return await new Promise<number>((resolve, reject) => {
-        const req = db.transaction('captures').objectStore('captures').count();
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-    } finally {
-      db.close();
-    }
+    const databases = (await indexedDB.databases()).map(({ name }) => `database ${name}`);
+    const caches = (await self.caches.keys()).map((name) => `cache ${name}`);
+    const local = Object.keys(await chrome.storage.local.get(null)).map((key) => `local ${key}`);
+    const session = Object.keys(await chrome.storage.session.get(null)).map(
+      (key) => `session ${key}`,
+    );
+    return [...databases, ...caches, ...local, ...session].join(', ');
   });
 }
 
@@ -219,228 +230,423 @@ function checkBands(label: string, measured: Measured, scale: number, top: (i: n
   );
 }
 
-async function checkLongPage(scale: number, origin: string): Promise<void> {
-  const { context, worker } = await launchWithExtension({ scale });
-  try {
-    const fixtureUrl = `${origin}/long-page.html`;
-    const page = context.pages()[0] ?? (await context.newPage());
-    await page.goto(fixtureUrl);
-    await page.evaluate((y) => {
-      window.scrollTo({ top: y, behavior: 'instant' });
-    }, START_SCROLL);
-    await page.waitForFunction((y) => window.scrollY === y, START_SCROLL);
-    const before = await page.evaluate(() => ({
-      scrollHeight: document.documentElement.scrollHeight,
-      clientWidth: document.documentElement.clientWidth,
-      innerHeight: window.innerHeight,
-      dpr: window.devicePixelRatio,
-    }));
+async function checkLongPage(
+  { context, worker }: ExtensionBrowser,
+  scale: number,
+  origin: string,
+): Promise<void> {
+  const fixtureUrl = `${origin}/long-page.html`;
+  const page = context.pages()[0] ?? (await context.newPage());
+  await page.goto(fixtureUrl);
+  await page.evaluate((y) => {
+    window.scrollTo({ top: y, behavior: 'instant' });
+  }, START_SCROLL);
+  await page.waitForFunction((y) => window.scrollY === y, START_SCROLL);
+  const before = await page.evaluate(() => ({
+    scrollHeight: document.documentElement.scrollHeight,
+    clientWidth: document.documentElement.clientWidth,
+    innerHeight: window.innerHeight,
+    dpr: window.devicePixelRatio,
+  }));
 
-    const started = Date.now();
-    const preview = await capture(context, worker, fixtureUrl);
-    const pageErrors: string[] = [];
-    preview.on('pageerror', (err) => pageErrors.push(err.message));
-    const label = `scale ${scale}`;
-    check(`${label}: the preview opened`, preview.url().includes('/capture.html#'), preview.url());
-    console.log(
-      `  (${Date.now() - started} ms for ${before.scrollHeight}px, viewport ${before.innerHeight}px)`,
-    );
+  const started = Date.now();
+  const preview = await capture(context, worker, fixtureUrl);
+  const pageErrors: string[] = [];
+  preview.on('pageerror', (err) => pageErrors.push(err.message));
+  const label = `scale ${scale}`;
+  check(`${label}: the preview opened`, preview.url().includes('/capture.html#'), preview.url());
+  console.log(
+    `  (${Date.now() - started} ms for ${before.scrollHeight}px, viewport ${before.innerHeight}px)`,
+  );
 
-    await preview.getByRole('button', { name: 'Download' }).waitFor({ timeout: 10_000 });
-    await preview.waitForFunction(() =>
-      document.querySelector('output')?.textContent?.includes('File size'),
-    );
-    const shown = await preview.locator('main').innerText();
-    check(
-      `${label}: the preview shows the page, the quality and the size`,
-      shown.includes('Long fixture page') &&
-        shown.includes('PNG (lossless)') &&
-        shown.includes('File size'),
-      shown.slice(0, 120).replaceAll('\n', ' | '),
-    );
-    const stored = await storedCount(worker);
-    check(`${label}: the stored copy is gone once the preview has it`, stored === 0, `${stored}`);
-    // Re-encoding and downloading work from the page's memory alone.
-    await preview.locator('select').selectOption('jpeg-low');
-    await preview.waitForFunction(() =>
-      document.querySelector('output')?.textContent?.includes('File size'),
-    );
-    const download = preview.waitForEvent('download');
-    await preview.getByRole('button', { name: 'Download' }).click();
-    const file = (await download).suggestedFilename();
-    check(
-      `${label}: Download saves a JPEG named from the title`,
-      /^long-fixture-page-\d{8}-\d{4}\.jpg$/.test(file),
-      file,
-    );
-    check(`${label}: no errors in the preview`, pageErrors.length === 0, pageErrors.join('; '));
+  await preview.getByRole('button', { name: 'Download' }).waitFor({ timeout: 10_000 });
+  await preview.waitForFunction(() =>
+    document.querySelector('output')?.textContent?.includes('File size'),
+  );
+  const shown = await preview.locator('main').innerText();
+  check(
+    `${label}: the preview shows the page, the quality and the size`,
+    shown.includes('Long fixture page') &&
+      shown.includes('PNG (lossless)') &&
+      shown.includes('File size'),
+    shown.slice(0, 120).replaceAll('\n', ' | '),
+  );
+  const stored = await storedAnywhere(worker);
+  check(`${label}: the capture is stored nowhere`, stored === '', stored);
+  // Re-encoding and downloading work from the page's memory alone.
+  await preview.locator('select').selectOption('jpeg-low');
+  await preview.waitForFunction(() =>
+    document.querySelector('output')?.textContent?.includes('File size'),
+  );
+  const download = preview.waitForEvent('download');
+  await preview.getByRole('button', { name: 'Download' }).click();
+  const file = (await download).suggestedFilename();
+  check(
+    `${label}: Download saves a JPEG named from the title`,
+    /^long-fixture-page-\d{8}-\d{4}\.jpg$/.test(file),
+    file,
+  );
+  check(`${label}: no errors in the preview`, pageErrors.length === 0, pageErrors.join('; '));
 
-    const measured = await measureLast(worker);
-    const s = before.dpr;
-    const total = measured.heights.reduce((sum, height) => sum + height, 0);
-    check(
-      `${label}: image height == scrollHeight x dpr`,
-      total === Math.floor(before.scrollHeight * s),
-      `${total} vs ${before.scrollHeight} x ${s}`,
-    );
-    check(
-      `${label}: image width == viewport without scrollbar x dpr`,
-      measured.width === Math.floor(before.clientWidth * s),
-      `${measured.width} vs ${before.clientWidth} x ${s}`,
-    );
-    const count = (want: Rgb): number => measured.column.filter((rgb) => near(rgb, want)).length;
-    // A bar's edge rows can blend at a fractional scale, so allow one row either side.
-    const once = (rows: number, css: number): boolean => Math.abs(rows - css * s) <= 2;
-    const red = count([255, 0, 0]);
-    const blue = count([0, 0, 255]);
-    const green = count([0, 255, 0]);
-    check(`${label}: the fixed header appears once`, once(red, 60), `${red} red rows`);
-    check(`${label}: the sticky bar appears once`, once(blue, 40), `${blue} blue rows`);
-    check(`${label}: the lower sticky bar appears once`, once(green, 40), `${green} green rows`);
-    const greenAt = measured.column.findIndex((rgb) => near(rgb, [0, 255, 0]));
-    check(
-      `${label}: the lower sticky bar is at its own place`,
-      Math.abs(greenAt - longPageBandTop(20) * s + 40 * s) <= 2,
-      `row ${greenAt}`,
-    );
-    check(
-      `${label}: the header is at the top`,
-      near(measured.column[0] ?? [0, 0, 0, 0], [255, 0, 0]),
-    );
-    checkBands(label, measured, s, longPageBandTop);
+  const measured = await measureLast(worker);
+  const s = before.dpr;
+  const total = measured.heights.reduce((sum, height) => sum + height, 0);
+  check(
+    `${label}: image height == scrollHeight x dpr`,
+    total === Math.floor(before.scrollHeight * s),
+    `${total} vs ${before.scrollHeight} x ${s}`,
+  );
+  check(
+    `${label}: image width == viewport without scrollbar x dpr`,
+    measured.width === Math.floor(before.clientWidth * s),
+    `${measured.width} vs ${before.clientWidth} x ${s}`,
+  );
+  const count = (want: Rgb): number => measured.column.filter((rgb) => near(rgb, want)).length;
+  // A bar's edge rows can blend at a fractional scale, so allow one row either side.
+  const once = (rows: number, css: number): boolean => Math.abs(rows - css * s) <= 2;
+  const red = count([255, 0, 0]);
+  const blue = count([0, 0, 255]);
+  const green = count([0, 255, 0]);
+  check(`${label}: the fixed header appears once`, once(red, 60), `${red} red rows`);
+  check(`${label}: the sticky bar appears once`, once(blue, 40), `${blue} blue rows`);
+  check(`${label}: the lower sticky bar appears once`, once(green, 40), `${green} green rows`);
+  const greenAt = measured.column.findIndex((rgb) => near(rgb, [0, 255, 0]));
+  check(
+    `${label}: the lower sticky bar is at its own place`,
+    Math.abs(greenAt - longPageBandTop(20) * s + 40 * s) <= 2,
+    `row ${greenAt}`,
+  );
+  check(
+    `${label}: the header is at the top`,
+    near(measured.column[0] ?? [0, 0, 0, 0], [255, 0, 0]),
+  );
+  checkBands(label, measured, s, longPageBandTop);
 
-    const after = await page.evaluate(() => {
-      const styleOf = (id: string): string =>
-        document.getElementById(id)?.getAttribute('style') ?? '';
-      const computed = (id: string): CSSStyleDeclaration | undefined => {
-        const element = document.getElementById(id);
-        return element === null ? undefined : getComputedStyle(element);
+  const after = await page.evaluate(() => {
+    const styleOf = (id: string): string =>
+      document.getElementById(id)?.getAttribute('style') ?? '';
+    const computed = (id: string): CSSStyleDeclaration | undefined => {
+      const element = document.getElementById(id);
+      return element === null ? undefined : getComputedStyle(element);
+    };
+    return {
+      scrollY: window.scrollY,
+      header: styleOf('header'),
+      sticky: styleOf('sticky'),
+      low: styleOf('sticky-low'),
+      headerVisibility: computed('header')?.visibility,
+      stickyPosition: computed('sticky')?.position,
+      lowPosition: computed('sticky-low')?.position,
+      html: document.documentElement.getAttribute('style') ?? '',
+      body: document.body.getAttribute('style') ?? '',
+      behavior: getComputedStyle(document.documentElement).scrollBehavior,
+    };
+  });
+  check(
+    `${label}: scroll position restored`,
+    after.scrollY === START_SCROLL,
+    String(after.scrollY),
+  );
+  check(
+    `${label}: hidden and unstuck elements restored`,
+    after.header === '' &&
+      after.sticky === '' &&
+      after.low === '' &&
+      after.headerVisibility === 'visible' &&
+      after.stickyPosition === 'sticky' &&
+      after.lowPosition === 'sticky',
+    JSON.stringify(after),
+  );
+  check(
+    `${label}: page styles restored`,
+    after.html === '' && after.body === '' && after.behavior === 'smooth',
+    JSON.stringify(after),
+  );
+
+  // Its image lives in the preview's memory only: a reload finds nothing.
+  await preview.reload();
+  await preview.getByRole('alert').waitFor({ timeout: 10_000 });
+  const gone = await preview.getByRole('alert').innerText();
+  check(`${label}: a reloaded preview says the screenshot is gone`, gone.includes('no longer'));
+  await preview.close();
+
+  if (scale === 1) {
+    await page.goto('chrome://version/');
+    const badge = await worker.evaluate(async () => {
+      const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+      if (tab?.id === undefined) {
+        return { text: 'no tab', title: '' };
+      }
+      const hook = Reflect.get(globalThis, '__ubermenschE2e') as {
+        capture: (tabId: number) => Promise<void>;
       };
+      await hook.capture(tab.id);
       return {
-        scrollY: window.scrollY,
-        header: styleOf('header'),
-        sticky: styleOf('sticky'),
-        low: styleOf('sticky-low'),
-        headerVisibility: computed('header')?.visibility,
-        stickyPosition: computed('sticky')?.position,
-        lowPosition: computed('sticky-low')?.position,
-        html: document.documentElement.getAttribute('style') ?? '',
-        body: document.body.getAttribute('style') ?? '',
-        behavior: getComputedStyle(document.documentElement).scrollBehavior,
+        text: await chrome.action.getBadgeText({ tabId: tab.id }),
+        title: await chrome.action.getTitle({ tabId: tab.id }),
       };
     });
     check(
-      `${label}: scroll position restored`,
-      after.scrollY === START_SCROLL,
-      String(after.scrollY),
+      'chrome:// page refused with the ! badge and the reason',
+      badge.text === '!' && badge.title.includes('does not let extensions'),
+      JSON.stringify(badge),
     );
-    check(
-      `${label}: hidden and unstuck elements restored`,
-      after.header === '' &&
-        after.sticky === '' &&
-        after.low === '' &&
-        after.headerVisibility === 'visible' &&
-        after.stickyPosition === 'sticky' &&
-        after.lowPosition === 'sticky',
-      JSON.stringify(after),
-    );
-    check(
-      `${label}: page styles restored`,
-      after.html === '' && after.body === '' && after.behavior === 'smooth',
-      JSON.stringify(after),
-    );
-
-    // Its image lives in the preview's memory only: a reload finds nothing.
-    await preview.reload();
-    await preview.getByRole('alert').waitFor({ timeout: 10_000 });
-    const gone = await preview.getByRole('alert').innerText();
-    check(`${label}: a reloaded preview says the screenshot is gone`, gone.includes('no longer'));
-    check(`${label}: nothing stored after the reload`, (await storedCount(worker)) === 0);
-    await preview.close();
-
-    if (scale === 1) {
-      await page.goto('chrome://version/');
-      const badge = await worker.evaluate(async () => {
-        const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-        if (tab?.id === undefined) {
-          return { text: 'no tab', title: '' };
-        }
-        const hook = Reflect.get(globalThis, '__ubermenschE2e') as {
-          capture: (tabId: number) => Promise<void>;
-        };
-        await hook.capture(tab.id);
-        return {
-          text: await chrome.action.getBadgeText({ tabId: tab.id }),
-          title: await chrome.action.getTitle({ tabId: tab.id }),
-        };
-      });
-      check(
-        'chrome:// page refused with the ! badge and the reason',
-        badge.text === '!' && badge.title.includes('does not let extensions'),
-        JSON.stringify(badge),
-      );
-    }
-  } finally {
-    await context.close();
   }
 }
 
 /** The bands in a layout other than the document scrolling: each must come out whole. */
-async function checkVariants(scale: number, origin: string): Promise<void> {
-  const { context, worker } = await launchWithExtension({ scale });
-  try {
-    const page = context.pages()[0] ?? (await context.newPage());
-    for (const [route, title] of [
-      ['/quirks.html', 'Quirks page'],
-      ['/fixed-app.html', 'Fixed app'],
-      ['/body-scroll.html', 'Body scroller'],
-    ] as const) {
-      const url = `${origin}${route}`;
-      await page.goto(url);
-      const label = `${route.slice(1, -5)} at scale ${scale}`;
-      // The quirks page goes through the bare tab too: url and title come from the page itself.
-      const bare = route === '/quirks.html';
-      const preview = await capture(context, worker, url, bare ? 'captureBare' : 'capture');
-      await preview.getByRole('button', { name: 'Download' }).waitFor({ timeout: 10_000 });
-      const measured = await measureLast(worker);
-      const s = await page.evaluate(() => window.devicePixelRatio);
-      const total = measured.heights.reduce((sum, height) => sum + height, 0);
-      check(`${label}: the whole 4000px`, total === Math.floor(4000 * s), `${total}`);
-      checkBands(label, measured, s, (index) => index * 100);
-      if (bare) {
-        check(
-          `${label}: a tab without url or title is named by the page`,
-          measured.url === url && measured.title === title,
-          JSON.stringify({ url: measured.url, title: measured.title }),
-        );
-      }
-      const restored = await page.evaluate(() =>
-        [document.documentElement, document.body, ...document.querySelectorAll('body *')].every(
-          (element) =>
-            element === null ||
-            element.getAttribute('style') === null ||
-            !/visibility|scroll-behavior|scrollbar|position/.test(
-              element.getAttribute('style') ?? '',
-            ),
-        ),
+async function checkVariants(
+  { context, worker }: ExtensionBrowser,
+  scale: number,
+  origin: string,
+): Promise<void> {
+  const page = context.pages()[0] ?? (await context.newPage());
+  for (const [route, title] of [
+    ['/quirks.html', 'Quirks page'],
+    ['/fixed-app.html', 'Fixed app'],
+    ['/body-scroll.html', 'Body scroller'],
+  ] as const) {
+    const url = `${origin}${route}`;
+    await page.goto(url);
+    const label = `${route.slice(1, -5)} at scale ${scale}`;
+    // The quirks page goes through the bare tab too: url and title come from the page itself.
+    const bare = route === '/quirks.html';
+    const preview = await capture(context, worker, url, bare ? 'captureBare' : 'capture');
+    await preview.getByRole('button', { name: 'Download' }).waitFor({ timeout: 10_000 });
+    const measured = await measureLast(worker);
+    const s = await page.evaluate(() => window.devicePixelRatio);
+    const total = measured.heights.reduce((sum, height) => sum + height, 0);
+    check(`${label}: the whole 4000px`, total === Math.floor(4000 * s), `${total}`);
+    checkBands(label, measured, s, (index) => index * 100);
+    if (bare) {
+      check(
+        `${label}: a tab without url or title is named by the page`,
+        measured.url === url && measured.title === title,
+        JSON.stringify({ url: measured.url, title: measured.title }),
       );
-      check(`${label}: page styles restored`, restored);
-      await preview.close();
     }
-  } finally {
-    await context.close();
+    const restored = await page.evaluate(() =>
+      [document.documentElement, document.body, ...document.querySelectorAll('body *')].every(
+        (element) =>
+          element === null ||
+          element.getAttribute('style') === null ||
+          !/visibility|scroll-behavior|scrollbar|position/.test(
+            element.getAttribute('style') ?? '',
+          ),
+      ),
+    );
+    check(`${label}: page styles restored`, restored);
+    await preview.close();
+  }
+}
+
+/** Where the image first differs from what it should show; empty when every row is right. */
+function firstDifference(column: Rgba[], wanted: CaptureCase, view: number, scale: number): string {
+  let edge = 0;
+  for (const [rows, colour] of wanted.shows(view)) {
+    // A row that an edge runs through at a fractional scale may show either colour.
+    const from = Math.ceil(edge * scale);
+    edge += rows;
+    for (let row = from; row < Math.floor(edge * scale); row += 1) {
+      const shown = column[row];
+      if (shown === undefined) {
+        return wanted.endless === true ? '' : `only ${column.length} rows, no ${colour.join()}`;
+      }
+      if (!near(shown, colour)) {
+        return `row ${row} of ${column.length} is ${shown.join()}, not ${colour.join()}`;
+      }
+    }
+  }
+  const height = Math.floor(edge * scale);
+  return height === column.length ? '' : `${column.length} rows, not ${height}`;
+}
+
+/** What a capture left in the page: every style it sets is an important one, the cases have none. */
+function leftBehind(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const roots = [document, ...((Reflect.get(window, 'roots') as ShadowRoot[] | undefined) ?? [])];
+    return roots
+      .flatMap((root) => Array.from(root.querySelectorAll('[style*="important"]')))
+      .map((element) => `${element.localName}: ${element.getAttribute('style')}`);
+  });
+}
+
+async function checkCase(
+  { context, worker }: ExtensionBrowser,
+  page: Page,
+  origin: string,
+  wanted: CaptureCase,
+): Promise<void> {
+  const url = `${origin}/case/${CASES.indexOf(wanted)}`;
+  await page.goto(url, { waitUntil: 'commit' });
+  await page.waitForFunction(() => document.querySelector('script') !== null);
+  const started = Date.now();
+  const preview = await capture(context, worker, url);
+  const seconds = ((Date.now() - started) / 1000).toFixed(1);
+  await preview.getByRole('button', { name: /^Download/ }).waitFor({ timeout: 10_000 });
+  const note = await preview.getByRole('note').allInnerTexts();
+  const { column } = await measureLast(worker, wanted.at);
+  await preview.close();
+  const [view, scale] = await page.evaluate(
+    () => [window.innerHeight, window.devicePixelRatio] as const,
+  );
+  const wrong = firstDifference(column, wanted, view, scale);
+  const label = `${wanted.name} at scale ${scale}`;
+  check(`${label}: every row (${seconds} s)`, wrong === '', wrong);
+  const cut = note.some((text) => text.startsWith('Only the first'));
+  check(`${label}: says so when it is cut`, cut === (wanted.endless === true), note.join());
+  const left = await leftBehind(page);
+  const top = await page.evaluate(() => window.scrollY);
+  check(
+    `${label}: the page is as it was`,
+    left.length === 0 && top === 0,
+    `${left.join('; ')} at ${top}`,
+  );
+}
+
+/** Captures that must stop, each with its reason on the icon and the page as it was. */
+async function checkStopped({ context, worker }: ExtensionBrowser, page: Page, origin: string) {
+  const url = `${origin}/stopped.html`;
+  for (const { name, reason, when, happens } of STOPPED) {
+    await page.goto(url);
+    const tabId = await worker.evaluate(async (pageUrl) => {
+      const [tab] = await chrome.tabs.query({ url: pageUrl });
+      return tab?.id ?? -1;
+    }, url);
+    const setZoom = (factor: number): Promise<void> =>
+      worker.evaluate(
+        async ([id, zoom]) => {
+          await chrome.tabs.setZoom(id, zoom);
+        },
+        [tabId, factor] as const,
+      );
+    if (when === 'before') {
+      await happens(page, setZoom);
+    }
+    const ended = worker.evaluate(async (id) => {
+      const hook = Reflect.get(globalThis, '__ubermenschE2e') as {
+        capture: (tab: number) => Promise<void>;
+      };
+      await hook.capture(id);
+      return {
+        text: await chrome.action.getBadgeText({ tabId: id }),
+        title: await chrome.action.getTitle({ tabId: id }),
+      };
+    }, tabId);
+    if (when === 'during') {
+      await page.waitForTimeout(1200);
+      await happens(page, setZoom);
+    }
+    const badge = await ended;
+    const previews = context.pages().filter((other) => other.url().includes('/capture.html'));
+    check(
+      `${name}: no image, and the reason on the icon`,
+      badge.text === '!' && badge.title.includes(reason) && previews.length === 0,
+      JSON.stringify({ ...badge, previews: previews.length }),
+    );
+    const left = await leftBehind(page);
+    check(`${name}: the page is as it was`, left.length === 0, left.join('; '));
+    await setZoom(1);
+  }
+}
+
+/** A page left half way and gone back to: Chrome shows it as it was left, without loading it. */
+async function checkBack({ worker }: ExtensionBrowser, page: Page, origin: string): Promise<void> {
+  const url = `${origin}/stopped.html`;
+  await page.goto(url);
+  await page.evaluate(() => {
+    addEventListener('pageshow', (event) => {
+      Reflect.set(window, 'kept', event.persisted);
+    });
+  });
+  const ended = worker.evaluate(async (pageUrl) => {
+    const [tab] = await chrome.tabs.query({ url: pageUrl });
+    const hook = Reflect.get(globalThis, '__ubermenschE2e') as {
+      capture: (tab: number) => Promise<void>;
+    };
+    await hook.capture(tab?.id ?? -1);
+  }, url);
+  await page.waitForFunction(() => window.scrollY > 0);
+  await page.waitForTimeout(100);
+  const changed = await leftBehind(page);
+  await page.evaluate(
+    (other) => {
+      location.href = other;
+    },
+    `${origin.replace('127.0.0.1', 'localhost')}/other.html`,
+  );
+  await ended;
+  await page.evaluate(() => {
+    history.back();
+  });
+  await page.waitForURL(url, { waitUntil: 'commit' });
+  await page.waitForFunction(() => Reflect.get(window, 'kept') !== undefined);
+  const kept = await page.evaluate(() => Reflect.get(window, 'kept') === true);
+  const left = await leftBehind(page);
+  check(
+    'Back to a page that was left half way shows it as it was',
+    changed.length > 0 && kept && left.length === 0,
+    JSON.stringify({ changed: changed.length, kept, left }),
+  );
+}
+
+async function checkCases(browser: ExtensionBrowser, origin: string, cases: CaptureCase[]) {
+  const page = browser.context.pages()[0] ?? (await browser.context.newPage());
+  for (const wanted of cases) {
+    await checkCase(browser, page, origin, wanted).catch((err: unknown) => {
+      check(`${wanted.name}: captured`, false, err instanceof Error ? err.message : String(err));
+    });
   }
 }
 
 async function main(): Promise<void> {
   await buildE2e();
   const fixtures = await serveFixtures();
-  try {
-    for (const scale of [1, 2, 1.25]) {
-      await checkLongPage(scale, fixtures.origin);
+  const { origin } = fixtures;
+  // Each browser starts on its own, because for a moment that sets the test browser's language, but
+  // they run side by side.
+  let starting: Promise<unknown> = Promise.resolve();
+  const inBrowser = async (
+    options: Parameters<typeof launchWithExtension>[0],
+    run: (browser: ExtensionBrowser) => Promise<void>,
+  ): Promise<void> => {
+    const start = starting.then(() => launchWithExtension(options));
+    starting = start.catch(() => undefined);
+    const browser = await start;
+    try {
+      await run(browser);
+    } finally {
+      await browser.context.close();
     }
-    for (const scale of [1, 1.25]) {
-      await checkVariants(scale, fixtures.origin);
+  };
+  const only = process.argv[2];
+  try {
+    if (only !== undefined) {
+      const some = CASES.filter(({ name }) => name.includes(only));
+      for (const scale of [1, 1.25]) {
+        await inBrowser({ scale }, (browser) => checkCases(browser, origin, some));
+      }
+    } else {
+      await Promise.all([
+        (async () => {
+          for (const scale of [1, 2, 1.25]) {
+            await inBrowser({ scale }, (browser) => checkLongPage(browser, scale, origin));
+          }
+        })(),
+        (async () => {
+          for (const scale of [1, 1.25]) {
+            await inBrowser({ scale }, (browser) => checkVariants(browser, scale, origin));
+          }
+          await inBrowser({ backForwardCache: true }, async (browser) => {
+            const page = browser.context.pages()[0] ?? (await browser.context.newPage());
+            await checkBack(browser, page, origin);
+            await checkStopped(browser, page, origin);
+          });
+        })(),
+        ...[1, 1.25].map((scale) =>
+          inBrowser({ scale }, (browser) => checkCases(browser, origin, CASES)),
+        ),
+      ]);
     }
   } finally {
     fixtures.close();

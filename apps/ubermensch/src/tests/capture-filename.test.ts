@@ -27,6 +27,18 @@ describe('titleSlug', () => {
   it('cuts a long title to 80 characters', () => {
     expect([...titleSlug('word '.repeat(50))].length).toBeLessThanOrEqual(80);
   });
+
+  it('cuts it to 200 bytes too, so Chrome never cuts off the date and the number', () => {
+    const bytes = (text: string): number => new TextEncoder().encode(text).length;
+    for (const title of ['設計'.repeat(60), '긴 제목 '.repeat(40), '🗂️ '.repeat(60)]) {
+      const name = captureFilename(title, WHEN, 'png', 11, 12);
+      expect(bytes(titleSlug(title))).toBeLessThanOrEqual(200);
+      expect(bytes(name)).toBeLessThan(240);
+      expect(name).toMatch(/-20261203-0905-12\.png$/);
+      expect(name).not.toContain('\uFFFD');
+    }
+    expect([...titleSlug('設計'.repeat(60))]).toHaveLength(66);
+  });
 });
 
 describe('captureFilename', () => {

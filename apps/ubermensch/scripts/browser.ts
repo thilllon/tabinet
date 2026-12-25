@@ -119,6 +119,8 @@ export async function launchWithExtension(options: {
   locale?: string;
   window?: { width: number; height: number };
   args?: string[];
+  /** Keep pages that were left ready for Back, as a person's Chrome does; Playwright turns it off. */
+  backForwardCache?: boolean;
 }): Promise<ExtensionBrowser> {
   const { scale = 1, locale = 'en', window = { width: 1000, height: 700 }, args = [] } = options;
   const profile = mkdtempSync(path.join(tmpdir(), 'ubermensch-e2e-'));
@@ -127,6 +129,9 @@ export async function launchWithExtension(options: {
     .launchPersistentContext(profile, {
       headless: true,
       ...chromiumBinary(),
+      ...(options.backForwardCache === true
+        ? { ignoreDefaultArgs: ['--disable-back-forward-cache'] }
+        : {}),
       viewport: null,
       env: { ...process.env, LANGUAGE: locale },
       args: [
