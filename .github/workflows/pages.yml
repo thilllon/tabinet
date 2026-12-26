@@ -9,15 +9,17 @@ on:
     branches: ['main']
     paths:
       - 'site/**'
-      - 'assets/**'
-      - 'public/img/**'
+      - 'apps/tabinet/assets/**'
+      - 'apps/tabinet/public/img/**'
       # The site's languages are the extension's: SUPPORTED_LOCALES and their names.
-      - 'src/constants.ts'
-      - 'PRIVACY_POLICY.md'
+      - 'apps/tabinet/src/constants.ts'
+      - 'apps/tabinet/PRIVACY_POLICY.md'
       # The Übermensch pages render its policy and show its screenshots and logo.
       - 'apps/ubermensch/PRIVACY_POLICY.md'
       - 'apps/ubermensch/assets/**'
       - 'apps/ubermensch/public/img/**'
+      # The support page shows the extension's version.
+      - 'apps/tabinet/package.json'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'

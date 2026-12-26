@@ -1,0 +1,2794 @@
+{
+  "extName": {
+    "message": "Tabinet: Tab Organizer & Sessions",
+    "description": "The extension name in Chrome and the Chrome Web Store title: the brand \"Tabinet\" (never translated), a colon, then a short description of what it is. At most 75 characters."
+  },
+  "appName": {
+    "message": "Tabinet",
+    "description": "Do not translate. The brand name alone, shown in the page header and the browser tab title."
+  },
+  "extDescription": {
+    "message": "Sort every tab by site in one click, then save and restore whole windows as sessions. Works offline; sync is optional, encrypted.",
+    "description": "The store summary and the line under the name at chrome://extensions. At most 132 characters."
+  },
+  "localeCode": {
+    "message": "en",
+    "description": "Do not translate. The language code of this file itself (en, es, ko, ja), not a word: it picks the plural rules and number formats that match this file's text, also when Chrome falls back to it for a language the extension does not ship."
+  },
+  "actionTitle": {
+    "message": "Tabinet: click to sort tabs, right-click for sessions",
+    "description": "Tooltip of the toolbar icon. Teaches the two gestures."
+  },
+  "cmdSaveSession": {
+    "message": "Save the current window as a session",
+    "description": "Keyboard command, listed at chrome://extensions/shortcuts."
+  },
+  "cmdOpenDashboard": {
+    "message": "Open Tabinet",
+    "description": "Keyboard command that opens the app page."
+  },
+  "cmdAssembleTabs": {
+    "message": "Assemble! (move every window's tabs into this one)",
+    "description": "Keyboard command and right-click menu item: the action name, then what it does in brackets."
+  },
+  "cmdPauseYoutube": {
+    "message": "Pause all YouTube videos",
+    "description": "Keyboard command (listed at chrome://extensions/shortcuts) and item in the toolbar icon's right-click menu: pauses the video in every YouTube tab of every window. Menu item, keep it short (under 40 characters)."
+  },
+  "cmdOpenNotes": {
+    "message": "YouTube notes",
+    "description": "Keyboard command (listed at chrome://extensions/shortcuts), item in the toolbar icon's right-click menu, button on the app page and title of the side panel: opens the side panel where the person takes timestamped notes on the YouTube video in the active tab. Menu item, keep it short (under 30 characters)."
+  },
+  "assembleName": {
+    "message": "Assemble!",
+    "description": "Short name of the action that moves every window's tabs into the current one. Shown on a button."
+  },
+  "commonCancel": {
+    "message": "Cancel",
+    "description": "Button that closes a dialog without doing anything."
+  },
+  "commonSentenceJoin": {
+    "message": "$1 $2",
+    "description": "How two complete sentences stand side by side in one text. $1 and $2 are full sentences. Most languages put a space between them; languages written without spaces (Japanese) put nothing."
+  },
+  "commonFactJoin": {
+    "message": "$1 · $2",
+    "description": "How two short facts are separated on one line, such as \"3 windows · 87 tabs\". $1 and $2 are the facts (either may itself be a joined list). Keep the middle dot separator unless your language uses another."
+  },
+  "commonLoading": {
+    "message": "Loading…",
+    "description": "Shown while something (a session's tabs, the saved sessions, the open windows) is being read."
+  },
+  "commonClose": {
+    "message": "Close",
+    "description": "Button or label that closes a dialog or panel."
+  },
+  "commonDelete": {
+    "message": "Delete",
+    "description": "Button that deletes something."
+  },
+  "commonSave": {
+    "message": "Save",
+    "description": "Button that saves."
+  },
+  "commonOpen": {
+    "message": "Open",
+    "description": "Button that opens something."
+  },
+  "tabCount_one": {
+    "message": "$1 tab",
+    "description": "A number of browser tabs. $1 is the formatted count."
+  },
+  "tabCount_other": {
+    "message": "$1 tabs",
+    "description": "A number of browser tabs. $1 is the formatted count."
+  },
+  "windowCount_one": {
+    "message": "$1 window",
+    "description": "A number of browser windows. $1 is the formatted count."
+  },
+  "windowCount_other": {
+    "message": "$1 windows",
+    "description": "A number of browser windows. $1 is the formatted count."
+  },
+  "settingsTitle": {
+    "message": "Settings",
+    "description": "Title of the Settings dialog."
+  },
+  "settingsSubtitle": {
+    "message": "Changes save as you make them.",
+    "description": "Line under the Settings dialog title: there is no Save button, every change is stored at once."
+  },
+  "settingsLanguage": {
+    "message": "Language",
+    "description": "Accessible name of the language dropdown in the Settings dialog's title row (next to the close button)."
+  },
+  "settingsLanguageAuto": {
+    "message": "Automatic (Chrome's language)",
+    "description": "First choice of the language dropdown in Settings: the extension follows the language Chrome is displayed in. The other choices are the languages' own names and are not translated."
+  },
+  "settingsLanguageTitle": {
+    "message": "Language of this page and the icon's right-click menu. “Automatic” follows Chrome's language.",
+    "description": "Tooltip of the language dropdown in Settings. The extension's name and the keyboard shortcut descriptions at chrome://extensions always follow Chrome's language, so this does not mention them."
+  },
+  "settingsSaved": {
+    "message": "Setting saved",
+    "description": "Short toast shown after any setting was stored."
+  },
+  "settingsSaveFailed": {
+    "message": "Could not save that setting: $1",
+    "description": "Error line shown when Chrome refused to store a setting. $1 is Chrome's own error message (usually English) or the word for an unknown error."
+  },
+  "settingsSaveFailedPlain": {
+    "message": "Could not save that setting.",
+    "description": "Error line shown when Chrome refused to store a setting and gave no reason this page can explain in the UI language."
+  },
+  "settingsUnknownError": {
+    "message": "unknown",
+    "description": "Fills the error message of settingsSaveFailed when Chrome gave no reason. One lower-case word."
+  },
+  "settingsAdvanced": {
+    "message": "Advanced",
+    "description": "Label of a fold in the Settings dialog that hides the settings people rarely change. One short word."
+  },
+  "settingsAdvancedToggle": {
+    "message": "Show or hide more settings",
+    "description": "Tooltip of the Advanced fold in the Settings dialog."
+  },
+  "settingsSortingTitle": {
+    "message": "Sorting",
+    "description": "Heading of the Settings section about sorting tabs."
+  },
+  "settingsSortingDescription": {
+    "message": "What clicking the toolbar icon does.",
+    "description": "Explanation under the Sorting heading in Settings."
+  },
+  "settingsYoutubeTitle": {
+    "message": "YouTube",
+    "description": "Heading of the Settings section about pausing YouTube videos. The site name; keep it as is unless your language writes it differently."
+  },
+  "settingsYoutubeDescription": {
+    "message": "Right-click the icon and choose “$1”, or press its shortcut, to pause the video in every YouTube tab of every window. Each video keeps its place, and nothing starts playing again.",
+    "description": "Explanation under the YouTube heading in Settings. $1 is the right-click menu item (cmdPauseYoutube), quoted."
+  },
+  "settingsYoutubeAccess": {
+    "message": "Access to YouTube",
+    "description": "Label of the switch in Settings (and in the YouTube notes side panel) that grants or removes access to YouTube (needed to pause videos and for YouTube notes)."
+  },
+  "settingsYoutubeAccessOffHint": {
+    "message": "Not allowed yet. Needed to pause videos; Chrome asks you first. Tabinet only pauses videos and, for YouTube notes, reads the video's time and title, moves it to a note's time and, when you ask, takes a screenshot of it.",
+    "description": "Grey hint under \"Access to YouTube\" while the access is not granted."
+  },
+  "settingsYoutubeAccessOnHint": {
+    "message": "Allowed. Choose “$1” in the icon's right-click menu, or press its shortcut, to pause every video. Tabinet only pauses videos and, for YouTube notes, reads the video's time and title, moves it to a note's time and, when you ask, takes a screenshot of it.",
+    "description": "Grey hint under \"Access to YouTube\" once the access is granted. $1 is the right-click menu item (cmdPauseYoutube), quoted."
+  },
+  "settingsYoutubeAccessAskedHint": {
+    "message": "“$1” needs this access first. Allow it here, then choose “$1” again or press its shortcut. Tabinet only pauses videos and, for YouTube notes, reads the video's time and title, moves it to a note's time and, when you ask, takes a screenshot of it.",
+    "description": "Grey hint under \"Access to YouTube\" when the person arrived from the menu item or shortcut without the access yet: explains why Settings opened. $1 (twice) is the right-click menu item (cmdPauseYoutube), quoted."
+  },
+  "settingsYoutubeAllowed": {
+    "message": "Access to YouTube allowed. Choose “$1” again to pause the videos.",
+    "description": "Short notice after the person allowed access to youtube.com in Chrome's prompt: tells them to run the command again. $1 is the right-click menu item (cmdPauseYoutube), quoted."
+  },
+  "settingsYoutubeDeclined": {
+    "message": "Access to YouTube was not allowed, so no video can be paused yet.",
+    "description": "Short notice after the person declined Chrome's prompt for access to youtube.com."
+  },
+  "settingsYoutubeAccessFailed": {
+    "message": "Chrome did not change the access to YouTube. Try again.",
+    "description": "Error line shown when Chrome refused to grant or remove the access to youtube.com."
+  },
+  "settingsSortBy": {
+    "message": "Sort by",
+    "description": "Label of the dropdown that chooses how tabs are ordered."
+  },
+  "settingsSortByTitle": {
+    "message": "How tabs are ordered when you click the toolbar icon",
+    "description": "Tooltip of the Sort by dropdown in Settings."
+  },
+  "settingsSortByUrl": {
+    "message": "By URL",
+    "description": "Sort by dropdown option: order tabs by their web address. Short."
+  },
+  "settingsSortByTitleOption": {
+    "message": "By title",
+    "description": "Sort by dropdown option: order tabs alphabetically by page title. Short."
+  },
+  "settingsSortByCustom": {
+    "message": "Custom",
+    "description": "Sort by dropdown option: group tabs by site with the options shown under it. Short."
+  },
+  "settingsTabGroups": {
+    "message": "Tab groups",
+    "description": "Label of the dropdown that decides which tabs count as the same site when sorting by Custom."
+  },
+  "settingsTabGroupsHint": {
+    "message": "What counts as the same site.",
+    "description": "Grey hint under the Tab groups setting."
+  },
+  "settingsGroupingSubdomain": {
+    "message": "By full hostname",
+    "description": "Tab groups dropdown option: mail.example.com and www.example.com are different sites. Short."
+  },
+  "settingsGroupingDomain": {
+    "message": "By domain",
+    "description": "Tab groups dropdown option: every subdomain of example.com is one site. Short."
+  },
+  "settingsGroupingDirection": {
+    "message": "Grouping direction",
+    "description": "Label of the dropdown that chooses which end of the tab strip decides the order of the site groups."
+  },
+  "settingsGroupingDirectionHint": {
+    "message": "Which end of the tab strip decides the order of the sites.",
+    "description": "Grey hint under the Grouping direction setting."
+  },
+  "settingsGroupFromLeft": {
+    "message": "Left to right",
+    "description": "Grouping direction dropdown option. Short."
+  },
+  "settingsGroupFromRight": {
+    "message": "Right to left",
+    "description": "Grouping direction dropdown option. Short."
+  },
+  "settingsPreserveOrder": {
+    "message": "Preserve order within groups",
+    "description": "Label of a switch: keep each site's tabs in their current order instead of sorting them."
+  },
+  "settingsPreserveOrderHint": {
+    "message": "Keep each site’s tabs in the order you opened them.",
+    "description": "Grey hint under the Preserve order within groups switch."
+  },
+  "settingsDuplicateTabs": {
+    "message": "Duplicate tabs",
+    "description": "Label of the dropdown that chooses what happens to tabs with the same address."
+  },
+  "settingsDuplicateTabsHint": {
+    "message": "When the same address is open more than once.",
+    "description": "Grey hint under the Duplicate tabs setting."
+  },
+  "settingsDuplicateKeepOne": {
+    "message": "Keep one",
+    "description": "Duplicate tabs dropdown option: close the extra copies. Short."
+  },
+  "settingsDuplicateKeepAll": {
+    "message": "Keep all",
+    "description": "Duplicate tabs dropdown option: leave them alone. Short."
+  },
+  "settingsDuplicateGroup": {
+    "message": "Group them",
+    "description": "Duplicate tabs dropdown option: put the copies in one tab group. Short."
+  },
+  "settingsSortingAdvancedDescription": {
+    "message": "Pinned tabs, suspended tabs",
+    "description": "Small grey text beside the Advanced fold of the Sorting section, listing what is inside."
+  },
+  "settingsSortPinned": {
+    "message": "Sort pinned tabs",
+    "description": "Label of a switch in Settings."
+  },
+  "settingsSortPinnedHint": {
+    "message": "Off: pinned tabs stay exactly where they are.",
+    "description": "Grey hint under the Sort pinned tabs switch."
+  },
+  "settingsGroupSuspended": {
+    "message": "Group suspended tabs together",
+    "description": "Label of a switch in Settings. Suspended tabs are pages unloaded by a tab suspender extension."
+  },
+  "settingsGroupSuspendedHint": {
+    "message": "On: suspended tabs move to the front as one block.",
+    "description": "Grey hint under the Group suspended tabs together switch."
+  },
+  "settingsSessionsTitle": {
+    "message": "Sessions",
+    "description": "Heading of the Settings section about saved sessions and automatic snapshots."
+  },
+  "settingsSessionsDescription": {
+    "message": "Automatic snapshots are the safety net behind a crash or a closed window. They stay on this device.",
+    "description": "Explanation under the Sessions heading in Settings."
+  },
+  "settingsSessionsAdvancedDescription": {
+    "message": "Interval, how many to keep, loading",
+    "description": "Small grey text beside the Advanced fold of the Sessions section, listing what is inside."
+  },
+  "settingsAutoSnapshots": {
+    "message": "Automatic snapshots",
+    "description": "Label of the switch that turns timed snapshots of the open windows on or off."
+  },
+  "settingsAutoSnapshotsTitle": {
+    "message": "Save what is open on a timer, without asking",
+    "description": "Tooltip of the Automatic snapshots switch."
+  },
+  "settingsSnapshotInterval": {
+    "message": "Snapshot interval",
+    "description": "Label of the dropdown that chooses how often a snapshot is taken."
+  },
+  "settingsSnapshotIntervalHint": {
+    "message": "Custom: $1 to $2 minutes.",
+    "description": "Grey hint under Snapshot interval: the range a typed-in custom interval may take. $1 is the smallest number of minutes, $2 the largest."
+  },
+  "settingsIntervalEvery_one": {
+    "message": "Every minute",
+    "description": "Snapshot interval dropdown option for one minute. $1 is the formatted number of minutes (1) and may be left out."
+  },
+  "settingsIntervalEvery_other": {
+    "message": "Every $1 minutes",
+    "description": "Snapshot interval dropdown option. $1 is the formatted number of minutes."
+  },
+  "settingsIntervalCustom": {
+    "message": "Custom",
+    "description": "Snapshot interval dropdown option that shows a field to type any number of minutes. Short."
+  },
+  "settingsIntervalCustomLabel": {
+    "message": "Custom snapshot interval in minutes",
+    "description": "Screen-reader label of the number field for a custom snapshot interval."
+  },
+  "settingsMinutesUnit": {
+    "message": "minutes",
+    "description": "Unit shown right after the number field of a custom snapshot interval. One short word."
+  },
+  "settingsKeepLast": {
+    "message": "Keep last",
+    "description": "Label in front of the number field for how many automatic snapshots are kept; the field is followed by settingsSnapshotsUnit."
+  },
+  "settingsKeepLastHint": {
+    "message": "Older snapshots are removed first. The ones marked “recovered” or “kept” are never counted.",
+    "description": "Grey hint under the Keep last setting."
+  },
+  "settingsSnapshotsUnit": {
+    "message": "snapshots",
+    "description": "Unit shown right after the number field of the Keep last setting. One short word."
+  },
+  "settingsLazyRestore": {
+    "message": "Lazy restore",
+    "description": "Label of the dropdown that chooses whether restored tabs load only when visited."
+  },
+  "settingsLazyRestoreHint": {
+    "message": "Opens tabs without loading them until you visit them.",
+    "description": "Grey hint under the Lazy restore setting."
+  },
+  "settingsLazyAuto": {
+    "message": "Automatic (over $1 tabs)",
+    "description": "Lazy restore dropdown option: only when a session has more tabs than $1, the formatted threshold (POLICY.restore.lazyAboveTabs in src/constants.ts)."
+  },
+  "settingsLazyAlways": {
+    "message": "Always",
+    "description": "Lazy restore dropdown option. Short."
+  },
+  "settingsLazyNever": {
+    "message": "Never",
+    "description": "Lazy restore dropdown option. Short."
+  },
+  "settingsBackupTitle": {
+    "message": "Backup",
+    "description": "Heading of the Settings section about exporting and importing sessions."
+  },
+  "settingsBackupDescription": {
+    "message": "Sessions live on this device only. Export a file to move them somewhere else.",
+    "description": "Explanation under the Backup heading in Settings."
+  },
+  "settingsBackupDescriptionSynced": {
+    "message": "Saved sessions, memos and notes sync when you are signed in; snapshots stay on this device. Export here saves sessions and snapshots.",
+    "description": "Settings > Backup, section description shown instead of settingsBackupDescription when cloud sync is available in this build."
+  },
+  "settingsExportEverything": {
+    "message": "Export everything",
+    "description": "Label of the row with the button that exports every session to a file."
+  },
+  "settingsExportEverythingHint": {
+    "message": "Saved sessions and snapshots, as one JSON file.",
+    "description": "Grey hint under Export everything. Keep JSON as it is."
+  },
+  "settingsExportButton": {
+    "message": "Export",
+    "description": "Button that starts the export (a choice follows). Short."
+  },
+  "settingsImport": {
+    "message": "Import",
+    "description": "Label of the row with the button that imports sessions from a file or pasted text."
+  },
+  "settingsImportHint": {
+    "message": "JSON, bookmark HTML, a Markdown list or plain URLs.",
+    "description": "Grey hint under Import: the formats it reads. Keep JSON, HTML, Markdown and URLs as they are."
+  },
+  "settingsImportButton": {
+    "message": "Import",
+    "description": "Button that opens the import dialog. Short."
+  },
+  "settingsBackupAdvancedDescription": {
+    "message": "Storage used, delete everything",
+    "description": "Small grey text beside the Advanced fold of the Backup section, listing what is inside."
+  },
+  "settingsShortcutsTitle": {
+    "message": "Keyboard shortcuts",
+    "description": "Heading of the Settings section listing the extension's keyboard commands."
+  },
+  "settingsShortcutsDescription": {
+    "message": "The keys Chrome has set for each command. Change them in Chrome.",
+    "description": "One line under the Keyboard shortcuts heading in Settings."
+  },
+  "settingsSortCommand": {
+    "message": "Sort the tabs in this window (same as clicking the icon)",
+    "description": "Name of the keyboard command that sorts, in the shortcuts list."
+  },
+  "settingsUnnamedCommand": {
+    "message": "Unnamed command",
+    "description": "Shortcuts list: a command Chrome reported without any name."
+  },
+  "settingsShortcutNotSet": {
+    "message": "Not set",
+    "description": "Shortcuts list: the command has no key. Short."
+  },
+  "settingsShortcutSuggestedHint": {
+    "message": "Suggested key: $1",
+    "description": "Grey hint under an unbound command in the shortcuts list. $1 is the key, e.g. Alt + Shift + A."
+  },
+  "settingsShortcutsLoading": {
+    "message": "Reading the shortcuts from Chrome…",
+    "description": "Shown while Chrome has not yet reported the keyboard shortcuts."
+  },
+  "settingsShortcutsFailed": {
+    "message": "Chrome did not report the shortcuts. Open its shortcut page to see them.",
+    "description": "Shown when Chrome could not list the keyboard shortcuts."
+  },
+  "settingsChangeInChrome": {
+    "message": "Change in Chrome",
+    "description": "Button that opens Chrome's keyboard shortcuts page. Short."
+  },
+  "settingsChangeInChromeTitle": {
+    "message": "Open Chrome's keyboard shortcuts page",
+    "description": "Tooltip of the Change in Chrome button."
+  },
+  "settingsKeyCommand": {
+    "message": "Command",
+    "description": "Name of the Mac Command key (⌘) as printed on keyboards in this language. Shown in a small key chip."
+  },
+  "settingsKeyControl": {
+    "message": "Control",
+    "description": "Name of the Mac Control key (⌃) as printed on keyboards in this language. Shown in a small key chip."
+  },
+  "settingsKeyOption": {
+    "message": "Option",
+    "description": "Name of the Mac Option key (⌥) as printed on keyboards in this language. Shown in a small key chip."
+  },
+  "settingsKeyCtrl": {
+    "message": "Ctrl",
+    "description": "Name of the Ctrl key on Windows, Linux and ChromeOS keyboards. Shown in a small key chip."
+  },
+  "settingsKeyAlt": {
+    "message": "Alt",
+    "description": "Name of the Alt key on Windows, Linux and ChromeOS keyboards. Shown in a small key chip."
+  },
+  "settingsKeyShift": {
+    "message": "Shift",
+    "description": "Name of the Shift key as printed on keyboards in this language. Shown in a small key chip."
+  },
+  "settingsKeySearch": {
+    "message": "Search",
+    "description": "Name of the ChromeOS Search key. Shown in a small key chip."
+  },
+  "settingsKeyNameComma": {
+    "message": "Comma",
+    "description": "Name of the comma key as printed on keyboards in this language. Shown in a small key chip of a keyboard shortcut."
+  },
+  "settingsKeyNamePeriod": {
+    "message": "Period",
+    "description": "Name of the period (full stop) key as printed on keyboards in this language. Shown in a small key chip of a keyboard shortcut."
+  },
+  "settingsKeyNameSpace": {
+    "message": "Space",
+    "description": "Name of the space bar as printed on keyboards in this language. Shown in a small key chip of a keyboard shortcut."
+  },
+  "settingsKeyNameUp": {
+    "message": "Up Arrow",
+    "description": "Name of the up arrow key as printed on keyboards in this language. Shown in a small key chip of a keyboard shortcut."
+  },
+  "settingsKeyNameDown": {
+    "message": "Down Arrow",
+    "description": "Name of the down arrow key as printed on keyboards in this language. Shown in a small key chip of a keyboard shortcut."
+  },
+  "settingsKeyNameLeft": {
+    "message": "Left Arrow",
+    "description": "Name of the left arrow key as printed on keyboards in this language. Shown in a small key chip of a keyboard shortcut."
+  },
+  "settingsKeyNameRight": {
+    "message": "Right Arrow",
+    "description": "Name of the right arrow key as printed on keyboards in this language. Shown in a small key chip of a keyboard shortcut."
+  },
+  "settingsKeyNameHome": {
+    "message": "Home",
+    "description": "Name of the Home key as printed on keyboards in this language. Shown in a small key chip of a keyboard shortcut."
+  },
+  "settingsKeyNameEnd": {
+    "message": "End",
+    "description": "Name of the End key as printed on keyboards in this language. Shown in a small key chip of a keyboard shortcut."
+  },
+  "settingsKeyNamePageUp": {
+    "message": "Page Up",
+    "description": "Name of the Page Up key as printed on keyboards in this language. Shown in a small key chip of a keyboard shortcut."
+  },
+  "settingsKeyNamePageDown": {
+    "message": "Page Down",
+    "description": "Name of the Page Down key as printed on keyboards in this language. Shown in a small key chip of a keyboard shortcut."
+  },
+  "settingsKeyNameInsert": {
+    "message": "Insert",
+    "description": "Name of the Insert key as printed on keyboards in this language. Shown in a small key chip of a keyboard shortcut."
+  },
+  "settingsKeyNameDelete": {
+    "message": "Delete",
+    "description": "Name of the Delete key as printed on keyboards in this language. Shown in a small key chip of a keyboard shortcut."
+  },
+  "settingsKeyNameTab": {
+    "message": "Tab",
+    "description": "Name of the Tab key as printed on keyboards in this language. Shown in a small key chip of a keyboard shortcut."
+  },
+  "settingsKeyNameEscape": {
+    "message": "Esc",
+    "description": "Name of the Escape key as printed on keyboards in this language. Shown in a small key chip of a keyboard shortcut."
+  },
+  "settingsKeyNameEnter": {
+    "message": "Enter",
+    "description": "Name of the Enter (Return) key as printed on keyboards in this language. Shown in a small key chip of a keyboard shortcut."
+  },
+  "settingsKeyNameBackspace": {
+    "message": "Backspace",
+    "description": "Name of the Backspace key as printed on keyboards in this language. Shown in a small key chip of a keyboard shortcut."
+  },
+  "settingsKeyNameMediaNextTrack": {
+    "message": "Next Track",
+    "description": "Name of the media key that skips to the next track as printed on keyboards in this language. Shown in a small key chip of a keyboard shortcut."
+  },
+  "settingsKeyNameMediaPlayPause": {
+    "message": "Play/Pause",
+    "description": "Name of the media key that plays or pauses as printed on keyboards in this language. Shown in a small key chip of a keyboard shortcut."
+  },
+  "settingsKeyNameMediaPrevTrack": {
+    "message": "Previous Track",
+    "description": "Name of the media key that goes back to the previous track as printed on keyboards in this language. Shown in a small key chip of a keyboard shortcut."
+  },
+  "settingsKeyNameMediaStop": {
+    "message": "Stop",
+    "description": "Name of the media key that stops playback as printed on keyboards in this language. Shown in a small key chip of a keyboard shortcut."
+  },
+  "sessionDefaultName": {
+    "message": "Session $1 · $2 · $3",
+    "description": "Default name of a saved session, stored with it. $1 is the capture time as 2026-08-29 14:03 (keep as is), $2 is a window count such as \"3 windows\", $3 a tab count such as \"87 tabs\". Keep the · separators."
+  },
+  "sessionSnapshotDefaultName": {
+    "message": "Snapshot $1 · $2 · $3",
+    "description": "Default name of an automatic snapshot. $1 is the capture time as 2026-08-29 14:03 (keep as is), $2 is a window count such as \"3 windows\", $3 a tab count such as \"87 tabs\". Keep the · separators."
+  },
+  "sessionRecoveredName": {
+    "message": "Previous session (recovered) $1",
+    "description": "Name given to the snapshot recovered after a browser restart. $1 is its capture time as 2026-08-29 14:03."
+  },
+  "sessionUnreadableMessage": {
+    "message": "Saved by a newer version of Tabinet. Update to open it.",
+    "description": "Shown in the saved list instead of a session this version cannot read. Tabinet is the extension name."
+  },
+  "sessionUnreadableSchema": {
+    "message": "schema v$1",
+    "description": "Short technical label after the unreadable-session message. $1 is the data format version number, e.g. 2."
+  },
+  "sessionOriginAlarm": {
+    "message": "auto",
+    "description": "Small lowercase label on a snapshot taken automatically on a timer. One short word."
+  },
+  "sessionOriginManual": {
+    "message": "manual",
+    "description": "Small lowercase label on a snapshot taken by clicking the toolbar icon. One short word."
+  },
+  "sessionOriginStartup": {
+    "message": "startup",
+    "description": "Small lowercase label on a snapshot taken when the browser started. One short word."
+  },
+  "sessionOriginRecovered": {
+    "message": "recovered",
+    "description": "Small lowercase label on the snapshot recovered after a browser restart. One short word."
+  },
+  "sessionOriginImport": {
+    "message": "import",
+    "description": "Small lowercase label on a session that came from an imported file. One short word."
+  },
+  "sessionSavedAt": {
+    "message": "saved $1",
+    "description": "Lowercase fragment after the window and tab counts of a session, e.g. \"2 windows · 9 tabs · 4 KB · saved Aug 29, 2026, 14:03\". $1 is the date and time."
+  },
+  "sessionDeleteLabel": {
+    "message": "Delete session",
+    "description": "Tooltip and screen reader label of the trash icon button on a session row."
+  },
+  "sessionDeleteTitle": {
+    "message": "Delete session?",
+    "description": "Title of the dialog that confirms deleting a saved session."
+  },
+  "sessionSnapshotDeleteTitle": {
+    "message": "Delete snapshot?",
+    "description": "Title of the dialog that confirms deleting an automatic snapshot."
+  },
+  "sessionDeleteBody": {
+    "message": "“$1” will be removed from this device. This cannot be undone.",
+    "description": "Body of the delete confirmation dialog. $1 is the session name or the snapshot's date; use the language's quotation marks around it."
+  },
+  "sessionDeleteBodySynced": {
+    "message": "“$1” will be removed from this device and, if you use sync, from the sync server and your other devices at the next sync. This cannot be undone.",
+    "description": "Shown instead of sessionDeleteBody for a saved session when cloud sync is available in this build. $1 is the session name; use the language's quotation marks around it."
+  },
+  "sessionRestoreTitle_one": {
+    "message": "Restore $1 tab?",
+    "description": "Title of the dialog that confirms opening a large session. $1 is the formatted tab count."
+  },
+  "sessionRestoreTitle_other": {
+    "message": "Restore $1 tabs?",
+    "description": "Title of the dialog that confirms opening a large session. $1 is the formatted tab count."
+  },
+  "sessionRestoreBody": {
+    "message": "Large restores can take a while and use a lot of memory.",
+    "description": "Body of the restore confirmation dialog, shown after the sentence saying where the tabs will open (restoreDestinationHere / restoreDestinationNewWindows)."
+  },
+  "sessionRestoreLazyLabel": {
+    "message": "Load tabs lazily (recommended: tabs load when clicked)",
+    "description": "Checkbox label in the restore confirmation dialog: restored tabs stay unloaded until clicked."
+  },
+  "sessionRestoreButton": {
+    "message": "Restore",
+    "description": "Confirm button of the restore dialog: opens the session's tabs. Short button text."
+  },
+  "sessionGone": {
+    "message": "This session no longer exists.",
+    "description": "Error shown when a session that was deleted meanwhile (for example from another tab) is opened, exported or shown."
+  },
+  "sessionSnapshotGone": {
+    "message": "This snapshot no longer exists.",
+    "description": "Error shown when opening a snapshot that was deleted meanwhile."
+  },
+  "sessionSwitchedToOpenTab": {
+    "message": "Switched to that tab, which was already open.",
+    "description": "Toast after clicking a saved tab whose page was already open: the open tab was brought forward instead of opening it again."
+  },
+  "sessionNameLabel": {
+    "message": "Session name",
+    "description": "Screen reader label of the text field for renaming a session."
+  },
+  "sessionRenameHint": {
+    "message": "Enter to save, Escape to cancel",
+    "description": "Tooltip of the rename field. Enter and Escape are keyboard keys."
+  },
+  "sessionRename": {
+    "message": "Rename",
+    "description": "Menu item and tooltip on the session title that starts renaming the session. Short."
+  },
+  "sessionRenameLabel": {
+    "message": "Rename session",
+    "description": "Tooltip and screen reader label of the pencil icon button next to the session name."
+  },
+  "sessionOpenTitle": {
+    "message": "Open this session in new windows",
+    "description": "Tooltip of the Open button on a saved session."
+  },
+  "sessionMoreActions": {
+    "message": "More actions",
+    "description": "Tooltip and screen reader label of the ⋯ menu button on a session or snapshot."
+  },
+  "sessionOpenHere": {
+    "message": "Open in this window",
+    "description": "Menu item: open the saved session's tabs in the current window. Short menu item."
+  },
+  "sessionWindowsIn": {
+    "message": "Windows in $1",
+    "description": "Screen reader label of a session's window list. $1 is the session name."
+  },
+  "sessionOpenWindowTitle": {
+    "message": "Open this window's tabs in a new window",
+    "description": "Tooltip of the Open window button on one window of a saved session."
+  },
+  "sessionOpenWindow": {
+    "message": "Open window",
+    "description": "Small button on one window of a saved session: open its tabs in a new window. Short button text."
+  },
+  "sessionOpenWindowHereTitle": {
+    "message": "Open this window's tabs in the current window",
+    "description": "Tooltip of the Open here button on one window of a saved session."
+  },
+  "sessionOpenWindowHere": {
+    "message": "Open here",
+    "description": "Small button on one window of a saved session: open its tabs in the current window. Short button text."
+  },
+  "sessionRemoveWindowTitle": {
+    "message": "Remove this window from the session",
+    "description": "Tooltip of the Remove button on one window of a saved session."
+  },
+  "sessionRemoveWindow": {
+    "message": "Remove",
+    "description": "Small button that removes one window from a saved session. Short button text."
+  },
+  "sessionCopyLink": {
+    "message": "Copy link",
+    "description": "Tooltip and screen reader label of the link icon button on a saved tab: copies its address."
+  },
+  "sessionRemoveTab": {
+    "message": "Remove from session",
+    "description": "Tooltip and screen reader label of the × icon button on a saved tab."
+  },
+  "sessionSnapshotLabel": {
+    "message": "Snapshot $1",
+    "description": "Screen reader label of the snapshot view. $1 is the snapshot's date and time."
+  },
+  "sessionSnapshotOpenTitle": {
+    "message": "Open this snapshot in new windows",
+    "description": "Tooltip of the Open button on an automatic snapshot."
+  },
+  "sessionKeep": {
+    "message": "Keep",
+    "description": "Button on an automatic snapshot that moves it into the saved sessions. Short button text; also appears in bold inside sessionSnapshotExplainer."
+  },
+  "sessionKeepTitle": {
+    "message": "Move to saved sessions, where nothing removes it",
+    "description": "Tooltip of the Keep button on an automatic snapshot."
+  },
+  "sessionKeptNotice": {
+    "message": "Kept as “$1”.",
+    "description": "Toast after Keep moved a snapshot into the saved sessions. $1 is the new saved session's name; use the language's quotation marks."
+  },
+  "sessionSnapshotExplainer_one": {
+    "message": "Snapshots are taken automatically and only the last $1 is kept. Press $2 to move this one to your saved sessions, where nothing removes it.",
+    "description": "Explanation under a snapshot's title. $1 is the formatted number of snapshots kept, $2 is the bold word of the Keep button (sessionKeep); keep $2 exactly once."
+  },
+  "sessionSnapshotExplainer_other": {
+    "message": "Snapshots are taken automatically and only the last $1 are kept. Press $2 to move this one to your saved sessions, where nothing removes it.",
+    "description": "Explanation under a snapshot's title. $1 is the formatted number of snapshots kept, $2 is the bold word of the Keep button (sessionKeep); keep $2 exactly once."
+  },
+  "sessionSnapshotWindows": {
+    "message": "Windows in this snapshot",
+    "description": "Screen reader label of a snapshot's window list."
+  },
+  "expMenuJson": {
+    "message": "Export as JSON",
+    "description": "Downloads the session as a JSON file. Export menu item; keep it short (at most about 30 characters)."
+  },
+  "expMenuMarkdown": {
+    "message": "Export as Markdown",
+    "description": "Downloads the session as a Markdown file. Export menu item; keep it short (at most about 30 characters)."
+  },
+  "expMenuText": {
+    "message": "Export as text",
+    "description": "Downloads the session as a plain-text list of links. Export menu item; keep it short (at most about 30 characters)."
+  },
+  "expMenuHtml": {
+    "message": "Export as HTML bookmarks",
+    "description": "Downloads the session as a bookmarks HTML file that browsers can import. Export menu item; keep it short (at most about 30 characters)."
+  },
+  "expMenuCsv": {
+    "message": "Export as CSV",
+    "description": "Downloads the session as a CSV spreadsheet file. Export menu item; keep it short (at most about 30 characters)."
+  },
+  "expExportedJson": {
+    "message": "Exported “$1” as JSON.",
+    "description": " Toast after an export. $1 is the name of what was exported (a session name, possibly narrowed like 'Work (Window 2)')."
+  },
+  "expExportedMarkdown": {
+    "message": "Exported “$1” as Markdown.",
+    "description": " Toast after an export. $1 is the name of what was exported (a session name, possibly narrowed like 'Work (Window 2)')."
+  },
+  "expExportedText": {
+    "message": "Exported “$1” as text.",
+    "description": " Toast after an export. $1 is the name of what was exported (a session name, possibly narrowed like 'Work (Window 2)')."
+  },
+  "expExportedHtml": {
+    "message": "Exported “$1” as HTML bookmarks.",
+    "description": " Toast after an export. $1 is the name of what was exported (a session name, possibly narrowed like 'Work (Window 2)')."
+  },
+  "expExportedCsv": {
+    "message": "Exported “$1” as CSV.",
+    "description": " Toast after an export. $1 is the name of what was exported (a session name, possibly narrowed like 'Work (Window 2)')."
+  },
+  "expScopeWindow": {
+    "message": "$1 (Window $2)",
+    "description": "Name of an export narrowed to one window, used in the file name and the confirmation. $1 is the session name, $2 the window number."
+  },
+  "expScopeGroup": {
+    "message": "$1 ($2)",
+    "description": "Name of an export narrowed to one tab group. $1 is the session name, $2 the group title."
+  },
+  "expUntitledGroup": {
+    "message": "Untitled group",
+    "description": "Stands in for a tab group without a title, in export names and as a heading in Markdown exports."
+  },
+  "expWindowLabel": {
+    "message": "Window $1",
+    "description": "Heading for one window inside Markdown and bookmarks HTML exports. $1 is the window number."
+  },
+  "commonCopiedLinks_one": {
+    "message": "Copied $1 link.",
+    "description": "Toast after copying links (of a session, a window, a group or the selected tabs). $1 is the formatted number of links."
+  },
+  "expCopiedMarkdown_one": {
+    "message": "Copied $1 link as Markdown.",
+    "description": "Toast after copying links as a Markdown list. $1 is the formatted number of links."
+  },
+  "commonCopiedLinks_other": {
+    "message": "Copied $1 links.",
+    "description": "Toast after copying links (of a session, a window, a group or the selected tabs). $1 is the formatted number of links."
+  },
+  "expCopiedMarkdown_other": {
+    "message": "Copied $1 links as Markdown.",
+    "description": "Toast after copying links as a Markdown list. $1 is the formatted number of links."
+  },
+  "expCopiedLink": {
+    "message": "Copied link.",
+    "description": "Toast after copying the link of a single tab."
+  },
+  "expNothingToExport": {
+    "message": "Nothing to export: this selection has no tabs.",
+    "description": "Toast when the chosen window or group holds no tabs."
+  },
+  "expCollecting": {
+    "message": "Collecting sessions… $1 of $2.",
+    "description": "Progress toast while every session is read for a backup. $1 is how many are read so far, $2 the total."
+  },
+  "expExportedAll_one": {
+    "message": "Exported $1 session as JSON.",
+    "description": "Toast after 'Export everything' (a JSON backup). $1 is the formatted number of sessions."
+  },
+  "expUnreadable_one": {
+    "message": "$1 session could not be read.",
+    "description": "Sentence added after the export toast when some sessions could not be read. $1 is the formatted number of sessions."
+  },
+  "expImportButton_one": {
+    "message": "Import $1 session",
+    "description": "Button that imports the previewed sessions. $1 is the formatted number of sessions. Keep it short."
+  },
+  "expImportedNotice_one": {
+    "message": "Imported $1 session.",
+    "description": "Toast after an import. $1 is the formatted number of sessions imported."
+  },
+  "expSessionCount_one": {
+    "message": "$1 session",
+    "description": "A number of sessions, in the import preview totals. $1 is the formatted count."
+  },
+  "expExportedAll_other": {
+    "message": "Exported $1 sessions as JSON.",
+    "description": "Toast after 'Export everything' (a JSON backup). $1 is the formatted number of sessions."
+  },
+  "expUnreadable_other": {
+    "message": "$1 sessions could not be read.",
+    "description": "Sentence added after the export toast when some sessions could not be read. $1 is the formatted number of sessions."
+  },
+  "expImportButton_other": {
+    "message": "Import $1 sessions",
+    "description": "Button that imports the previewed sessions. $1 is the formatted number of sessions. Keep it short."
+  },
+  "expImportedNotice_other": {
+    "message": "Imported $1 sessions.",
+    "description": "Toast after an import. $1 is the formatted number of sessions imported."
+  },
+  "expSessionCount_other": {
+    "message": "$1 sessions",
+    "description": "A number of sessions, in the import preview totals. $1 is the formatted count."
+  },
+  "expNothingToExportAll": {
+    "message": "Nothing to export: there are no saved sessions yet.",
+    "description": "Toast when 'Export everything' finds no sessions."
+  },
+  "expClipboardUnavailable": {
+    "message": "Could not copy: this browser did not allow clipboard access from this page.",
+    "description": "Error when the clipboard cannot be used at all."
+  },
+  "expCopyFailed": {
+    "message": "Could not copy to the clipboard: $1",
+    "description": "Error when copying failed. $1 is the reason, a complete sentence already in your language (one of the error* messages)."
+  },
+  "expCopyFailedPlain": {
+    "message": "Could not copy to the clipboard.",
+    "description": "Error when copying failed and there is no reason that can be shown."
+  },
+  "expMenuButton": {
+    "message": "Export",
+    "description": "Accessible name of the export menu's icon button."
+  },
+  "expMenuTitleGroup": {
+    "message": "Export or copy this group",
+    "description": "Tooltip of the export button on a tab group."
+  },
+  "expMenuTitleWindow": {
+    "message": "Export or copy this window",
+    "description": "Tooltip of the export button on a window."
+  },
+  "expMenuTitleAll": {
+    "message": "Export or copy all of it",
+    "description": "Tooltip of the export button on a whole session."
+  },
+  "expCopyLinks": {
+    "message": "Copy links",
+    "description": "Export menu item that copies every link as plain text. Keep it short."
+  },
+  "expCopyMarkdown": {
+    "message": "Copy as Markdown",
+    "description": "Export menu item that copies every link as a Markdown list. Keep it short."
+  },
+  "expImportedName": {
+    "message": "$1 (imported)",
+    "description": "Name given to a session read from a JSON import. $1 is the session's original name."
+  },
+  "expImportedBookmarks": {
+    "message": "Imported bookmarks",
+    "description": "Name of a session made from bookmarks that were not in any folder."
+  },
+  "expImportedLinks": {
+    "message": "Imported links",
+    "description": "Name of the session made from pasted links or a Markdown/text file."
+  },
+  "expErrorMalformedJson": {
+    "message": "This is not valid JSON.",
+    "description": "Import error when the pasted or chosen text starts like JSON but cannot be read as JSON."
+  },
+  "expErrorMalformedJsonAt": {
+    "message": "This is not valid JSON (line $1, column $2).",
+    "description": "Import error when the text cannot be read as JSON, with where the reading stopped. $1 is the line number, $2 the column number."
+  },
+  "expErrorNoSessionsList": {
+    "message": "The export bundle has no \"sessions\" list.",
+    "description": "Import error for a Tabinet JSON file without its sessions list. Keep \"sessions\" as is: it is the field name in the file."
+  },
+  "expErrorNoSessions": {
+    "message": "The export contains no sessions.",
+    "description": "Import error for an empty export."
+  },
+  "expErrorInvalidSession": {
+    "message": "Session $1 is not a valid Tabinet session record.",
+    "description": "Import error. $1 is the 1-based position of the bad session in the file."
+  },
+  "expErrorNotExport": {
+    "message": "The JSON is not a Tabinet export.",
+    "description": "Import error for JSON from somewhere else."
+  },
+  "expErrorSchemaVersion": {
+    "message": "Unsupported session schema version $1 (this version reads $2).",
+    "description": "Import error for a file from another version of the extension. $1 is the file's schema version, $2 the one this build reads."
+  },
+  "expErrorNoBookmarks": {
+    "message": "No bookmarks were found in the HTML.",
+    "description": "Import error for a bookmarks HTML file without links."
+  },
+  "expErrorNoUrls": {
+    "message": "No URLs were found.",
+    "description": "Import error for pasted text or Markdown without links."
+  },
+  "expErrorNothingToImport": {
+    "message": "Nothing to import: paste a Tabinet JSON export, a bookmarks HTML file, Markdown, or a list of URLs.",
+    "description": "Import error when the pasted text is not any known format."
+  },
+  "expWarnNoWindows": {
+    "message": "\"$1\" has no windows.",
+    "description": "Import preview warning. $1 is a session name."
+  },
+  "expWarnEmptyWindow": {
+    "message": "\"$1\": window $2 has no tabs.",
+    "description": "Import preview warning. $1 is a session name, $2 a window number."
+  },
+  "expErrorTooLarge": {
+    "message": "That is too large to import ($1). The limit is $2.",
+    "description": "Import error for an oversized file or paste. $1 is its size, $2 the limit (both like '25.0 MB')."
+  },
+  "expErrorFileRead": {
+    "message": "Could not read this file: $1",
+    "description": "Import error when the chosen file cannot be read. $1 is the reason, a complete sentence already in your language (one of the error* messages)."
+  },
+  "expErrorFileReadPlain": {
+    "message": "Could not read this file.",
+    "description": "Import error when the chosen file cannot be read and there is no reason that can be shown."
+  },
+  "expDetectedJson": {
+    "message": "Tabinet JSON",
+    "description": "Import format name shown after 'Detected'."
+  },
+  "expDetectedHtml": {
+    "message": "Bookmarks HTML",
+    "description": "Import format name shown after 'Detected'."
+  },
+  "expDetectedMarkdown": {
+    "message": "Markdown",
+    "description": "Import format name shown after 'Detected'."
+  },
+  "expDetectedLinks": {
+    "message": "Links",
+    "description": "Import format name for a plain list of links, shown after 'Detected'."
+  },
+  "expDetected": {
+    "message": "Detected $1",
+    "description": "Import preview line; the session totals follow it after a ' · '. $1 is the format name (drawn in bold), e.g. 'Bookmarks HTML'."
+  },
+  "expImportTitle": {
+    "message": "Import sessions",
+    "description": "Title of the import dialog."
+  },
+  "expImportDescription": {
+    "message": "A Tabinet JSON export, a bookmarks HTML file, Markdown or a plain list of links. Imported sessions are added to the saved list on this device.",
+    "description": "Explanation under the import dialog's title."
+  },
+  "expChooseFile": {
+    "message": "Choose a file",
+    "description": "Label of the import dialog's file picker."
+  },
+  "expPasteLabel": {
+    "message": "Paste sessions, bookmarks or links",
+    "description": "Label of the import dialog's paste box."
+  },
+  "expPastePlaceholder": {
+    "message": "https://example.com/\n- [Docs](https://example.com/docs)",
+    "description": "Placeholder of the paste box: an example bare link, a line break, then a Markdown link. Only translate the word 'Docs'; keep the URLs and the '- [..](..)' syntax."
+  },
+  "expPreviewWindow_one": {
+    "message": "Window $2 · $1 tab",
+    "description": "Import preview line for one window. $2 is the window number, $1 the formatted number of tabs in it."
+  },
+  "expMoreTabs_one": {
+    "message": "+$1 more tab",
+    "description": "Import preview: tabs of a window not listed. $1 is the formatted count."
+  },
+  "expPreviewWindow_other": {
+    "message": "Window $2 · $1 tabs",
+    "description": "Import preview line for one window. $2 is the window number, $1 the formatted number of tabs in it."
+  },
+  "expMoreTabs_other": {
+    "message": "+$1 more tabs",
+    "description": "Import preview: tabs of a window not listed. $1 is the formatted count."
+  },
+  "expMoreWindows_one": {
+    "message": "+$1 more window",
+    "description": "Import preview: windows of a session not listed. $1 is the formatted count."
+  },
+  "expMoreWindows_other": {
+    "message": "+$1 more windows",
+    "description": "Import preview: windows of a session not listed. $1 is the formatted count."
+  },
+  "expMoreSessions_one": {
+    "message": "+$1 more session",
+    "description": "Import preview: sessions not listed. $1 is the formatted count."
+  },
+  "expMoreSessions_other": {
+    "message": "+$1 more sessions",
+    "description": "Import preview: sessions not listed. $1 is the formatted count."
+  },
+  "expImport": {
+    "message": "Import",
+    "description": "Import button while nothing importable has been chosen yet. Keep it short."
+  },
+  "appNothingToSaveWindow": {
+    "message": "Nothing to save: this window only holds Tabinet.",
+    "description": "Notice toast after Save when the current window holds nothing but the extension's own page. 'Tabinet' is the extension name."
+  },
+  "appNothingToSaveAll": {
+    "message": "Nothing to save: no open window holds anything besides Tabinet.",
+    "description": "Notice toast after 'Save all windows' when no window holds anything but the extension's own page. 'Tabinet' is the extension name."
+  },
+  "appNothingToSaveTabs": {
+    "message": "Nothing to save: the selected tabs are no longer open.",
+    "description": "Notice toast after saving selected tabs when every selected tab has been closed meanwhile."
+  },
+  "appSavedNotice": {
+    "message": "Saved “$1”. Rename it from its title.",
+    "description": "Notice toast after a session is saved. $1 is the session's name. The second sentence tells the user that clicking the session's title renames it."
+  },
+  "appOpenAlreadyRunning": {
+    "message": "An open is already running.",
+    "description": "Notice toast when the user opens a saved session while another one is still being opened (restored)."
+  },
+  "appSearchNothingFound": {
+    "message": "Nothing in your open tabs, saved sessions, notes or memos.",
+    "description": "Shown in the search results when nothing matches; a button offering to search automatic snapshots follows it."
+  },
+  "appSearchHistoryTitle": {
+    "message": "Search automatic snapshots too",
+    "description": "Tooltip of the button that extends the search to automatic snapshots (auto-saved sessions)."
+  },
+  "appSearchHistoryButton": {
+    "message": "Also search snapshots",
+    "description": "Small button under empty search results that extends the search to automatic snapshots. Keep short (button). Use the same word for snapshots as everywhere else."
+  },
+  "appHomeTitle": {
+    "message": "Back to open tabs",
+    "description": "Tooltip of the extension name at the top left of the page, which is a link back to the open tabs view."
+  },
+  "commonOpenSettingsTitle": {
+    "message": "Open Settings",
+    "description": "Tooltip of the Settings button in the page header and of the link that opens the Settings dialog."
+  },
+  "appSettings": {
+    "message": "Settings",
+    "description": "Label of the Settings button in the page header. Keep short (button)."
+  },
+  "appResizeSidebarLabel": {
+    "message": "Resize the sidebar",
+    "description": "Screen-reader label of the draggable handle between the sidebar and the main pane."
+  },
+  "appResizeSidebarTitle": {
+    "message": "Drag to resize the sidebar, double-click to reset",
+    "description": "Tooltip of the draggable handle between the sidebar and the main pane."
+  },
+  "appNavLabel": {
+    "message": "Sessions",
+    "description": "Screen-reader label of the sidebar navigation (open tabs, saved sessions, snapshots)."
+  },
+  "appNavOpenTabs": {
+    "message": "Open tabs",
+    "description": "Sidebar row that shows the browser's currently open tabs. Keep short (menu item)."
+  },
+  "appNavTabsOpen_one": {
+    "message": "$1 tab open",
+    "description": "Tooltip on the tab count of the 'Open tabs' sidebar row. $1 is the formatted number of open tabs."
+  },
+  "appNavTabsOpen_other": {
+    "message": "$1 tabs open",
+    "description": "Tooltip on the tab count of the 'Open tabs' sidebar row. $1 is the formatted number of open tabs."
+  },
+  "appNavSaved": {
+    "message": "Saved",
+    "description": "Sidebar section heading above the list of saved sessions. Shown in uppercase. Keep short."
+  },
+  "appNavNothingSaved": {
+    "message": "Nothing saved yet.",
+    "description": "Shown in the sidebar's Saved section when there are no saved sessions."
+  },
+  "commonWindowsAndTabs": {
+    "message": "$1 · $2",
+    "description": "A window count and a tab count on one line: the second line of a sidebar row, the Open tabs heading, the import preview. $1 is a window count phrase such as '2 windows', $2 a tab count phrase such as '14 tabs'. Change the separator or order if your language needs it."
+  },
+  "appNavSavedAt": {
+    "message": "Saved $1",
+    "description": "Third line of a saved session row in the sidebar. $1 is the date and time it was last saved, already formatted."
+  },
+  "appNavNewerTitle": {
+    "message": "Saved by a newer version of Tabinet",
+    "description": "Tooltip of the 'newer' badge on a session this version cannot read. 'Tabinet' is the extension name."
+  },
+  "appNavNewerBadge": {
+    "message": "newer",
+    "description": "Small lowercase badge on a session saved by a newer version of the extension. One short word."
+  },
+  "appNavAutoSaved": {
+    "message": "Automatic snapshots",
+    "description": "Sidebar section heading above the list of automatic snapshots. Use the same term for snapshots as everywhere else (settingsAutoSnapshots)."
+  },
+  "appNavHideSnapshots": {
+    "message": "Hide snapshots",
+    "description": "Tooltip of the toggle that folds away the list of automatic snapshots."
+  },
+  "appNavShowSnapshots": {
+    "message": "Show snapshots",
+    "description": "Tooltip of the toggle that unfolds the list of automatic snapshots."
+  },
+  "appNavNoSnapshots": {
+    "message": "No snapshots yet",
+    "description": "Label of the snapshots toggle in the sidebar when no automatic snapshot exists."
+  },
+  "appNavSnapshotCount_one": {
+    "message": "$1 snapshot",
+    "description": "Label of the snapshots toggle in the sidebar. $1 is the formatted number of automatic snapshots."
+  },
+  "appNavSnapshotCount_other": {
+    "message": "$1 snapshots",
+    "description": "Label of the snapshots toggle in the sidebar. $1 is the formatted number of automatic snapshots."
+  },
+  "appNavRecoveredTitle": {
+    "message": "Taken before the last browser restart",
+    "description": "Tooltip of the 'recovered' badge on the snapshot taken just before the browser was last restarted."
+  },
+  "appNavRecoveredBadge": {
+    "message": "recovered",
+    "description": "Small lowercase badge on the snapshot taken before the last browser restart. One short word."
+  },
+  "appNavKeptTitle": {
+    "message": "Kept: never removed to make room",
+    "description": "Tooltip of the 'kept' badge on a snapshot that is protected from automatic deletion."
+  },
+  "appNavKeptBadge": {
+    "message": "kept",
+    "description": "Small lowercase badge on a protected snapshot. One short word."
+  },
+  "openHeading": {
+    "message": "Open tabs",
+    "description": "Heading of the view that lists the browser's open windows and tabs; also the accessible name of that section and its sidebar entry. Short, at most 20 characters."
+  },
+  "openSaveAllWindows": {
+    "message": "Save all windows",
+    "description": "Button on the Open tabs view when more than one window is open: saves every window as one session. Short button text."
+  },
+  "openSaveThisWindow": {
+    "message": "Save this window",
+    "description": "Button on the Open tabs view when only one window is open: saves it as a session. Short button text."
+  },
+  "openSaveAllWindowsTitle": {
+    "message": "Save every open window as one session",
+    "description": "Tooltip of the Save all windows button."
+  },
+  "openSaveWindowTitle": {
+    "message": "Save this window as a session",
+    "description": "Tooltip of a button that saves one browser window as a session."
+  },
+  "openFirstRunHint": {
+    "message": "Nothing saved yet. Press $1, or right-click the Tabinet icon and choose $2. To use a keyboard shortcut, $3.",
+    "description": "Hint shown on the Open tabs view while no session has been saved. $1 is the Save button's label (e.g. 'Save all windows'), shown in bold. $2 is the right-click menu item 'Save all windows as session', shown in bold. $3 is a link that opens Settings (openFirstRunHintSettingsLink). Keep 'Tabinet' as is."
+  },
+  "openFirstRunHintSettingsLink": {
+    "message": "set one in Settings",
+    "description": "Link text inside openFirstRunHint ($3), after 'To use a keyboard shortcut,'. Opens the Settings dialog. Lower case, it continues the sentence."
+  },
+  "openWindowsHeading": {
+    "message": "Open windows",
+    "description": "Screen-reader heading of the tree of live browser windows on the Open tabs view."
+  },
+  "openNoWindows": {
+    "message": "No open windows to show.",
+    "description": "Shown in the Open tabs view when there is no browser window to list."
+  },
+  "openThisWindow": {
+    "message": "This window",
+    "description": "Badge on the window the app page itself is in. Very short, at most 15 characters."
+  },
+  "openThisWindowTitle": {
+    "message": "The window this page is in",
+    "description": "Tooltip of the 'This window' badge."
+  },
+  "openSaveWindow": {
+    "message": "Save window",
+    "description": "Small button on one window of the Open tabs list: saves that window as a session. Short button text."
+  },
+  "openCloseWindow": {
+    "message": "Close window",
+    "description": "Small button on one window of the Open tabs list, and the confirm button of the close-window dialog. Short button text."
+  },
+  "openCloseWindowTooltip": {
+    "message": "Close this window and all its tabs",
+    "description": "Tooltip of the Close window button."
+  },
+  "openGoToTab": {
+    "message": "Go to tab",
+    "description": "Icon button (label and tooltip) on a tab row: switches to that tab."
+  },
+  "openCloseTab": {
+    "message": "Close tab",
+    "description": "Icon button (label and tooltip) on a tab row: closes that tab."
+  },
+  "openCloseWindowQuestion": {
+    "message": "Close window $1?",
+    "description": "Title of the dialog that confirms closing a browser window. $1 is the window's number in the list (1, 2, ...)."
+  },
+  "openCloseWindowBody_one": {
+    "message": "$1 tab will be closed. Save the window first if you want it back.",
+    "description": "Text of the close-window dialog. $1 is the formatted number of tabs in the window."
+  },
+  "openCloseWindowBody_other": {
+    "message": "$1 tabs will be closed. Save the window first if you want it back.",
+    "description": "Text of the close-window dialog. $1 is the formatted number of tabs in the window."
+  },
+  "openCloseWindowIsCurrent": {
+    "message": "This is the window Tabinet is in.",
+    "description": "Extra sentence after openCloseWindowBody when the window being closed holds the app page itself, so closing it closes the page too."
+  },
+  "openCloseTabsQuestion_one": {
+    "message": "Close $1 tab?",
+    "description": "Title of the dialog that confirms closing the selected tabs. $1 is the formatted number of tabs."
+  },
+  "openCloseTabsQuestion_other": {
+    "message": "Close $1 tabs?",
+    "description": "Title of the dialog that confirms closing the selected tabs. $1 is the formatted number of tabs."
+  },
+  "openCloseTabsBody": {
+    "message": "Every selected tab will be closed, including any inside a collapsed group or further down a long window than the list shows. Use Save & close instead if you want them back.",
+    "description": "Text of the dialog that confirms closing several selected tabs. 'Save & close' is the menu item openSaveAndClose and must read the same."
+  },
+  "openCloseTabs": {
+    "message": "Close tabs",
+    "description": "Confirm button of the dialog that closes the selected tabs. Short button text."
+  },
+  "openClearSelection": {
+    "message": "Clear selection",
+    "description": "Icon button (label and tooltip) that unticks every selected tab."
+  },
+  "openSelectAll": {
+    "message": "Select all",
+    "description": "Visible label beside the tick box in the row under each window's header in the Open tabs list. Ticking it selects every tab of that window; it clears them when all are ticked. Very short."
+  },
+  "openSelectWindowTabs": {
+    "message": "Select all tabs in window $1",
+    "description": "Screen-reader label and tooltip of the select-all tick box under one window's header in the Open tabs list. $1 is the window's number (1, 2, 3...). Short."
+  },
+  "openSelectedTabs_one": {
+    "message": "$1 selected tab",
+    "description": "Heading of the bar shown while tabs are ticked. $1 is the formatted number of ticked tabs."
+  },
+  "openSelectedTabs_other": {
+    "message": "$1 selected tabs",
+    "description": "Heading of the bar shown while tabs are ticked. $1 is the formatted number of ticked tabs."
+  },
+  "openSaveTabsTitle": {
+    "message": "Save these tabs as a session",
+    "description": "Tooltip of the Save button in the selection bar."
+  },
+  "openCopy": {
+    "message": "Copy",
+    "description": "Button in the selection bar: copies the links of the selected tabs. Short button text."
+  },
+  "openCopyTitle": {
+    "message": "Copy the links of these tabs",
+    "description": "Tooltip of the Copy button in the selection bar."
+  },
+  "openCloseTabsTitle": {
+    "message": "Close these tabs",
+    "description": "Tooltip of the Close button in the selection bar."
+  },
+  "openMoreActions": {
+    "message": "More actions for the selected tabs",
+    "description": "Label and tooltip of the menu button with more actions in the selection bar."
+  },
+  "openSaveAndClose": {
+    "message": "Save & close",
+    "description": "Menu item: saves the selected tabs as a session, then closes them. Short menu item."
+  },
+  "openCopyAs": {
+    "message": "Copy as…",
+    "description": "Menu item that opens a submenu of copy formats. Short menu item."
+  },
+  "openSelectLike": {
+    "message": "Select all tabs like this",
+    "description": "Menu item: selects every open tab on the same sites as the selected ones."
+  },
+  "openSelectUnlike": {
+    "message": "Select all tabs not like this",
+    "description": "Menu item: selects every open tab on any other site than the selected ones."
+  },
+  "openCopyFormatLinks": {
+    "message": "Links",
+    "description": "Copy format in the 'Copy as…' submenu: one link per line. Short menu item."
+  },
+  "openCopyFormatMarkdown": {
+    "message": "Markdown links",
+    "description": "Copy format in the 'Copy as…' submenu: Markdown [title](url) links. Short menu item."
+  },
+  "openCopyFormatTitled": {
+    "message": "Titles and links",
+    "description": "Copy format in the 'Copy as…' submenu: each tab's title on one line and its link on the next. Short menu item."
+  },
+  "openCopiedLinksMarkdown_one": {
+    "message": "Copied $1 link as Markdown.",
+    "description": "Toast after copying the selected tabs as Markdown links. $1 is the formatted number of links."
+  },
+  "openCopiedLinksMarkdown_other": {
+    "message": "Copied $1 links as Markdown.",
+    "description": "Toast after copying the selected tabs as Markdown links. $1 is the formatted number of links."
+  },
+  "openCopiedLinksTitled_one": {
+    "message": "Copied $1 link with titles.",
+    "description": "Toast after copying the selected tabs as titles and links. $1 is the formatted number of links."
+  },
+  "openCopiedLinksTitled_other": {
+    "message": "Copied $1 links with titles.",
+    "description": "Toast after copying the selected tabs as titles and links. $1 is the formatted number of links."
+  },
+  "openClosedTabs_one": {
+    "message": "Closed $1 tab.",
+    "description": "Toast after closing selected tabs. $1 is the formatted number of tabs."
+  },
+  "openClosedTabs_other": {
+    "message": "Closed $1 tabs.",
+    "description": "Toast after closing selected tabs. $1 is the formatted number of tabs."
+  },
+  "openKeptOpen_one": {
+    "message": "$1 tab could not be saved and was left open.",
+    "description": "Toast after 'Save & close' when some selected tabs could not be saved and so were not closed. $1 is the formatted number of those tabs."
+  },
+  "openKeptOpen_other": {
+    "message": "$1 tabs could not be saved and were left open.",
+    "description": "Toast after 'Save & close' when some selected tabs could not be saved and so were not closed. $1 is the formatted number of those tabs."
+  },
+  "openAssembleBusy": {
+    "message": "Still gathering, one moment.",
+    "description": "Toast when Assemble! is pressed while a previous run is still moving tabs."
+  },
+  "openAssembleNothing": {
+    "message": "Nothing to gather: no other window holds tabs.",
+    "description": "Toast when Assemble! finds no other window to move tabs from."
+  },
+  "openAssembleDone_one": {
+    "message": "Gathered $1 window into this one.",
+    "description": "Toast after Assemble! moved every other window's tabs into this window. $1 is the formatted number of windows gathered."
+  },
+  "openAssembleDone_other": {
+    "message": "Gathered $1 windows into this one.",
+    "description": "Toast after Assemble! moved every other window's tabs into this window. $1 is the formatted number of windows gathered."
+  },
+  "openAssemblePartial_one": {
+    "message": "Gathered $2; $1 window could not be moved and was left as it was.",
+    "description": "Error line after Assemble! when some windows failed. $1 is the formatted number of windows that could not be moved. $2 is how many were gathered, already counted, e.g. '2 windows' (from windowCount)."
+  },
+  "openAssemblePartial_other": {
+    "message": "Gathered $2; $1 windows could not be moved and were left as they were.",
+    "description": "Error line after Assemble! when some windows failed. $1 is the formatted number of windows that could not be moved. $2 is how many were gathered, already counted, e.g. '2 windows' (from windowCount)."
+  },
+  "openUnsupportedUrl": {
+    "message": "This tab cannot be opened (unsupported URL).",
+    "description": "Error shown when a saved tab's address is of a kind the extension refuses to open (data:, javascript:, another extension's page)."
+  },
+  "openNoCurrentWindow": {
+    "message": "Could not identify this window.",
+    "description": "Error shown when opening a session into this window fails because the browser did not report which window the page is in."
+  },
+  "treeWindowLabel": {
+    "message": "Window $1",
+    "description": "Heading and screen-reader label of one browser window in a tab list. $1 is the window's number (1, 2, 3...). Short heading."
+  },
+  "treeTabCountWithState": {
+    "message": "$1 · $2",
+    "description": "Window header line when the window is not in its normal state. $1 is a tab count such as \"12 tabs\", $2 is the window state such as \"minimized\". Keep the middle dot separator unless your language uses another."
+  },
+  "treeWindowStateNormal": {
+    "message": "normal",
+    "description": "State of a browser window (neither minimized, maximized nor full screen). Shown lowercase after the tab count in a window header. One or two words."
+  },
+  "treeWindowStateMinimized": {
+    "message": "minimized",
+    "description": "State of a browser window that is minimized. Shown lowercase after the tab count in a window header. One or two words."
+  },
+  "treeWindowStateMaximized": {
+    "message": "maximized",
+    "description": "State of a browser window that is maximized. Shown lowercase after the tab count in a window header. One or two words."
+  },
+  "treeWindowStateFullscreen": {
+    "message": "fullscreen",
+    "description": "State of a browser window in full screen mode. Shown lowercase after the tab count in a window header. One or two words."
+  },
+  "treeUntitledGroup": {
+    "message": "Untitled group",
+    "description": "Name shown for a Chrome tab group that has no title. Short label on a small chip."
+  },
+  "treeCollapseGroup": {
+    "message": "Collapse $1",
+    "description": "Tooltip of a tab group header while the group is open; clicking hides its tabs. $1 is the group's name."
+  },
+  "treeExpandGroup": {
+    "message": "Expand $1",
+    "description": "Tooltip of a tab group header while the group is closed; clicking shows its tabs. $1 is the group's name."
+  },
+  "treePinned": {
+    "message": "Pinned",
+    "description": "Screen-reader label of the pin icon on a tab row: the tab is pinned in Chrome. One word."
+  },
+  "treeSelectTab": {
+    "message": "Select $1",
+    "description": "Screen-reader label of the tick box on a tab row. $1 is the tab's title (or its address when it has none)."
+  },
+  "treeSelectTabHint": {
+    "message": "Select this tab (Shift-click selects a range)",
+    "description": "Tooltip of the tick box on a tab row. Shift-click ticks every tab between this one and the one ticked last."
+  },
+  "treeShowMoreTabs_one": {
+    "message": "Show $1 more tab",
+    "description": "Button under a very large window's tab list that shows the next tabs. $1 is the formatted count of tabs it will add. Button text, keep short."
+  },
+  "treeShowMoreTabs_other": {
+    "message": "Show $1 more tabs",
+    "description": "Button under a very large window's tab list that shows the next tabs. $1 is the formatted count of tabs it will add. Button text, keep short."
+  },
+  "treeSessionMeta": {
+    "message": "$1 · $2 · $3",
+    "description": "One line of facts about a saved session or snapshot. $1 is a window count such as \"3 windows\", $2 a tab count such as \"87 tabs\", $3 its size on disk such as \"2.1 KB\". Keep the middle dot separators unless your language uses another."
+  },
+  "treeSizeBytes": {
+    "message": "$1 B",
+    "description": "A storage size in bytes. $1 is the formatted number. Keep the unit symbol short."
+  },
+  "treeSizeKilobytes": {
+    "message": "$1 KB",
+    "description": "A storage size in kilobytes (1024 bytes). $1 is the formatted number with one decimal. Keep the unit symbol short."
+  },
+  "treeSizeMegabytes": {
+    "message": "$1 MB",
+    "description": "A storage size in megabytes (1024 x 1024 bytes). $1 is the formatted number with one decimal. Keep the unit symbol short."
+  },
+  "searchGroupMatchingSessions": {
+    "message": "Matching sessions",
+    "description": "Heading of the search results group listing saved sessions whose name matches the query. Shown in small capitals; short."
+  },
+  "searchGroupOpenTabs": {
+    "message": "Open tabs",
+    "description": "Heading of the search results group listing matching tabs that are open in the browser now. Shown in small capitals; short."
+  },
+  "searchGroupSavedSessions": {
+    "message": "Saved sessions",
+    "description": "Heading of the search results group listing matching tabs inside saved sessions. Shown in small capitals; short."
+  },
+  "searchGroupHistory": {
+    "message": "Snapshots",
+    "description": "Heading of the search results group listing matching tabs inside automatic snapshots. Shown in small capitals; short. Use the same word for snapshots as everywhere else."
+  },
+  "searchLabel": {
+    "message": "Search",
+    "description": "Accessible name of the search box at the top of the app page. One word."
+  },
+  "searchInputTitle": {
+    "message": "Search open tabs, saved sessions, their addresses, your notes and your memos",
+    "description": "Tooltip of the search box at the top of the app page."
+  },
+  "searchPlaceholder": {
+    "message": "Search tabs, sessions and notes (press /)",
+    "description": "Placeholder text inside the empty search box. The \"/\" is the keyboard key that focuses the box; keep it as is. Keep it short enough to fit a narrow box (about 40 characters)."
+  },
+  "searchClear": {
+    "message": "Clear search",
+    "description": "Tooltip and accessible name of the X button that empties the search box."
+  },
+  "searchResultPlace": {
+    "message": "$1 · Window $2",
+    "description": "Where a matching tab is, shown beside a saved session's or a snapshot's tab in search results. $1 is the session name, $2 is the window's number (1, 2, ...). Short; it is cut off when too long."
+  },
+  "searchRestoreSession": {
+    "message": "Restore session",
+    "description": "Button beside a session in search results that opens the whole session again. Button text, short."
+  },
+  "searchResultsHeading": {
+    "message": "Search results",
+    "description": "Heading above the search results."
+  },
+  "searchResultCount_one": {
+    "message": "$1 result",
+    "description": "Number of search results, beside the results heading and read out by screen readers. $1 is the formatted count."
+  },
+  "searchResultCount_other": {
+    "message": "$1 results",
+    "description": "Number of search results, beside the results heading and read out by screen readers. $1 is the formatted count."
+  },
+  "searchStillLoading": {
+    "message": "Still loading sessions…",
+    "description": "Shown beside the result count while saved sessions are still being read, so more results may appear."
+  },
+  "searchNoMatches": {
+    "message": "No matches for “$1”.",
+    "description": "Shown when a search finds nothing. $1 is the text the user typed."
+  },
+  "searchShowMore": {
+    "message": "Show more",
+    "description": "Button under a group of search results that shows more of them. Button text, short."
+  },
+  "storageSessionNotFound": {
+    "message": "Session not found: $1",
+    "description": "Error shown when an action targets a saved session or snapshot that no longer exists (deleted elsewhere). $1 is the session's internal id."
+  },
+  "storageUnnamedSession": {
+    "message": "Unnamed session",
+    "description": "Fallback name for a session in the sidebar when its stored record has no name (e.g. saved by a newer version). Short, like a title."
+  },
+  "storageUnknownError": {
+    "message": "Unknown error",
+    "description": "Shown in error lines and toasts when a failure carries no message. Short."
+  },
+  "errorGeneric": {
+    "message": "Something went wrong. The details are in the browser console.",
+    "description": "Shown in error lines and toasts for a failure the extension cannot explain (the technical details go to the browser console)."
+  },
+  "errorSessionChanged": {
+    "message": "This session changed in the meantime. Try again.",
+    "description": "Error when a window, tab or group that was on screen is no longer in the stored session (it was changed in another tab, or by the automatic snapshots)."
+  },
+  "errorDataUnreadable": {
+    "message": "The stored data could not be read.",
+    "description": "Error when stored session data is damaged and cannot be read."
+  },
+  "errorDataTooNew": {
+    "message": "This data was saved by a newer version of Tabinet. Update the extension to use it.",
+    "description": "Error when stored data was written by a newer version of the extension. Tabinet is the extension name."
+  },
+  "errorRestoreNoWindow": {
+    "message": "Chrome did not open a window to restore into.",
+    "description": "Error when Chrome did not open the new window a restore asked for."
+  },
+  "errorTabsBusy": {
+    "message": "Chrome is busy with the tabs, perhaps because one is being dragged. Try again.",
+    "description": "Error when Chrome refuses to change tabs for a moment, usually because a tab is being dragged."
+  },
+  "errorTabGone": {
+    "message": "That tab or window is no longer open.",
+    "description": "Error when the tab, window or tab group an action was meant for has been closed meanwhile."
+  },
+  "errorWindowBounds": {
+    "message": "The saved window position does not fit this screen.",
+    "description": "Error when a restored window's saved position and size do not fit the current screen."
+  },
+  "errorNotAllowed": {
+    "message": "The browser did not allow this.",
+    "description": "Error when the browser refused an action such as copying to the clipboard (for example because the page was not focused)."
+  },
+  "storageQuotaNotice": {
+    "message": "Storage is full. Delete old snapshots or sessions.",
+    "description": "Red notice shown when saving or importing fails because the extension's local storage is full."
+  },
+  "storageShowStorageUse": {
+    "message": "Show storage use",
+    "description": "Small button on the 'storage is full' notice; scrolls to the storage meter in Settings. Button, keep short."
+  },
+  "storageTotalLine": {
+    "message": "$1 stored on this device",
+    "description": "Storage meter headline in Settings. $1 is a size such as '4.6 MB'."
+  },
+  "storageSizeIn": {
+    "message": "$1 in $2",
+    "description": "One part of the storage meter breakdown, after a coloured dot matching the bar. $1 is a size (e.g. '1.2 MB'), $2 the counted phrase storageSavedSessionCount or storageSnapshotCount (e.g. '12 snapshots')."
+  },
+  "storageSavedSessionCount_one": {
+    "message": "$1 saved session",
+    "description": "Counted noun phrase used inside storage messages (singular). $1 is the number."
+  },
+  "storageSavedSessionCount_other": {
+    "message": "$1 saved sessions",
+    "description": "Counted noun phrase used inside storage messages (plural). $1 is the number."
+  },
+  "storageSnapshotCount_one": {
+    "message": "$1 snapshot",
+    "description": "Counted noun phrase for automatic snapshots used inside storage messages (singular). $1 is the number."
+  },
+  "storageSnapshotCount_other": {
+    "message": "$1 snapshots",
+    "description": "Counted noun phrase for automatic snapshots used inside storage messages (plural). $1 is the number."
+  },
+  "storageSnapshotHint": {
+    "message": "Automatic snapshots use $1. Lower “Keep last” or delete snapshots.",
+    "description": "Hint under the storage meter when snapshots take most of the space. $1 is a size such as '3.4 MB'. The quoted label is the setting settingsKeepLast; quote its translated text exactly."
+  },
+  "storageHeading": {
+    "message": "Storage",
+    "description": "Heading of the storage meter section in Settings. One or two words."
+  },
+  "storageMeasuring": {
+    "message": "Measuring…",
+    "description": "Shown in the storage meter while the used space is being measured. Short."
+  },
+  "storageDeleteUnprotected": {
+    "message": "Delete snapshots",
+    "description": "Small button under the storage meter that deletes every automatic snapshot except the recovered one. Button, keep short."
+  },
+  "storageDeleteUnprotectedTooltip": {
+    "message": "Delete every automatic snapshot except the recovered one",
+    "description": "Tooltip of the 'Delete snapshots' button."
+  },
+  "storageDeleteSnapshotsNote": {
+    "message": "Deleting snapshots keeps your saved sessions and the recovered snapshot.",
+    "description": "Grey line beside the 'Delete snapshots' button saying what it leaves alone. 'Recovered' is the badge of the snapshot taken before the last browser restart (appNavRecoveredBadge)."
+  },
+  "storageLocationLabel": {
+    "message": "Stored on this computer, in Chrome's profile folder:",
+    "description": "Line under the storage meter, before the folder path (shown on its own line after it). Says where chrome.storage.local keeps the data on disk."
+  },
+  "storageLocationUnknown": {
+    "message": "Stored inside Chrome's profile folder. \"Find profile folder\" shows where.",
+    "description": "Line under the storage meter on a system with no folder path to show (ChromeOS). Quotes the button storageLocationFind."
+  },
+  "storageLocationCopy": {
+    "message": "Copy path",
+    "description": "Small button under the storage meter: copies the folder path to the clipboard. Keep short."
+  },
+  "storageLocationCopyTooltip": {
+    "message": "Copy this folder path to the clipboard",
+    "description": "Tooltip of the storageLocationCopy button."
+  },
+  "storageLocationCopied": {
+    "message": "Copied the folder path.",
+    "description": "Toast after the folder path was copied."
+  },
+  "storageLocationFind": {
+    "message": "Find profile folder",
+    "description": "Small button under the storage meter: opens chrome://version, where Chrome shows the exact profile folder. Keep short."
+  },
+  "storageLocationFindTooltip": {
+    "message": "Open chrome://version, where Chrome shows the exact Profile Path",
+    "description": "Tooltip of the storageLocationFind button. \"Profile Path\" is the label Chrome itself shows on chrome://version in this language."
+  },
+  "storageLocationHintMac": {
+    "message": "This is the path for the first profile (Default); chrome://version shows yours as Profile Path. Paste it in Finder with Cmd+Shift+G.",
+    "description": "Grey hint under the folder path on macOS. \"Default\" is the folder name of Chrome's first profile, never translated. \"Profile Path\" is Chrome's own label on chrome://version in this language. Cmd+Shift+G is Finder's Go to Folder."
+  },
+  "storageLocationHintWindows": {
+    "message": "This is the path for the first profile (Default); chrome://version shows yours as Profile Path. Paste it in File Explorer's address bar.",
+    "description": "Grey hint under the folder path on Windows. \"Default\" is the folder name of Chrome's first profile, never translated. \"Profile Path\" is Chrome's own label on chrome://version in this language."
+  },
+  "storageLocationHintLinux": {
+    "message": "This is the path for the first profile (Default); chrome://version shows yours as Profile Path. Paste it in your file manager with Ctrl+L.",
+    "description": "Grey hint under the folder path on Linux. \"Default\" is the folder name of Chrome's first profile, never translated. \"Profile Path\" is Chrome's own label on chrome://version in this language. Ctrl+L opens the location bar of most file managers."
+  },
+  "storageLocationNotReadable": {
+    "message": "The files are Chrome's internal database and cannot be read; Backup > Export makes a readable copy.",
+    "description": "Grey sentence after the folder hint. Quotes the Backup section title (settingsBackupTitle) and its Export button (settingsExportButton)."
+  },
+  "storageDeleteAllData": {
+    "message": "Delete all session data",
+    "description": "Small destructive button under the storage meter that deletes all saved sessions and snapshots. Button, keep short."
+  },
+  "storageDeleteAllDataTooltip": {
+    "message": "Delete all saved sessions and snapshots on this device",
+    "description": "Tooltip of the 'Delete all session data' button."
+  },
+  "storageDeletedAllNotice": {
+    "message": "Deleted all session data. Your settings were kept.",
+    "description": "Toast shown after all session data was deleted."
+  },
+  "storageDeletedUnprotectedNotice_one": {
+    "message": "Deleted $1 snapshot.",
+    "description": "Toast after deleting snapshots (singular). $1 is the number deleted."
+  },
+  "storageDeletedUnprotectedNotice_other": {
+    "message": "Deleted $1 snapshots.",
+    "description": "Toast after deleting snapshots (plural). $1 is the number deleted."
+  },
+  "storageDeleteHistoryTitle": {
+    "message": "Delete snapshots?",
+    "description": "Title of the confirm dialog for 'Delete snapshots'."
+  },
+  "storageDeleteHistoryBody_one": {
+    "message": "$1 snapshot will be removed from this device. Saved sessions and the recovered snapshot are kept. This cannot be undone.",
+    "description": "Body of the confirm dialog for deleting snapshots (singular). $1 is the number of snapshots."
+  },
+  "storageDeleteHistoryBody_other": {
+    "message": "$1 snapshots will be removed from this device. Saved sessions and the recovered snapshot are kept. This cannot be undone.",
+    "description": "Body of the confirm dialog for deleting snapshots (plural). $1 is the number of snapshots."
+  },
+  "storageDeleteHistoryConfirm": {
+    "message": "Delete snapshots",
+    "description": "Destructive confirm button in the 'Delete snapshots?' dialog. Button, keep short."
+  },
+  "storageDeleteAllTitle": {
+    "message": "Delete all session data?",
+    "description": "Title of step one of the two-step 'Delete all session data' confirm dialog."
+  },
+  "storageDeleteAllBody": {
+    "message": "$1 and $2 ($3) will be removed from this device. Your snapshot and restore settings are kept, and open windows and tabs are not touched.",
+    "description": "Body of step one of the 'Delete all session data' dialog. $1 is the counted phrase storageSavedSessionCount (e.g. '3 saved sessions'), $2 the counted phrase storageSnapshotCount (e.g. '12 snapshots'), $3 the total size such as '4.6 MB'."
+  },
+  "storageDeleteAllBodySynced": {
+    "message": "$1 and $2 ($3) will be removed from this device. If you use sync, the saved sessions are also deleted from the sync server and your other devices at the next sync. Your snapshot and restore settings are kept, and open windows and tabs are not touched.",
+    "description": "Shown instead of storageDeleteAllBody when cloud sync is available in this build. $1 is the counted phrase storageSavedSessionCount (e.g. '3 saved sessions'), $2 the counted phrase storageSnapshotCount (e.g. '12 snapshots'), $3 the total size such as '4.6 MB'."
+  },
+  "storageContinue": {
+    "message": "Continue",
+    "description": "Button on step one of the 'Delete all session data' dialog that goes to the final confirmation. Button, keep short."
+  },
+  "storageDeleteAllFinalTitle": {
+    "message": "This cannot be undone",
+    "description": "Title of step two (final confirmation) of the 'Delete all session data' dialog."
+  },
+  "storageDeleteAllFinalBody": {
+    "message": "Every saved session and every automatic snapshot on this device will be deleted. Unless you exported a backup first, they cannot be recovered.",
+    "description": "Body of step two (final confirmation) of the 'Delete all session data' dialog."
+  },
+  "storageDeleteAllFinalBodySynced": {
+    "message": "Every saved session and every automatic snapshot on this device will be deleted, and, if you use sync, every saved session on the sync server and your other devices too. Unless you exported a backup first, they cannot be recovered.",
+    "description": "Shown instead of storageDeleteAllFinalBody when cloud sync is available in this build."
+  },
+  "storageBack": {
+    "message": "Back",
+    "description": "Button on step two of the 'Delete all session data' dialog that returns to step one. Button, keep short."
+  },
+  "storageDeleteEverything": {
+    "message": "Delete everything",
+    "description": "Final destructive button of the 'Delete all session data' dialog. Button, keep short."
+  },
+  "restoreWindowLine": {
+    "message": "Window $1 of $2",
+    "description": "Small grey line in the restore progress toast saying which window is being filled. $1 is the window number (1-based), $2 the number of windows. Short."
+  },
+  "restoreRate_one": {
+    "message": "~$1 tab/s",
+    "description": "Restore speed in the progress toast, approximate tabs per second. $1 is the number (may be a decimal such as 0.4). Very short."
+  },
+  "restoreRate_other": {
+    "message": "~$1 tabs/s",
+    "description": "Restore speed in the progress toast, approximate tabs per second. $1 is the number (may be a decimal such as 0.4). Very short."
+  },
+  "restoreLazyHint": {
+    "message": "Tabs are opened unloaded to save memory; each one loads when you click it.",
+    "description": "Grey hint in the restore progress toast while tabs are opened without loading them."
+  },
+  "restoreLazyDone_one": {
+    "message": "$1 tab stayed unloaded and will load when clicked.",
+    "description": "Grey line under the restore result. $1 is the number of tabs opened without loading."
+  },
+  "restoreLazyDone_other": {
+    "message": "$1 tabs stayed unloaded and will load when clicked.",
+    "description": "Grey line under the restore result. $1 is the number of tabs opened without loading."
+  },
+  "restoreDestinationHere": {
+    "message": "“$1” will be added to this window.",
+    "description": "Sentence in the confirm dialog before opening a large session into the current window. $1 is the session name."
+  },
+  "restoreDestinationNewWindows_one": {
+    "message": "“$2” will open $1 window.",
+    "description": "Sentence in the confirm dialog before opening a large session in new windows. $1 is the number of windows, $2 the session name."
+  },
+  "restoreDestinationNewWindows_other": {
+    "message": "“$2” will open $1 windows.",
+    "description": "Sentence in the confirm dialog before opening a large session in new windows. $1 is the number of windows, $2 the session name."
+  },
+  "restoreProgress_one": {
+    "message": "Restoring $2 of $1 tabs…",
+    "description": "Main line of the restore progress toast. $1 is the total number of tabs, $2 how many are open so far. (English keeps 'tabs' in both forms.)"
+  },
+  "restoreProgress_other": {
+    "message": "Restoring $2 of $1 tabs…",
+    "description": "Main line of the restore progress toast. $1 is the total number of tabs, $2 how many are open so far."
+  },
+  "restoreCancelling": {
+    "message": "Cancelling…",
+    "description": "Label of the Cancel button in the restore progress toast after it was pressed, while the restore stops. Button, keep short."
+  },
+  "restoreSummaryRestored_one": {
+    "message": "Restored $2 of $1 tab",
+    "description": "First clause of the restore result in the toast; further clauses follow, separated by ' · '. $1 is the number of tabs attempted, $2 how many opened."
+  },
+  "restoreSummaryRestored_other": {
+    "message": "Restored $2 of $1 tabs",
+    "description": "First clause of the restore result in the toast; further clauses follow, separated by ' · '. $1 is the number of tabs attempted, $2 how many opened."
+  },
+  "restoreSummaryCancelled_one": {
+    "message": "Restore cancelled: $1 tab opened",
+    "description": "First clause of the result of a cancelled restore; further clauses may follow, separated by ' · '. $1 is the number of tabs opened before Cancel."
+  },
+  "restoreSummaryCancelled_other": {
+    "message": "Restore cancelled: $1 tabs opened",
+    "description": "First clause of the result of a cancelled restore; further clauses may follow, separated by ' · '. $1 is the number of tabs opened before Cancel."
+  },
+  "restoreSummaryDiscarded_one": {
+    "message": "$1 tab will load when clicked",
+    "description": "Clause of the restore result (joined with ' · '), lower-case start in English. $1 is the number of tabs opened without loading."
+  },
+  "restoreSummaryDiscarded_other": {
+    "message": "$1 tabs will load when clicked",
+    "description": "Clause of the restore result (joined with ' · '), lower-case start in English. $1 is the number of tabs opened without loading."
+  },
+  "restoreSummaryKept": {
+    "message": "the tabs already opened were kept",
+    "description": "Clause of the result of a cancelled restore (joined with ' · '), lower-case start in English: cancelling does not close the tabs already opened."
+  },
+  "restoreSummarySkipped_one": {
+    "message": "$1 skipped",
+    "description": "Clause of the restore result (joined with ' · '). $1 is the number of tabs not opened because their address cannot be opened by an extension."
+  },
+  "restoreSummarySkipped_other": {
+    "message": "$1 skipped",
+    "description": "Clause of the restore result (joined with ' · '). $1 is the number of tabs not opened because their address cannot be opened by an extension."
+  },
+  "restoreSummaryFailed_one": {
+    "message": "$1 could not be opened",
+    "description": "Clause of the restore result (joined with ' · '). $1 is the number of tabs Chrome failed to open."
+  },
+  "restoreSummaryFailed_other": {
+    "message": "$1 could not be opened",
+    "description": "Clause of the restore result (joined with ' · '). $1 is the number of tabs Chrome failed to open."
+  },
+  "restoreSummaryProblems_one": {
+    "message": "$1 group/window problem",
+    "description": "Clause of the restore result (joined with ' · '). $1 is the number of tab groups or window states that could not be recreated."
+  },
+  "restoreSummaryProblems_other": {
+    "message": "$1 group/window problems",
+    "description": "Clause of the restore result (joined with ' · '). $1 is the number of tab groups or window states that could not be recreated."
+  },
+  "restoreSkippedItem": {
+    "message": "Skipped: $1",
+    "description": "List item under the restore result. $1 is the address of a tab that was not opened."
+  },
+  "restoreFailedItem": {
+    "message": "Failed: $1 ($2)",
+    "description": "List item under the restore result. $1 is the address of a tab that failed to open, $2 the reason, a complete sentence already in your language."
+  },
+  "restoreFailedItemPlain": {
+    "message": "Failed: $1",
+    "description": "List item under the restore result when there is no reason that can be shown. $1 is the address of a tab that failed to open."
+  },
+  "restoreProblemGroup": {
+    "message": "Group “$1” could not be recreated ($2)",
+    "description": "List item under the restore result. $1 is the name of a tab group that could not be recreated, $2 the reason, a complete sentence already in your language."
+  },
+  "restoreProblemGroupPlain": {
+    "message": "Group “$1” could not be recreated.",
+    "description": "List item under the restore result. $1 is the name of a tab group that could not be recreated."
+  },
+  "restoreProblemActivate": {
+    "message": "Could not switch to $1 ($2)",
+    "description": "List item under the restore result. $1 is the address of the tab that should have been the window's active tab, $2 the reason, a complete sentence already in your language."
+  },
+  "restoreProblemActivatePlain": {
+    "message": "Could not switch to $1.",
+    "description": "List item under the restore result. $1 is the address of the tab that should have been the window's active tab."
+  },
+  "restoreProblemWindowState": {
+    "message": "Could not restore the window size ($1)",
+    "description": "List item under the restore result when a window could not be maximized, minimized or made full screen as saved. $1 is the reason, a complete sentence already in your language."
+  },
+  "restoreProblemWindowStatePlain": {
+    "message": "Could not restore the window size.",
+    "description": "List item under the restore result when a window could not be maximized, minimized or made full screen as saved."
+  },
+  "restoreDismiss": {
+    "message": "Dismiss",
+    "description": "Tooltip and screen-reader label of the x button that closes the restore result toast."
+  },
+  "restoreSessionTooNew": {
+    "message": "This session was saved by a newer version of Tabinet and cannot be shown.",
+    "description": "Error shown in place of a session whose stored format is from a newer version of the extension. Tabinet is the extension name."
+  },
+  "workerMenuSaveAll": {
+    "message": "Save all windows as session",
+    "description": "Item in the toolbar icon's right-click menu: saves every open window as one session. Menu item, keep it short (under 40 characters). The Open tabs first-run hint quotes this label too, so it must match the menu."
+  },
+  "workerDuplicatesGroupTitle": {
+    "message": "Duplicates ($1)",
+    "description": "Title of a Chrome tab group that holds duplicate tabs whose address has no host name. $1 is the number of tabs in the group (already formatted). Shown on the small tab group chip, keep it very short (under 20 characters)."
+  },
+  "workerDuplicatesHostGroupTitle": {
+    "message": "$1 ($2)",
+    "description": "Title of a Chrome tab group that holds duplicate tabs of one address. $1 is the site's host name (such as example.com, never translated), $2 the number of tabs in the group (already formatted). Shown on the small tab group chip, keep it very short."
+  },
+  "settingsAccountTitle": {
+    "message": "Account",
+    "description": "Heading of the Settings section for signing in to cloud sync. One or two words."
+  },
+  "settingsAccountDescription": {
+    "message": "Sign in to keep saved sessions, memos, YouTube notes and settings in step across devices. They are encrypted on this device with a key your passphrase protects.",
+    "description": "Explanation under the Account heading in Settings."
+  },
+  "settingsAccountGoogle": {
+    "message": "Google account",
+    "description": "Label of the Settings row that signs in to cloud sync with a Google account."
+  },
+  "settingsAccountSignedOutHint": {
+    "message": "Not signed in.",
+    "description": "Grey hint under \"Google account\" in Settings while nobody is signed in."
+  },
+  "settingsAccountSignIn": {
+    "message": "Sign in with Google",
+    "description": "Button in Settings that opens Google sign-in for cloud sync. Keep it short."
+  },
+  "settingsAccountSignedInAs": {
+    "message": "Signed in as $1.",
+    "description": "Grey hint in Settings while signed in to cloud sync. $1 is the Google email address (never translated)."
+  },
+  "settingsAccountCreatePassphrase": {
+    "message": "Create a sync passphrase",
+    "description": "Label of the Settings row where a new cloud sync passphrase is typed twice."
+  },
+  "settingsAccountCreatePassphraseHint": {
+    "message": "This protects the key to your cloud data. Nobody can recover it for you. A device that is already unlocked can set a new one. Without such a device, the cloud copy is lost. Use a passphrase you never used for sync before version 10.",
+    "description": "Warning under \"Create a sync passphrase\" in Settings. It must say clearly that nobody can recover it, how to reset it, and not to reuse a passphrase from before version 10."
+  },
+  "settingsAccountPassphrase": {
+    "message": "Passphrase",
+    "description": "Label of the field where the sync passphrase is typed."
+  },
+  "settingsAccountPassphraseRepeat": {
+    "message": "Repeat the passphrase",
+    "description": "Label of the second field, where a new sync passphrase is typed again."
+  },
+  "settingsAccountPassphraseTooShort_one": {
+    "message": "Use at least $1 character.",
+    "description": "Inline error under a new sync passphrase that is too short. $1 is the minimum number of characters (already formatted)."
+  },
+  "settingsAccountPassphraseTooShort_other": {
+    "message": "Use at least $1 characters.",
+    "description": "Inline error under a new sync passphrase that is too short. $1 is the minimum number of characters (already formatted)."
+  },
+  "settingsAccountPassphraseMismatch": {
+    "message": "The two passphrases are not the same.",
+    "description": "Inline error when the new sync passphrase and its repetition differ."
+  },
+  "settingsAccountCreateButton": {
+    "message": "Create passphrase",
+    "description": "Button that saves a new sync passphrase. Keep it short."
+  },
+  "settingsAccountPassphraseExists": {
+    "message": "A sync passphrase is already set for this account. Enter it.",
+    "description": "Notice when the person tried to create a sync passphrase but the account already has one."
+  },
+  "settingsAccountUnlock": {
+    "message": "Enter your sync passphrase",
+    "description": "Label of the Settings row where the existing sync passphrase is typed on a new device."
+  },
+  "settingsAccountUnlockHint": {
+    "message": "This account already has a sync passphrase. Enter it to use sync on this device.",
+    "description": "Grey hint under \"Enter your sync passphrase\" in Settings."
+  },
+  "settingsAccountUnlockButton": {
+    "message": "Unlock",
+    "description": "Button that checks the typed sync passphrase. One word."
+  },
+  "settingsAccountWrongPassphrase": {
+    "message": "That passphrase is not right. Try again.",
+    "description": "Inline error when the typed sync passphrase does not match the account."
+  },
+  "settingsAccountReady": {
+    "message": "Sync is ready on this device.",
+    "description": "Toast after a sync passphrase was created or entered correctly."
+  },
+  "settingsAccountSignOut": {
+    "message": "Sign out",
+    "description": "Button in Settings that signs out of cloud sync on this device. Keep it short."
+  },
+  "settingsAccountSignedOut": {
+    "message": "Signed out. Your sessions, memos and notes on this device are still here.",
+    "description": "Toast after signing out of cloud sync."
+  },
+  "settingsAccountDelete": {
+    "message": "Delete cloud data",
+    "description": "Button in Settings, and the confirming button of its dialog, that deletes the cloud sync account and everything stored for it on the server. Keep it short."
+  },
+  "settingsAccountDeleteTitle": {
+    "message": "Delete your cloud data?",
+    "description": "Title of the dialog that asks before deleting the cloud sync account."
+  },
+  "settingsAccountDeleteBody": {
+    "message": "Chrome confirms your Google account, then your account and everything stored for it on the sync server are deleted. It cannot be undone. Sessions, memos and notes on this device stay.",
+    "description": "Body of the dialog that asks before deleting the cloud sync account."
+  },
+  "settingsAccountDeleted": {
+    "message": "Your cloud data was deleted.",
+    "description": "Toast after the cloud sync account and its data were deleted."
+  },
+  "settingsAccountSyncNow": {
+    "message": "Sync now",
+    "description": "Button in Settings > Account that syncs saved sessions and settings with the server right away. Keep it short."
+  },
+  "settingsAccountNotSyncedYet": {
+    "message": "Not synced yet.",
+    "description": "Live sync status in Settings > Account before the first sync has finished on this device."
+  },
+  "settingsAccountSynced": {
+    "message": "Synced.",
+    "description": "Toast after \"Sync now\" finished."
+  },
+  "settingsAccountSync": {
+    "message": "Sync",
+    "description": "Label of the Sync row in Settings > Account, next to a ? button. One word."
+  },
+  "settingsAccountSyncNowHint": {
+    "message": "Send this device’s changes and get the changes from other devices now",
+    "description": "Tooltip of the \"Sync now\" button."
+  },
+  "settingsAccountStatusSyncing": {
+    "message": "Syncing now...",
+    "description": "Live sync status in Settings > Account while a sync runs. One short sentence."
+  },
+  "settingsAccountStatusSoon": {
+    "message": "Changes waiting. They will be sent in a few seconds.",
+    "description": "Live sync status: a change on this device waits for its short timer. One short sentence."
+  },
+  "settingsAccountStatusWaiting": {
+    "message": "Changes waiting. They will be sent at $1.",
+    "description": "Live sync status: changes wait for a scheduled sync. $1 is that time of day with seconds, already formatted."
+  },
+  "settingsAccountStatusWaitingPlain": {
+    "message": "Changes waiting to be sent.",
+    "description": "Live sync status: changes wait to be sent and the time is not known yet."
+  },
+  "settingsAccountStatusFailed": {
+    "message": "Sync failed. It will try again at $1.",
+    "description": "Live sync status after a failed sync. $1 is the time of day of the next try with seconds, already formatted."
+  },
+  "settingsAccountStatusFailedPlain": {
+    "message": "Sync failed. It will try again.",
+    "description": "Live sync status after a failed sync, when the time of the next try is not known yet."
+  },
+  "settingsAccountStatusPartial": {
+    "message": "Some items did not sync. Next sync at $1.",
+    "description": "Live sync status when a sync finished but left some items out. $1 is the time of day of the next sync, already formatted."
+  },
+  "settingsAccountStatusPartialPlain": {
+    "message": "Some items did not sync.",
+    "description": "Live sync status when a sync finished but left some items out and the next time is not known yet."
+  },
+  "settingsAccountStatusTooLarge_one": {
+    "message": "$1 item is too large to sync and stays on this device.",
+    "description": "Live sync status: items over the size limit never sync. $1 is how many. Promise no later try."
+  },
+  "settingsAccountStatusTooLarge_other": {
+    "message": "$1 items are too large to sync and stay on this device.",
+    "description": "Live sync status: items over the size limit never sync. $1 is how many. Promise no later try."
+  },
+  "settingsAccountStatusUnreadable_one": {
+    "message": "$1 item from the cloud could not be read here and was skipped.",
+    "description": "Live sync status: records from the server that did not decrypt were skipped for good. $1 is how many. Promise no later try."
+  },
+  "settingsAccountStatusUnreadable_other": {
+    "message": "$1 items from the cloud could not be read here and were skipped.",
+    "description": "Live sync status: records from the server that did not decrypt were skipped for good. $1 is how many. Promise no later try."
+  },
+  "settingsAccountStatusUpToDate": {
+    "message": "Up to date. Last synced $1.",
+    "description": "Live sync status when nothing waits to be sent. $1 is the date and time of the last sync, already formatted."
+  },
+  "settingsAccountStatusHeld_one": {
+    "message": "Synced $2, except $1 item over a limit.",
+    "description": "Live sync status when everything but items over a limit (storage or screenshots) is synced. $1 is how many stay only on this device, $2 the date and time of the last sync."
+  },
+  "settingsAccountStatusHeld_other": {
+    "message": "Synced $2, except $1 items over a limit.",
+    "description": "Live sync status when everything but items over a limit (storage or screenshots) is synced. $1 is how many stay only on this device, $2 the date and time of the last sync."
+  },
+  "settingsAccountNextCheck_other": {
+    "message": "Next check for changes from other devices: $2 (every $1 minutes)",
+    "description": "Line under the sync status, always visible. $1 is the period in minutes (15), $2 the time of day of the next check, already formatted."
+  },
+  "settingsAccountCheckEvery_other": {
+    "message": "Changes from other devices are checked every $1 minutes.",
+    "description": "Line under the sync status while the time of the next check is not known yet. $1 is the period in minutes (15)."
+  },
+  "settingsAccountHelpLabel": {
+    "message": "How sync works",
+    "description": "Label and tooltip of the ? button next to Sync, and the title of the explanation it opens."
+  },
+  "settingsAccountHelpIntro": {
+    "message": "Devices sync with each other when they are signed in to the same Google account and unlocked with its sync passphrase.",
+    "description": "First paragraph of the sync explanation: both the same Google account and the same passphrase are needed."
+  },
+  "settingsAccountHelpSendTitle": {
+    "message": "When this device’s changes are sent",
+    "description": "Heading in the sync explanation: when this device sends."
+  },
+  "settingsAccountHelpSendChange_other": {
+    "message": "A few seconds after you change something. While you keep editing, at least every $1 seconds.",
+    "description": "Sync explanation. $1 is the longest wait in seconds (10) while edits keep coming."
+  },
+  "settingsAccountHelpSendSignIn": {
+    "message": "Right away when you create or enter the passphrase.",
+    "description": "Sync explanation: no wait after the passphrase."
+  },
+  "settingsAccountHelpSendPaused_other": {
+    "message": "If Chrome stops Tabinet in the background before that, within about $1 seconds.",
+    "description": "Sync explanation: the fallback when Chrome stopped the extension in the background. $1 is seconds (30)."
+  },
+  "settingsAccountHelpReceiveTitle": {
+    "message": "When other devices receive them",
+    "description": "Heading in the sync explanation: when other devices receive."
+  },
+  "settingsAccountHelpReceiveEvery_other": {
+    "message": "Each device checks every $1 minutes, so a change can take that long to appear there.",
+    "description": "Sync explanation. $1 is the period in minutes (15)."
+  },
+  "settingsAccountHelpReceiveWhy": {
+    "message": "It is not instant because the server cannot notify a device: each one has to ask. Asking much more often would keep Chrome and the server working all the time.",
+    "description": "Sync explanation: why receiving is not instant."
+  },
+  "settingsAccountHelpNowTitle": {
+    "message": "If you do not want to wait",
+    "description": "Heading in the sync explanation: how not to wait."
+  },
+  "settingsAccountHelpNowButton": {
+    "message": "“Sync now” sends and receives at once.",
+    "description": "Sync explanation. Quote the \"Sync now\" button by its own label."
+  },
+  "settingsAccountHelpNowOpen": {
+    "message": "Loading or reloading the Tabinet page does the same; switching to a Tabinet tab that is already open does not. On the other device, reload it or use “Sync now” to get your changes at once.",
+    "description": "Sync explanation: the Tabinet page syncs as it loads, and only then. Quote \"Sync now\" by its own label."
+  },
+  "settingsAccountHelpAwayTitle": {
+    "message": "Offline or Chrome closed",
+    "description": "Heading in the sync explanation: offline or Chrome closed."
+  },
+  "settingsAccountHelpAwayOffline_other": {
+    "message": "While sync fails (offline, say), changes, new ones too, wait on this device. It tries again after $2 seconds, then less often, up to $1 minutes apart.",
+    "description": "Sync explanation: while failing, also for new changes, only the retries send. $1 is the longest gap between retries in minutes (15), $2 the first retry in seconds (30)."
+  },
+  "settingsAccountHelpAwayClosed": {
+    "message": "With Chrome closed, nothing is sent or received. After Chrome starts, waiting changes go out within about a minute and others arrive at the next check.",
+    "description": "Sync explanation: Chrome closed or the computer asleep."
+  },
+  "settingsAccountHelpWhatTitle": {
+    "message": "What syncs and what does not",
+    "description": "Heading in the sync explanation: what syncs."
+  },
+  "settingsAccountHelpWhatSynced_other": {
+    "message": "Synced: saved sessions, memos, YouTube notes with screenshots (up to $1 screenshots per account) and settings, including the language.",
+    "description": "Sync explanation. $1 is the screenshot limit per account (100)."
+  },
+  "settingsAccountHelpWhatLocal": {
+    "message": "Not synced: snapshots (“Keep” one to sync it), open tabs, keyboard shortcuts and “Access to YouTube”, which you allow on each device.",
+    "description": "Sync explanation: what never syncs. Quote \"Keep\" and \"Access to YouTube\" by their own labels."
+  },
+  "settingsAccountHelpWhatTooLarge": {
+    "message": "Too large to sync: a session, a memo or a note over about $1 KB, or a screenshot over about $2 KB. It stays on this device.",
+    "description": "Sync explanation: the size limits of one item. $1 is the limit in KB (768), $2 the limit of a screenshot (576)."
+  },
+  "settingsAccountHelpConflictTitle": {
+    "message": "If two devices change the same thing",
+    "description": "Heading in the sync explanation: conflicting edits."
+  },
+  "settingsAccountHelpConflictNewer": {
+    "message": "Sessions, settings and each YouTube note: the later change wins, by each device’s clock. A deletion counts as a change.",
+    "description": "Sync explanation: last writer wins for sessions, settings and each YouTube note, by each device’s clock, deletions included."
+  },
+  "settingsAccountHelpConflictWhole": {
+    "message": "Memos: if both were edited, both texts are kept, one as a “Conflict copy”. An edit also wins over a deletion.",
+    "description": "Sync explanation: memos edited in two places keep both texts. Quotes the conflict badge (memoConflictBadge)."
+  },
+  "settingsAccountImagesHeld_one": {
+    "message": "$1 screenshot did not sync: your account already holds $2 screenshots, the most it keeps. It stays on this device and syncs once you delete a screenshot.",
+    "description": "Toast in Settings > Account, shown once, when the sync server refused note screenshots because the account is at its limit. $1 is how many are held back on this device, $2 the limit (POLICY.account.screenshots)."
+  },
+  "settingsAccountImagesHeld_other": {
+    "message": "$1 screenshots did not sync: your account already holds $2 screenshots, the most it keeps. They stay on this device and sync once you delete a screenshot.",
+    "description": "Toast in Settings > Account, shown once, when the sync server refused note screenshots because the account is at its limit. $1 is how many are held back on this device, $2 the limit (POLICY.account.screenshots)."
+  },
+  "errorCloudUnreachable": {
+    "message": "Could not reach the sync server. Check the connection and try again.",
+    "description": "Error when the sync server could not be reached (no network, server down)."
+  },
+  "errorCloudServer": {
+    "message": "The sync server had a problem. Try again later.",
+    "description": "Error when the sync server answered with a server error (5xx)."
+  },
+  "errorCloudRejected": {
+    "message": "The sync server refused the request.",
+    "description": "Error when the sync server refused a request for a reason the extension cannot explain."
+  },
+  "errorCloudSignedOut": {
+    "message": "You were signed out. Sign in again.",
+    "description": "Error when the sync server no longer accepts the sign-in (expired or revoked), so the account was signed out on this device."
+  },
+  "errorCloudSignInFailed": {
+    "message": "Signing in with Google did not work. Try again.",
+    "description": "Error when Google sign-in for cloud sync failed."
+  },
+  "errorCloudDecrypt": {
+    "message": "Some synced data could not be decrypted.",
+    "description": "Error when data from the sync server does not decrypt with this device's sync key."
+  },
+  "errorCloudBadResponse": {
+    "message": "The sync server sent an answer this version cannot read.",
+    "description": "Error when the sync server's answer has an unexpected shape."
+  },
+  "commonTryAgain": {
+    "message": "Try again",
+    "description": "Button that repeats something that failed, such as reading the cloud sync account. Keep it short."
+  },
+  "settingsSortByUrlHint": {
+    "message": "Alphabetical by address, so each site's tabs end up together.",
+    "description": "Grey hint under \"Sort by\" in Settings while \"By URL\" is chosen."
+  },
+  "settingsSortByTitleHint": {
+    "message": "Alphabetical by page title.",
+    "description": "Grey hint under \"Sort by\" in Settings while \"By title\" is chosen."
+  },
+  "settingsSortByCustomHint": {
+    "message": "Each site's tabs are gathered together, sites in the order they first appear.",
+    "description": "Grey hint under \"Sort by\" in Settings while \"Custom\" is chosen."
+  },
+  "settingsAccountStoreOnlyHint": {
+    "message": "Sign-in works only in the version installed from the Chrome Web Store.",
+    "description": "Grey hint under \"Google account\" in Settings in an unpacked or developer build, where Google sign-in cannot work; the Sign in button is disabled."
+  },
+  "shortcutPromptMessage": {
+    "message": "Chrome has not set the suggested keys for $1. You can set them in Chrome.",
+    "description": "One-time toast on the app page when Chrome left suggested keyboard shortcuts unbound (it applies them only on a fresh install). $1 is a list of shortcutPromptItem entries joined with the language's \"and\"."
+  },
+  "shortcutPromptItem": {
+    "message": "$1 ($2)",
+    "description": "One entry of the list in shortcutPromptMessage. $1 is the command's short name, $2 its suggested key (e.g. Option + Shift + A)."
+  },
+  "shortcutPromptSortName": {
+    "message": "Sort",
+    "description": "Short name of the sort command (the toolbar icon click) in shortcutPromptMessage."
+  },
+  "shortcutPromptButton": {
+    "message": "Set keys",
+    "description": "Button on the shortcuts toast that opens Chrome's keyboard shortcuts page. Keep it short."
+  },
+  "notesOpenTitle": {
+    "message": "Take notes with timestamps on the YouTube video in this window, in Chrome's side panel",
+    "description": "Tooltip of the YouTube notes button on the app page."
+  },
+  "notesOpenFailed": {
+    "message": "Could not open the notes panel.",
+    "description": "Error toast when Chrome did not open the YouTube notes side panel."
+  },
+  "notesNotVideo": {
+    "message": "Open a YouTube video in this window to take notes on it. Notes are kept on this device.",
+    "description": "Shown in the YouTube notes side panel when the active tab is not a YouTube video."
+  },
+  "notesAccessHint": {
+    "message": "Needed to read where the video is, to jump to a note's time and to take screenshots; Chrome asks you first. Tabinet reads only the video's time and title, and its picture when you take a screenshot.",
+    "description": "Grey hint under the \"Access to YouTube\" switch in the YouTube notes side panel, while the access is not granted."
+  },
+  "notesAccessDeclined": {
+    "message": "Access to YouTube was not allowed, so notes cannot read the video's time yet.",
+    "description": "Short notice in the notes side panel after the person declined Chrome's prompt for access to youtube.com."
+  },
+  "notesAdd": {
+    "message": "Add note",
+    "description": "Button in the notes side panel that starts a note, while the time in the video is not known yet."
+  },
+  "notesAddAt": {
+    "message": "Add note at $1",
+    "description": "Button in the notes side panel that starts a note at the current time of the video. $1 is the time, such as 1:23 or 1:02:03."
+  },
+  "notesPauseWhileWriting": {
+    "message": "Pause the video while I write",
+    "description": "Checkbox in the notes side panel: pause the video while a note is being written, and play it again after."
+  },
+  "notesEntryLabel": {
+    "message": "Note at $1",
+    "description": "Screen-reader name of the text box of a note. $1 is the time in the video, such as 1:23."
+  },
+  "notesPlaceholder": {
+    "message": "Write your note (Markdown works). $1 saves.",
+    "description": "Placeholder in the note text box. $1 is the key combination that saves, such as \"Ctrl + Enter\" or \"Command + Enter\"."
+  },
+  "notesEmptyText": {
+    "message": "Write something first.",
+    "description": "Shown under the note text box when the person tries to save an empty note."
+  },
+  "notesEmpty": {
+    "message": "No notes on this video yet.",
+    "description": "Shown in the notes side panel when the video has no notes."
+  },
+  "notesJumpTo": {
+    "message": "Jump to $1",
+    "description": "Tooltip of a note's time, a button that moves the video to it. $1 is the time, such as 1:23."
+  },
+  "notesEditEntry": {
+    "message": "Edit note at $1",
+    "description": "Screen-reader name and tooltip of the edit button of one note. $1 is its time, such as 1:23."
+  },
+  "notesDeleteEntry": {
+    "message": "Delete note at $1",
+    "description": "Screen-reader name and tooltip of the delete button of one note. $1 is its time, such as 1:23."
+  },
+  "notesDeleted": {
+    "message": "Note deleted.",
+    "description": "Toast after a note was deleted; it carries an Undo button."
+  },
+  "notesUndo": {
+    "message": "Undo",
+    "description": "Button on the \"Note deleted.\" toast that puts the note back."
+  },
+  "notesPlayerFailed": {
+    "message": "Could not reach the video in this tab. Reload the tab and try again.",
+    "description": "Error toast when the notes side panel could not read or move the video in the tab."
+  },
+  "notesScreenshot": {
+    "message": "Screenshot",
+    "description": "Button in the notes side panel, next to \"Add note at\", that adds a note holding a picture of the video as it is on screen now. Keep it short (one or two words)."
+  },
+  "notesScreenshotTitle": {
+    "message": "Add a note with a picture of the video as it is now",
+    "description": "Tooltip of the Screenshot button in the notes side panel."
+  },
+  "notesScreenshotAdded": {
+    "message": "Screenshot added at $1.",
+    "description": "Toast after a screenshot was added to the notes. $1 is its time in the video, such as 1:23."
+  },
+  "notesScreenshotAt": {
+    "message": "Screenshot at $1",
+    "description": "Title of the dialog that shows a note's screenshot large, and its alternative text. $1 is the note's time in the video, such as 1:23."
+  },
+  "notesEnlargeScreenshot": {
+    "message": "Enlarge the screenshot at $1",
+    "description": "Screen-reader name and tooltip of a note's small screenshot, a button that shows it large. $1 is the note's time, such as 1:23."
+  },
+  "notesScreenshotMissing": {
+    "message": "The screenshot is no longer stored.",
+    "description": "Shown in place of a note's screenshot when the picture could not be found in storage."
+  },
+  "notesScreenshotNoVideo": {
+    "message": "There is no video on this page to capture.",
+    "description": "Error toast when the Screenshot button found no video on the YouTube page."
+  },
+  "notesScreenshotNotReady": {
+    "message": "The video has no picture yet. Let it start playing, then try again.",
+    "description": "Error toast when the video has not loaded a picture yet, so no screenshot could be taken."
+  },
+  "notesScreenshotBlocked": {
+    "message": "This video does not allow a screenshot.",
+    "description": "Error toast when Chrome refused to give the picture of the video (a protected video)."
+  },
+  "notesScreenshotFailed": {
+    "message": "Could not take a screenshot of the video.",
+    "description": "Error toast when a screenshot of the video failed for any other reason."
+  },
+  "appNavNotes": {
+    "message": "YouTube notes",
+    "description": "Sidebar section heading over the videos that have YouTube notes. Keep it distinct from the Memos section."
+  },
+  "appNavNoNotes": {
+    "message": "Notes you take on YouTube videos show here.",
+    "description": "Shown in the sidebar's Notes section when no YouTube video has notes yet."
+  },
+  "appNavMemos": {
+    "message": "Memos",
+    "description": "Sidebar section heading over the free-form memos the person writes on the Tabinet page. Not the YouTube notes: Korean and Japanese call those 메모 / メモ, so memos are 자유 메모 / 自由メモ."
+  },
+  "appNavNoMemos": {
+    "message": "Free-form memos you write show here.",
+    "description": "Shown in the sidebar's Memos section when there is no memo yet."
+  },
+  "memoNew": {
+    "message": "New memo",
+    "description": "Button on the sidebar's Memos heading that opens an empty memo. Button text, short."
+  },
+  "memoNewTitle": {
+    "message": "Write a new memo",
+    "description": "Tooltip of the New memo button."
+  },
+  "memoUntitled": {
+    "message": "Untitled memo",
+    "description": "The title shown for a memo whose text is empty or blank (a memo's title is its first line)."
+  },
+  "memoLabel": {
+    "message": "Memo text",
+    "description": "Accessible label of the memo's text box."
+  },
+  "memoPlaceholder": {
+    "message": "Write anything. It saves as you go.",
+    "description": "Placeholder of an empty memo's text box."
+  },
+  "memoTextTitle": {
+    "message": "Saves as you write. $1 saves now.",
+    "description": "Tooltip of the memo's text box. $1 is the key that saves at once, such as Ctrl+Enter or ⌘+Enter."
+  },
+  "memoUpdatedAt": {
+    "message": "Updated $1",
+    "description": "Under a memo's title and in the sidebar: when it last changed. $1 is a date and time."
+  },
+  "memoExport": {
+    "message": "Export Markdown",
+    "description": "Button on a memo's page that saves the memo as a Markdown file. Button text, short; the same wording as the notes page's export button."
+  },
+  "memoExportTitle": {
+    "message": "Save this memo as a Markdown file",
+    "description": "Tooltip of the memo's Export Markdown button."
+  },
+  "memoDelete": {
+    "message": "Delete",
+    "description": "Button on a memo's page that deletes it (undo is offered in a toast). Button text, short."
+  },
+  "memoDeleteTitle": {
+    "message": "Delete this memo. You can undo it for a few seconds.",
+    "description": "Tooltip of the memo's Delete button."
+  },
+  "memoDeleted": {
+    "message": "Memo deleted.",
+    "description": "Toast after a memo was deleted; it carries an Undo button."
+  },
+  "memoUndo": {
+    "message": "Undo",
+    "description": "Button in the toast after a memo was deleted. Button text, short."
+  },
+  "memoUndoTitle": {
+    "message": "Bring the deleted memo back",
+    "description": "Tooltip of the Undo button in the toast after a memo was deleted."
+  },
+  "memoConflictBadge": {
+    "message": "Conflict copy",
+    "description": "Badge on a memo kept as a copy because it was changed in two places at once. Short."
+  },
+  "memoConflictTitle": {
+    "message": "This memo was changed in two places, so both versions were kept",
+    "description": "Tooltip of the Conflict copy badge."
+  },
+  "memoConflictHint": {
+    "message": "This is a copy kept from a conflict. Merge it into the other memo if you need to, then delete it.",
+    "description": "One line above a conflict copy's text."
+  },
+  "memoConflictNotice": {
+    "message": "A memo was changed in two places. Both versions were kept.",
+    "description": "Toast when a memo conflict made a copy (from sync, or from an edit of a memo changed elsewhere)."
+  },
+  "memoSaveFailed": {
+    "message": "The memo was not saved.",
+    "description": "Error toast when saving a memo failed; the text stays in the box."
+  },
+  "memoCopyText": {
+    "message": "Copy text",
+    "description": "Button in the error toast shown when leaving a memo whose last save failed. Button text, short."
+  },
+  "memoCopyTextTitle": {
+    "message": "Copy the memo’s text to the clipboard",
+    "description": "Tooltip of the Copy text button."
+  },
+  "memoTextCopied": {
+    "message": "Text copied.",
+    "description": "Toast after Copy text put a memo's text on the clipboard."
+  },
+  "memoUnreadable": {
+    "message": "This memo was saved by a newer version of Tabinet and cannot be shown here.",
+    "description": "Shown in place of a memo's text when its stored body cannot be read by this version."
+  },
+  "notesEntryCount_one": {
+    "message": "$1 note",
+    "description": "How many notes a YouTube video has: second line of its row in the sidebar and under its title on the app page. $1 is the count."
+  },
+  "notesEntryCount_other": {
+    "message": "$1 notes",
+    "description": "How many notes a YouTube video has: second line of its row in the sidebar and under its title on the app page. $1 is the count."
+  },
+  "notesUpdatedAt": {
+    "message": "Updated $1",
+    "description": "When a video's notes last changed: third line of its sidebar row and under its title on the app page. $1 is the date and time, already formatted."
+  },
+  "notesUntitledVideo": {
+    "message": "Untitled video",
+    "description": "Stands in for the title of a YouTube video whose title was not known when its notes were taken."
+  },
+  "searchGroupNotes": {
+    "message": "YouTube notes",
+    "description": "Heading of the search results that are YouTube notes."
+  },
+  "searchGroupMemos": {
+    "message": "Memos",
+    "description": "Heading of the search results that are memos (the sidebar's Memos section)."
+  },
+  "notesOpenAt": {
+    "message": "Open the video at $1",
+    "description": "Tooltip of a note's time on the app page, a link that opens the video at that moment. $1 is the time, such as 1:23."
+  },
+  "notesSwitchedToVideo": {
+    "message": "Switched to the tab already showing this video.",
+    "description": "Toast after a note's time or the Open video button went to a tab that already showed the video."
+  },
+  "notesDeletedAll": {
+    "message": "Deleted the notes on “$1”.",
+    "description": "Toast after every note on a video was deleted. $1 is the video's title."
+  },
+  "notesOpenVideo": {
+    "message": "Open video",
+    "description": "Button on a video's notes page that opens the video. Button text, short."
+  },
+  "notesOpenVideoTitle": {
+    "message": "Open the video on YouTube, or go to its tab if it is already open",
+    "description": "Tooltip of the Open video button on a video's notes page."
+  },
+  "notesExportMarkdown": {
+    "message": "Export Markdown",
+    "description": "Button on a video's notes page that saves the notes as one Markdown file. Button text, short."
+  },
+  "notesExportMarkdownTitle": {
+    "message": "Save these notes as one Markdown file, with the links to each moment and the screenshots inside",
+    "description": "Tooltip of the Export Markdown button on a video's notes page."
+  },
+  "notesDeleteAll": {
+    "message": "Delete all notes",
+    "description": "Menu item on a video's notes page that deletes every note on the video (it asks first)."
+  },
+  "notesDeleteAllTitle": {
+    "message": "Delete all notes on this video?",
+    "description": "Title of the dialog that asks before every note on a video is deleted."
+  },
+  "notesDeleteAllBody_one": {
+    "message": "$1 note on “$2” will be removed from this device, with its screenshot. This cannot be undone.",
+    "description": "Text of the dialog that asks before every note on a video is deleted. $1 is how many notes, $2 the video's title."
+  },
+  "notesDeleteAllBodySynced_one": {
+    "message": "$1 note on “$2” will be removed from this device, with its screenshot, and from your other devices if you use sync. This cannot be undone.",
+    "description": "Body of the dialog that deletes every note on a video, in a build with cloud sync. $1 is the number of notes, $2 the video's title."
+  },
+  "notesDeleteAllBody_other": {
+    "message": "All $1 notes on “$2” will be removed from this device, with their screenshots. This cannot be undone.",
+    "description": "Text of the dialog that asks before every note on a video is deleted. $1 is how many notes, $2 the video's title."
+  },
+  "notesDeleteAllBodySynced_other": {
+    "message": "All $1 notes on “$2” will be removed from this device, with their screenshots, and from your other devices if you use sync. This cannot be undone.",
+    "description": "Body of the dialog that deletes every note on a video, in a build with cloud sync. $1 is the number of notes, $2 the video's title."
+  },
+  "notesPageHint": {
+    "message": "Notes are written in the YouTube notes side panel while the video plays. A note's time opens the video at that moment.",
+    "description": "Grey line under a video's title on its notes page, saying where notes are written and what a note's time does."
+  },
+  "notesPauseWhileWritingTitle": {
+    "message": "Pauses the video when you start a note, and plays it again when you save or cancel it",
+    "description": "Tooltip of the \"Pause the video while I write\" checkbox (notesPauseWhileWriting) in the YouTube notes side panel."
+  },
+  "notesAccessTitle": {
+    "message": "Allow Tabinet to read the video's time, jump to a note's time and take screenshots on YouTube. Chrome asks you first.",
+    "description": "Tooltip of the \"Access to YouTube\" switch in the YouTube notes side panel, while the access is not granted."
+  },
+  "notesTextTitle": {
+    "message": "Markdown works. $1 saves, Escape cancels.",
+    "description": "Tooltip of the note text box in the YouTube notes side panel and the notes page. $1 is the key combination that saves, such as \"Ctrl + Enter\" or \"Command + Enter\"."
+  },
+  "storageShowStorageUseTitle": {
+    "message": "Open Settings. Storage is under Backup, Advanced, where you can delete snapshots or session data",
+    "description": "Tooltip of the \"Show storage use\" button (storageShowStorageUse) on the \"storage is full\" notice. The button opens Settings; name the Backup section (settingsBackupTitle), the Advanced fold (settingsAdvanced) and the Storage heading (storageHeading) as they read there."
+  },
+  "shortcutPromptButtonTitle": {
+    "message": "Open chrome://extensions/shortcuts, where you can set the keys",
+    "description": "Tooltip of the button on the keyboard shortcuts toast (shortcutPromptButton); it opens Chrome's page for extension shortcuts."
+  },
+  "notesUndoTitle": {
+    "message": "Bring the deleted note back",
+    "description": "Tooltip of the Undo button (notesUndo) on the toast shown after a note was deleted."
+  },
+  "treeShowMoreTabsTitle_one": {
+    "message": "$1 tab hidden in this window",
+    "description": "Tooltip of the \"Show N more tabs\" button under a long window. $1 is how many tabs are still hidden in that window, formatted."
+  },
+  "treeShowMoreTabsTitle_other": {
+    "message": "$1 tabs hidden in this window",
+    "description": "Tooltip of the \"Show N more tabs\" button under a long window. $1 is how many tabs are still hidden in that window, formatted."
+  },
+  "settingsAccountUpgradeHint": {
+    "message": "Sync was rebuilt in version 10. Sign in and create your sync passphrase again. Everything on this device is still here.",
+    "description": "Settings > Account, signed out, on a device that used sync before version 10."
+  },
+  "settingsAccountExpired": {
+    "message": "Your sign-in ended. Sign in again to resume sync. The key is still on this device.",
+    "description": "Settings > Account when the sign-in ran out but the key is still on this device."
+  },
+  "settingsAccountSignInTitle": {
+    "message": "Choose or confirm your Google account in Chrome’s window",
+    "description": "Tooltip of the Sign in with Google button."
+  },
+  "settingsAccountConfirm": {
+    "message": "Add this device’s data to this account?",
+    "description": "Question shown after signing in to another account than the one this device last synced with."
+  },
+  "settingsAccountConfirmBody": {
+    "message": "This device last synced with $1 or an earlier copy of its cloud data. If you add it to $2, saved sessions, memos, YouTube notes and settings here are uploaded to that account after you set or enter its passphrase.",
+    "description": "Explains the account question. $1 is the email this device last synced with, $2 the email just signed in."
+  },
+  "settingsAccountKeepHere": {
+    "message": "No, keep it here",
+    "description": "Default button of the account question: cancel the sign-in and upload nothing."
+  },
+  "settingsAccountKeepHereTitle": {
+    "message": "Cancel this sign-in and upload nothing",
+    "description": "Tooltip of the \"No, keep it here\" button."
+  },
+  "settingsAccountAddData": {
+    "message": "Add to this account",
+    "description": "Button of the account question: allow uploading this device’s data to the account just signed in."
+  },
+  "settingsAccountAddDataTitle": {
+    "message": "Allow this device’s data to be uploaded to this account",
+    "description": "Tooltip of the \"Add to this account\" button."
+  },
+  "settingsAccountCheckFailed": {
+    "message": "The account could not be checked.",
+    "description": "Settings > Account when the sync server could not be asked about the account."
+  },
+  "settingsAccountCreateTitle": {
+    "message": "Set the passphrase. Chrome confirms your Google account first.",
+    "description": "Tooltip of the Create passphrase button."
+  },
+  "settingsAccountPassphraseEmpty": {
+    "message": "Enter the passphrase.",
+    "description": "Field error when the passphrase field was left empty."
+  },
+  "settingsAccountUnlockTitle": {
+    "message": "Unlock sync on this device. Chrome confirms your Google account first.",
+    "description": "Tooltip of the Unlock button."
+  },
+  "settingsAccountForgotHint": {
+    "message": "Forgot it? On a device where sync works, use “Change passphrase”. Without one, use “Delete cloud data” and start again.",
+    "description": "Hint under the passphrase field when unlocking. Quotes the labels of the Change passphrase and Delete cloud data buttons."
+  },
+  "settingsAccountChangePassphrase": {
+    "message": "Change passphrase",
+    "description": "Button in Settings > Account that sets a new sync passphrase from this device."
+  },
+  "settingsAccountChangeHint": {
+    "message": "Also the way to reset a forgotten passphrase.",
+    "description": "Grey hint beside the Change passphrase button."
+  },
+  "settingsAccountChangeTitle": {
+    "message": "Set a new sync passphrase from this device",
+    "description": "Tooltip of the Change passphrase button."
+  },
+  "settingsAccountChangeDialogTitle": {
+    "message": "Change the sync passphrase?",
+    "description": "Title of the dialog that changes the sync passphrase."
+  },
+  "settingsAccountChangeBody": {
+    "message": "Chrome confirms your Google account first. You do not need the old passphrase. Devices that are already unlocked keep working. Your data is not uploaded again.",
+    "description": "Body of the dialog that changes the sync passphrase."
+  },
+  "settingsAccountNewPassphrase": {
+    "message": "New passphrase",
+    "description": "Label of the new passphrase field in the Change passphrase dialog."
+  },
+  "settingsAccountChanged": {
+    "message": "Sync passphrase changed.",
+    "description": "Toast after the sync passphrase was changed."
+  },
+  "settingsAccountKeyMismatch": {
+    "message": "The cloud data has another key, so sync is paused. Nothing on this device was removed. Sign out and sign in again, or delete the cloud data.",
+    "description": "Settings > Account when the cloud data has another key than this device."
+  },
+  "settingsAccountRollback": {
+    "message": "The sync server returned an older passphrase record than this device saw before. An old passphrase may work again. Change the passphrase.",
+    "description": "Error toast when the sync server returned an older passphrase record than this device saw before."
+  },
+  "settingsAccountSignOutTitle": {
+    "message": "Sign out of sync?",
+    "description": "Title of the dialog that asks before signing out of sync and removing the key."
+  },
+  "settingsAccountSignOutBody": {
+    "message": "The key is removed from this device, so you will need the passphrase to sync here again. If this is your last unlocked device and you forgot it, the cloud copy cannot be recovered. Your data here stays.",
+    "description": "Body of the sign-out dialog, shown when the key will be removed."
+  },
+  "settingsAccountSignOutButtonTitle": {
+    "message": "Stop syncing and remove the key from this device",
+    "description": "Tooltip of the Sign out button."
+  },
+  "settingsAccountDeleteTooltip": {
+    "message": "Delete everything stored for this account on the sync server",
+    "description": "Tooltip of the Delete cloud data button."
+  },
+  "settingsAccountUsage": {
+    "message": "Cloud storage",
+    "description": "Label of the row in Settings > Account that shows how much cloud storage the account uses."
+  },
+  "settingsAccountUsageValue": {
+    "message": "$1 / $2",
+    "description": "Value of the Cloud storage row. $1 is the amount used, $2 the limit, both with their unit (such as 12.3 MB and 50 MB)."
+  },
+  "settingsAccountUsageTitle": {
+    "message": "Everything encrypted in your account, screenshots and deletion markers included",
+    "description": "Tooltip of the Cloud storage row."
+  },
+  "settingsAccountTryAgainTitle": {
+    "message": "Ask the sync server again",
+    "description": "Tooltip of the Try again button in Settings > Account."
+  },
+  "settingsAccountStorageHeld_one": {
+    "message": "$1 item did not sync: your cloud storage is full ($2). It stays on this device and syncs when there is room.",
+    "description": "Toast when the sync server refused items because the account storage is full. $1 is how many items, $2 the limit with its unit (such as 50 MB)."
+  },
+  "settingsAccountStorageHeld_other": {
+    "message": "$1 items did not sync: your cloud storage is full ($2). They stay on this device and sync when there is room.",
+    "description": "Toast when the sync server refused items because the account storage is full. $1 is how many items, $2 the limit with its unit (such as 50 MB)."
+  },
+  "settingsAccountHelpWhatLimit": {
+    "message": "One account holds up to $1, screenshots and deletion markers included. Anything over stays on this device, and deleting always works.",
+    "description": "Sync explanation of the account storage limit. $1 is the limit with its unit (such as 50 MB)."
+  },
+  "errorCloudGoogleRefused": {
+    "message": "Google did not confirm your account. Try again.",
+    "description": "Error when Google did not confirm the account."
+  },
+  "errorCloudGoogleAccount": {
+    "message": "Chrome chose another Google account than the one signed in to sync. Try again and choose that account.",
+    "description": "Error when Chrome picked another Google account than the one signed in to sync. Must not advise signing out."
+  },
+  "errorCloudGoogleUnavailable": {
+    "message": "Google could not be reached to confirm your account. Try again.",
+    "description": "Error when Google could not be reached to confirm the account."
+  },
+  "errorCloudKeyChanged": {
+    "message": "Sync is paused because the cloud data has another key. Open Settings > Account.",
+    "description": "Error when sync is paused because the cloud data has another key."
+  },
+  "errorCloudKeyConflict": {
+    "message": "The passphrase record changed meanwhile. Try again.",
+    "description": "Error when the passphrase record changed on the server while this device was changing it."
+  },
+  "errorCloudKeyUnavailable": {
+    "message": "The server could not open the passphrase record. Change the passphrase on a device where sync already works.",
+    "description": "Error when the server could not open the stored passphrase record."
+  },
+  "errorCloudUpgrade": {
+    "message": "This version of Tabinet can no longer sync. Update it.",
+    "description": "Error when the sync server no longer speaks this version’s protocol."
+  },
+  "errorCloudInterrupted": {
+    "message": "The download was cut off. Sync will continue where it stopped.",
+    "description": "Error when the download from the sync server was cut off before its end."
+  },
+  "errorCloudNewerData": {
+    "message": "Some items need a newer version of Tabinet. Nothing was changed.",
+    "description": "Error when some synced items need a newer version of the extension."
+  },
+  "errorCloudClock": {
+    "message": "Some items are dated more than a day ahead. Check this computer’s clock.",
+    "description": "Error when items are dated more than a day ahead, so the server refused them."
+  },
+  "errorCloudItemTooLarge": {
+    "message": "An item is too large to sync. It stays on this device only.",
+    "description": "Error when an item is too large to sync and stays on this device."
+  }
+}

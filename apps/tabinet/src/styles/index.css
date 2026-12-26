@@ -1,0 +1,245 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Inter, bundled - never fetched.
+ *
+ * The extension makes no network requests except the optional, signed-in sync (PRIVACY_POLICY.md,
+ * README.md, the store listing),
+ * so the usual `@import url('https://fonts.googleapis.com/...')` is not available to us: it would
+ * hit Google every time app.html opens and make that claim false. The font therefore ships inside
+ * the extension. Vite rewrites the `url()` below to a hashed asset in `dist/assets/` at build
+ * time, and the page loads it from its own `chrome-extension://` origin.
+ *
+ * Only the latin subset is declared. `@fontsource-variable/inter/wght.css` would pull all seven
+ * subsets (cyrillic, greek, vietnamese, …) for ~340 KB; this one file is ~48 KB and covers every
+ * label the UI itself draws. It is also a *variable* font, so one file serves every weight from
+ * 100 to 900 instead of one request per weight.
+ *
+ * Hangul is deliberately not covered - Inter has no Korean glyphs in any subset - so a session
+ * named in Korean falls through to the system stack in `--font-sans`. That is the intended
+ * behaviour, not a gap to fill: a Korean webfont would cost megabytes.
+ */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@theme inline {
+  --font-sans:
+    'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
+    'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  /*
+   * `dropdown-menu.tsx` styles itself `bg-popover text-popover-foreground`, and Tailwind only
+   * emits a utility for a token mapped here, so `card` and `popover` must stay mapped (the
+   * component is stock shadcn and stays untouched).
+   */
+  --color-card: var(--card);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-toast: var(--toast);
+  --color-toast-foreground: var(--toast-foreground);
+  --color-toast-border: var(--toast-border);
+  --color-toast-error: var(--toast-error);
+  --color-toast-error-foreground: var(--toast-error-foreground);
+  --color-toast-error-border: var(--toast-error-border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+/*
+ * The palette. Every colour in the app resolves through these two blocks - no component under
+ * `src/components/` or `src/pages/` names a colour of its own, so swapping the design system
+ * later means editing this file and nothing else. (The one deliberate exception is
+ * `src/lib/group-colors.ts`, which mirrors Chrome's own tab-group colours: those are
+ * Chrome's values, not ours, and must not follow our theme.)
+ *
+ * Values are OKLCH, as shadcn's theming guide requires, with the source hex kept alongside for
+ * anyone eyedropping a design. Every foreground/background pair below was measured against WCAG
+ * 1.4.3: the weakest text pair is 4.87:1 (white on the primary blue) and everything else clears
+ * 5:1, in both light and dark.
+ */
+:root {
+  --radius: 0.625rem;
+
+  --background: oklch(0.9876 0.0017 247.84); /* #FAFBFC */
+  --foreground: oklch(0.2091 0.0104 268.19); /* #16181D */
+  --card: oklch(1 0 0); /* #FFFFFF */
+  --popover: oklch(1 0 0); /* #FFFFFF */
+  --popover-foreground: oklch(0.2091 0.0104 268.19); /* #16181D */
+  /* Toasts: a light blue so a notice stands out from the white page; errors a light red. */
+  --toast: oklch(0.94 0.04 255); /* #DDE9FC */
+  --toast-foreground: oklch(0.2091 0.0104 268.19); /* #16181D */
+  --toast-border: oklch(0.85 0.08 256); /* #B5CFF7 */
+  --toast-error: oklch(0.95 0.03 25); /* #FCE9E7 */
+  --toast-error-foreground: oklch(0.5318 0.1976 27.91); /* #C5221F */
+  --toast-error-border: oklch(0.86 0.07 25); /* #F2C3BE */
+  --primary: oklch(0.5552 0.1914 258.46); /* #1A6DE0 */
+  --primary-foreground: oklch(1 0 0); /* #FFFFFF */
+  --secondary: oklch(0.966 0.0062 255.48); /* #F1F4F8 */
+  --secondary-foreground: oklch(0.2636 0.0225 262.45); /* #1F2530 */
+  --muted: oklch(0.966 0.0062 255.48); /* #F1F4F8 */
+  --muted-foreground: oklch(0.5064 0.0275 256.18); /* #5B6675 */
+  --accent: oklch(0.9522 0.02 257.47); /* #E7F0FD */
+  --accent-foreground: oklch(0.4244 0.1441 258.77); /* #124A9B */
+  --destructive: oklch(0.5318 0.1976 27.91); /* #C5221F */
+  --border: oklch(0.9148 0.0104 261.79); /* #DFE3EA */
+  --input: oklch(0.8654 0.0177 260.2); /* #C9D1DE */
+  --ring: oklch(0.5552 0.1914 258.46); /* #1A6DE0 */
+}
+
+.dark {
+  --background: oklch(0.1763 0.014 258.36); /* #0D1117 */
+  --foreground: oklch(0.94 0.0071 268.55); /* #E9EBF0 */
+  --card: oklch(0.2033 0.0178 259.72); /* #12171F */
+  --popover: oklch(0.2289 0.0197 258.35); /* #171D26 */
+  --popover-foreground: oklch(0.94 0.0071 268.55); /* #E9EBF0 */
+  --toast: oklch(0.32 0.07 258); /* #1D3557 */
+  --toast-foreground: oklch(0.94 0.0071 268.55); /* #E9EBF0 */
+  --toast-border: oklch(0.42 0.1 258); /* #2E5288 */
+  --toast-error: oklch(0.3 0.07 25); /* #4A1F1C */
+  --toast-error-foreground: oklch(0.85 0.09 24); /* #F7B9B3 */
+  --toast-error-border: oklch(0.42 0.11 25); /* #7A2E28 */
+  --primary: oklch(0.7162 0.1325 256.69); /* #6BA5F5 */
+  --primary-foreground: oklch(0.1831 0.0309 263.38); /* #0B1220 */
+  --secondary: oklch(0.2506 0.021 260.57); /* #1C222C */
+  --secondary-foreground: oklch(0.94 0.0071 268.55); /* #E9EBF0 */
+  --muted: oklch(0.2298 0.0149 261.64); /* #191D24 */
+  --muted-foreground: oklch(0.7098 0.0273 261.12); /* #98A2B3 */
+  --accent: oklch(0.2864 0.0416 257.31); /* #1D2B3F */
+  --accent-foreground: oklch(0.8417 0.0711 258.35); /* #AFCDFA */
+  --destructive: oklch(0.743 0.124 24.09); /* #F08B85 */
+  --border: oklch(0.3081 0.0177 262.24); /* #2B3039 */
+  --input: oklch(0.3464 0.0215 259.39); /* #333A45 */
+  --ring: oklch(0.7162 0.1325 256.69); /* #6BA5F5 */
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  /*
+   * Keep the scrollbar's space reserved at all times. Without this, moving between a short view
+   * (Open tabs) and a long one (a saved session) adds or removes the scrollbar, the viewport
+   * changes width, and the centred page visibly jumps sideways on every click. A no-op where the
+   * platform draws overlay scrollbars.
+   */
+  html {
+    scrollbar-gutter: stable;
+  }
+  /*
+   * Korean wraps between words, never inside one: the default breaks a Hangul word anywhere
+   * ("있습니" / "다"). `keep-all` keeps words whole; `overflow-wrap` still breaks a single word
+   * longer than its line (an address, an email) so nothing runs past its box.
+   */
+  :lang(ko) {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+  /*
+   * The font has to be forced onto `body`, and this is the one `!important` in the file.
+   *
+   * Tailwind's preflight sets `font-family` only on `html` and lets `body` inherit. On the open
+   * web that is enough. On a `chrome-extension://` page it is not: Chrome pushes its own
+   * stylesheet into extension pages carrying `body { font-family: system-ui, sans-serif }`, and
+   * Blink cascades that *injected* origin above ordinary author rules - confirmed with
+   * `CSS.getMatchedStylesForNode`, which reports both our `origin=regular` rule and Chrome's
+   * `origin=injected` one matching `body`, with theirs winning. Raising specificity (`html body`)
+   * does not help, because origin is decided before specificity. Until this line existed the app
+   * silently used the browser's font and the bundled `@font-face` above stayed at status
+   * "unloaded" - registered, matched by nothing, downloaded never.
+   *
+   * `--default-font-family` rather than `--font-sans`: the `@theme inline` block above inlines its
+   * values into utilities instead of emitting them as custom properties, so `var(--font-sans)`
+   * would resolve to nothing. `--default-font-family` is what Tailwind itself emits from it, so
+   * this still has exactly one source of truth.
+   */
+  body {
+    @apply bg-background text-foreground;
+    /* `!important` on purpose: the rule this has to beat is Chrome's own
+       injected stylesheet, which outranks every author declaration that is not important. */
+    font-family: var(--default-font-family) !important;
+    /*
+     * Inter's shapes are already tightly spaced, so the browser's default tracking reads loose at
+     * the sizes this UI uses. A hair negative brings a dense list back together.
+     *
+     * The digits are asked to be tabular for a related reason: counts, dates and sizes sit in
+     * columns that change as you click around (87 tabs → 9 tabs), and proportional figures make
+     * those columns jitter on every navigation.
+     */
+    letter-spacing: -0.006em;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+/*
+ * Give clickable things a pointer again.
+ *
+ * Tailwind v3's preflight carried `button { cursor: pointer }`; v4 dropped it to match the bare
+ * browser default, which is `cursor: default`. Nothing in this project ever put it back, so every
+ * button in the app - sidebar rows, Save, Open, the "⋯" menus, every tab row - showed an arrow.
+ * The whole stylesheet contained exactly one `cursor: pointer`, and that was the `.cursor-pointer`
+ * utility class.
+ *
+ * Deliberately *not* inside `@layer base`: `dropdown-menu.tsx` is stock shadcn and sets
+ * `cursor-default` on its items, and that utility lives in Tailwind's `utilities` layer, which
+ * outranks `base`. Unlayered author rules sit above every layer, so this reaches the menu items
+ * too without editing the component. `:not(:disabled)` leaves `cursor-not-allowed` alone, which
+ * the disabled states in switch/radio/input/label rely on.
+ */
+button:not(:disabled, [aria-disabled='true']),
+summary,
+select:not(:disabled),
+[role='button']:not([aria-disabled='true']),
+[role='menuitem']:not([aria-disabled='true']) {
+  cursor: pointer;
+}
+
+/*
+ * Large sessions. A session can hold thousands of tabs, and even with the
+ * row paging in `tab-rows.ts` a few hundred rows are mounted at once. `content-visibility:
+ * auto` lets Chrome skip layout, paint and style work for the ones scrolled out of view, while
+ * keeping them in the DOM - so find-in-page, the tab order and the accessibility tree still see
+ * them (unlike `content-visibility: hidden`).
+ *
+ * `contain-intrinsic-size: auto <size>` is the placeholder size used while a subtree is skipped:
+ * the `auto` keyword makes Chrome remember the real size once measured, so the scrollbar stops
+ * jumping after the first pass. The values are the measured heights of a tab row and of a small
+ * window section; being a little off only costs a scrollbar adjustment, never a wrong layout.
+ */
+.cv-tab-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 28px;
+}
+
+.cv-window {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
+}

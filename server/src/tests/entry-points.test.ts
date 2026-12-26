@@ -43,10 +43,25 @@ describe('the Vercel adaptor', () => {
     expect(new Set(Object.values(adaptor)).size).toBe(1);
   });
 
-  it('is where vercel.json rewrites /v1/*', () => {
-    expect(JSON.parse(readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).rewrites).toEqual([
-      { source: '/v1/:path*', destination: '/api/vercel.adaptor' },
-    ]);
+  it('is where vercel.json rewrites /v1/* (to answer 410) and /v2/*, exactly as specified', () => {
+    expect(JSON.parse(readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'))).toEqual({
+      $schema: 'https://openapi.vercel.sh/vercel.json',
+      framework: null,
+      regions: ['sin1'],
+      // The server's dependency closure only, and no install script runs.
+      installCommand: 'pnpm install --frozen-lockfile --filter tabinet-server --ignore-scripts',
+      functions: { 'api/vercel.adaptor.ts': { maxDuration: 300, supportsCancellation: true } },
+      rewrites: [
+        { source: '/v1/:path*', destination: '/api/vercel.adaptor' },
+        { source: '/v2/:path*', destination: '/api/vercel.adaptor' },
+      ],
+    });
+  });
+
+  it('runs the production check: the pinned key encryption key id is part of what it loads', () => {
+    const { files } = importsOf('api/vercel.adaptor.ts');
+    expect(files).toContain('src/key-encryption-key-id.ts');
+    expect(files).toContain('src/env.ts');
   });
 
   it('never pulls in dev, Railway or a Node server', () => {
@@ -59,8 +74,12 @@ describe('the Vercel adaptor', () => {
 
   it('takes one file from outside server/, the import-free constants', () => {
     const { files } = importsOf('api/vercel.adaptor.ts');
-    expect([...files].filter((file) => file.startsWith('..'))).toEqual(['../src/constants.ts']);
-    expect(readFileSync(path.join(ROOT, '../src/constants.ts'), 'utf8')).not.toMatch(/^import\s/m);
+    expect([...files].filter((file) => file.startsWith('..'))).toEqual([
+      '../apps/tabinet/src/constants.ts',
+    ]);
+    expect(readFileSync(path.join(ROOT, '../apps/tabinet/src/constants.ts'), 'utf8')).not.toMatch(
+      /^import\s/m,
+    );
   });
 });
 
@@ -92,7 +111,8 @@ describe('the Railway adaptor', () => {
     // Not the script itself there: pnpm ends a clean SIGTERM with exit code 1.
     const readme = readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     expect(readme).toContain(`cd server && exec ${readPackage().scripts.start}`);
-    // Railpack needs it at build too, or it deploys the root's Vite app as a static site.
+    // Railpack needs it at build too, or it goes by the root's `build` script (the extension
+    // in apps/tabinet) and serves static files with no server.
     expect(readme).toContain('| `RAILPACK_START_CMD`');
   });
 
@@ -146,6 +166,8 @@ describe('dev', () => {
     const source = readFileSync(path.join(ROOT, 'src/dev.ts'), 'utf8');
     expect(source).toContain("new PGlite('memory://')");
     expect(source).toContain("const HOST = '127.0.0.1'");
-    expect(source).not.toMatch(/DATABASE_URL|loadEnvFile|dotenv|readEnv/);
+    expect(source).not.toMatch(
+      /DATABASE_URL|TABINET_KEY_ENCRYPTION_KEY|loadEnvFile|dotenv|readEnv/,
+    );
   });
 });

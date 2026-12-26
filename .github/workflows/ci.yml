@@ -4,12 +4,27 @@ on:
   push:
     branches: ['main']
   pull_request:
-    branches: ['main']
+    branches: ['main', 'release/v10']
   workflow_dispatch:
 
 jobs:
   ci:
     runs-on: ['ubuntu-latest']
+    # A real Postgres for server/src/tests/postgres.test.ts: concurrency with two connections,
+    # which PGlite cannot show. Throwaway, on localhost only; the test refuses any other host.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: tabinet
+          POSTGRES_PASSWORD: tabinet-ci-only
+          POSTGRES_DB: tabinet_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U tabinet"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     steps:
       - uses: actions/checkout@v7
         with:
@@ -42,11 +57,13 @@ jobs:
 
       - run: pnpm test
 
-      # The sync server (server/): its own tsconfig and vitest, run against PGlite, so no database
-      # or network is needed here.
+      # The sync server (server/): its own tsconfig and vitest, run against PGlite, plus the
+      # concurrency tests against the postgres service above.
       - run: pnpm server:typecheck
 
       - run: pnpm server:test
+        env:
+          TEST_DATABASE_URL: postgres://tabinet:tabinet-ci-only@localhost:5432/tabinet_test
 
       # Übermensch (apps/ubermensch/): its own tsconfig, vitest and build.
       - run: pnpm --filter ubermensch typecheck
@@ -69,10 +86,10 @@ jobs:
       # drops it is a silent, shippable break.
       - name: Verify the build emitted the extension page
         run: |
-          test -f dist/app.html || { echo "::error::dist/app.html missing from the build"; exit 1; }
-          echo "ok: dist/app.html"
+          test -f apps/tabinet/dist/app.html || { echo "::error::apps/tabinet/dist/app.html missing from the build"; exit 1; }
+          echo "ok: apps/tabinet/dist/app.html"
 
-      # The real-Chrome smoke test (scripts/e2e/smoke.ts). Advisory and off the pull-request path
+      # The real-Chrome smoke test (apps/tabinet/scripts/e2e/smoke.ts). Advisory and off the pull-request path
       # on purpose:
       #  - it needs a Chromium that ubuntu-latest does not ship, so every run would pay ~1-2 min
       #    for `playwright install --with-deps chromium` (a ~170 MB download plus apt packages) on
@@ -85,7 +102,7 @@ jobs:
       - name: Install Chromium for the QA smoke test
         if: github.event_name != 'pull_request'
         continue-on-error: true
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm --filter tabinet exec playwright install --with-deps chromium
 
       - name: QA smoke test (advisory)
         if: github.event_name != 'pull_request'
