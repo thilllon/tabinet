@@ -10,7 +10,7 @@
  *
  * QA_SHOTS=<dir> writes a screenshot of each title bar there.
  */
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -212,6 +212,7 @@ async function checkExtension(): Promise<void> {
     }
   } finally {
     await context.close();
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
   }
 }
 

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -6,7 +6,10 @@ import { describe, expect, it } from 'vitest';
 import { DOCS_ORIGINS, POLICY } from '@/constants';
 
 import {
+  CWS_JUSTIFICATION_MAX_CHARS,
+  CWS_MAX_SCREENSHOTS,
   CWS_SUMMARY_MAX_CHARS,
+  CWS_TEST_INSTRUCTIONS_MAX_CHARS,
   DATA_TYPES,
   DATA_USAGE,
   DESCRIPTION_MAX_CHARS,
@@ -17,6 +20,7 @@ import {
   readLocaleMessage,
   SINGLE_PURPOSE,
   STORE_DESCRIPTIONS,
+  STORE_SCREENSHOTS,
   TEST_INSTRUCTIONS,
 } from '../../scripts/store-listing';
 
@@ -63,6 +67,17 @@ describe('the privacy policy', () => {
 });
 
 describe('the store listing', () => {
+  it('uploads at most five screenshots, each present in every language, both features shown', () => {
+    expect(STORE_SCREENSHOTS.length).toBeLessThanOrEqual(CWS_MAX_SCREENSHOTS);
+    expect(STORE_SCREENSHOTS.some((file) => file.startsWith('drive-path-'))).toBe(true);
+    expect(STORE_SCREENSHOTS.some((file) => file.startsWith('full-page-'))).toBe(true);
+    for (const code of LISTING_LOCALES) {
+      for (const file of STORE_SCREENSHOTS) {
+        expect(existsSync(path.join(ROOT, 'assets', code, file)), `${code}/${file}`).toBe(true);
+      }
+    }
+  });
+
   it('justifies exactly the permissions the manifest asks for', () => {
     expect(Object.keys(PERMISSION_JUSTIFICATIONS).sort()).toEqual(manifestPermissions().sort());
     expect(Object.keys(OPTIONAL_HOST_PERMISSION_JUSTIFICATIONS)).toEqual([...DOCS_ORIGINS]);
@@ -79,6 +94,7 @@ describe('the store listing', () => {
       expect(description, code).not.toMatch(/[*#`]/);
       // The button the reader is told to click has the extension's own wording in that language.
       expect(description, code).toContain(readLocaleMessage(code, 'pathShowButton'));
+      expect(description, code).toContain(readLocaleMessage(code, 'cmdCaptureFullPage'));
     }
   });
 
@@ -90,10 +106,10 @@ describe('the store listing', () => {
     }
   });
 
-  it('says last, in every language, that Google is the only one it talks to', () => {
+  it('ends the Drive path, in every language, with Google as the only one it talks to', () => {
     for (const code of LISTING_LOCALES) {
-      const beforeHelp = STORE_DESCRIPTIONS[code].split('\n\n').at(-2) ?? '';
-      expect(beforeHelp.split(/(?<=[.。])\s*(?=.)/).at(-1), code).toContain('Google');
+      const drivePath = STORE_DESCRIPTIONS[code].split('\n\n')[1] ?? '';
+      expect(drivePath.split(/(?<=[.。])\s*(?=.)/).at(-1), code).toContain('Google');
     }
   });
 
@@ -106,14 +122,30 @@ describe('the store listing', () => {
   });
 
   it('quotes the extension own labels in the test instructions', () => {
-    for (const key of [
-      'pathShowButton',
-      'optionsDocsAccess',
-      'optionsSignOut',
-      'optionsClearCache',
-    ] as const) {
-      expect(TEST_INSTRUCTIONS).toContain(readLocaleMessage('en', key));
+    const quoted = [...TEST_INSTRUCTIONS.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+    const labels = (
+      [
+        'optionsDocsAccess',
+        'pathShowButton',
+        'optionsSignOut',
+        'cmdCaptureFullPage',
+        'previewDownload',
+        'previewCopy',
+      ] as const
+    ).map((key) => readLocaleMessage('en', key));
+    expect(quoted).toEqual(labels);
+  });
+
+  it('fits every answer into its field in the dashboard', () => {
+    const answers = {
+      'single purpose': SINGLE_PURPOSE,
+      ...PERMISSION_JUSTIFICATIONS,
+      ...OPTIONAL_HOST_PERMISSION_JUSTIFICATIONS,
+    };
+    for (const [field, text] of Object.entries(answers)) {
+      expect(text.length, field).toBeLessThanOrEqual(CWS_JUSTIFICATION_MAX_CHARS);
     }
+    expect(TEST_INSTRUCTIONS.length).toBeLessThanOrEqual(CWS_TEST_INSTRUCTIONS_MAX_CHARS);
   });
 
   it('has no long dash in any text', () => {

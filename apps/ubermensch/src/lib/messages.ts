@@ -8,6 +8,12 @@ export type PathRequest =
   | { type: 'ubermensch:get-path'; doc: DocRef; account: AccountHint }
   | { type: 'ubermensch:sign-in'; doc: DocRef; account: AccountHint };
 
+/** The preview page's one request: the full-page screenshot it was opened for (capture-store.ts). */
+export interface CaptureRequest {
+  type: 'ubermensch:take-capture';
+  id: string;
+}
+
 /**
  * The worker's one message of its own: remove yourself. Every tab gets it when access to Google
  * Docs is switched off, and a copy of the script that still asks after that gets it as the answer.
@@ -54,6 +60,19 @@ export function isPathRequest(value: unknown): value is PathRequest {
     (value.type === 'ubermensch:get-path' || value.type === 'ubermensch:sign-in') &&
     isDocRef(value.doc) &&
     isAccountHint(value.account)
+  );
+}
+
+export function isCaptureRequest(value: unknown): value is CaptureRequest {
+  return (
+    isRecord(value) && value.type === 'ubermensch:take-capture' && typeof value.id === 'string'
+  );
+}
+
+/** Only this extension's own preview page may ask for a screenshot. */
+export function isOwnPreview(sender: chrome.runtime.MessageSender, ownId: string): boolean {
+  return (
+    sender.id === ownId && (sender.url ?? '').startsWith(`chrome-extension://${ownId}/capture.html`)
   );
 }
 

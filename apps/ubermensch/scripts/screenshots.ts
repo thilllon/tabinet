@@ -7,9 +7,15 @@
  *   LOCALES=en pnpm --filter ubermensch screenshots
  *
  * Writes assets/<code>/drive-path-<n>.png at 1280x800 (the store's size) and the small promo tile,
- * assets/promo-small.png at 440x280.
+ * assets/promo-small.png at 440x280. Then, with the `e2e` build loaded in a headless Chromium in
+ * each language, the full-page screenshot: a long fixture article (served on 127.0.0.1, shown as
+ * example.com) is captured through the e2e hook and its preview tab shot as
+ * assets/<code>/full-page-1.png, and the options page as full-page-2.png. SKIP_FULL_PAGE=1 leaves
+ * those two out.
  */
 import { mkdirSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -17,7 +23,7 @@ import { build } from 'vite';
 
 import { SUPPORTED_LOCALES, type SupportedLocale } from '../src/constants.ts';
 import type { DocKind, DocRef, PathAnswer, PathSegment } from '../src/types.ts';
-import { launchHeadless } from './browser';
+import { buildE2e, launchHeadless, launchWithExtension } from './browser';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -36,6 +42,8 @@ interface FixtureText {
   };
   owner: string;
   captions: [string, string, string, string, string];
+  /** The long fixture article the full-page screenshot shots capture. */
+  article: { title: string; site: string; sections: [string, string, string, string, string] };
 }
 
 const TEXT: Record<SupportedLocale, FixtureText> = {
@@ -60,6 +68,11 @@ const TEXT: Record<SupportedLocale, FixtureText> = {
       'Sign in only when you click Show folder',
       'Shared with you? See who owns it',
     ],
+    article: {
+      title: 'A weekend in the mountains',
+      site: 'Trail Journal',
+      sections: ['Getting there', 'Where to stay', 'Trails', 'Food', 'Packing list'],
+    },
   },
   es: {
     title: 'Plan trimestral',
@@ -82,6 +95,11 @@ const TEXT: Record<SupportedLocale, FixtureText> = {
       'Inicia sesión solo al hacer clic en Ver carpeta',
       '¿Te lo compartieron? Mira quién es el propietario',
     ],
+    article: {
+      title: 'Un fin de semana en la montaña',
+      site: 'Diario de rutas',
+      sections: ['Cómo llegar', 'Dónde alojarse', 'Rutas', 'Comida', 'Qué llevar'],
+    },
   },
   ko: {
     title: '분기 계획',
@@ -104,6 +122,11 @@ const TEXT: Record<SupportedLocale, FixtureText> = {
       '폴더 보기를 클릭할 때만 로그인',
       '공유받은 파일이면 소유자를 표시',
     ],
+    article: {
+      title: '산에서 보내는 주말',
+      site: '트레일 저널',
+      sections: ['가는 방법', '숙소', '등산로', '음식', '준비물'],
+    },
   },
   ja: {
     title: '四半期計画',
@@ -126,6 +149,11 @@ const TEXT: Record<SupportedLocale, FixtureText> = {
       'ログインは「フォルダを表示」をクリックしたときだけ',
       '共有されたファイルならオーナーを表示',
     ],
+    article: {
+      title: '山で過ごす週末',
+      site: 'トレイル ジャーナル',
+      sections: ['アクセス', '宿泊', 'トレイル', '食事', '持ち物'],
+    },
   },
 };
 
@@ -264,6 +292,104 @@ async function promoTile(browser: Awaited<ReturnType<typeof launchHeadless>>): P
   console.log('assets/promo-small.png');
 }
 
+/** The fixture article, long enough to need many screens, every word from `text`. */
+function articleHtml(text: FixtureText, lang: string): string {
+  const { title, site, sections } = text.article;
+  const lines = (count: number, seed: number): string =>
+    Array.from(
+      { length: count },
+      (_unused, index) =>
+        `<div class="line" style="width:${62 + (((index + seed) * 37) % 36)}%"></div>`,
+    ).join('');
+  const hues = ['#6d8fd6', '#7fb38c', '#d9a25f', '#b884c9', '#6fb0b8'];
+  const body = sections
+    .map(
+      (section, index) =>
+        `<h2>${section}</h2>${lines(6, index)}<div class="figure" style="background:${hues[index] ?? '#999'}"></div>${lines(9, index + 3)}`,
+    )
+    .join('');
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><title>${title}</title><style>
+    body{margin:0;font-family:system-ui,sans-serif;background:#fafaf7;color:#222}
+    header{position:sticky;top:0;height:56px;display:flex;align-items:center;padding:0 32px;background:#2f4858;color:#fff;font-weight:600;font-size:18px}
+    main{max-width:720px;margin:0 auto;padding:32px 24px 80px}
+    h1{font-size:36px;margin:8px 0 24px} h2{font-size:24px;margin:40px 0 16px}
+    .hero{height:300px;border-radius:12px;background:linear-gradient(135deg,#86a8e7,#91eae4)}
+    .line{height:12px;border-radius:6px;background:#d8d8d0;margin:12px 0}
+    .figure{height:220px;border-radius:12px;margin:24px 0;opacity:.85}
+  </style></head><body><header>${site}</header><main><h1>${title}</h1><div class="hero"></div>${lines(5, 1)}${body}</main></body></html>`;
+}
+
+/** The preview tab of a captured article and the options page, in one language. */
+async function fullPageShots(code: SupportedLocale, outDir: string): Promise<void> {
+  const html = articleHtml(TEXT[code], code);
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    response.end(html);
+  });
+  const port = await new Promise<number>((resolve) => {
+    server.listen(0, '127.0.0.1', () => {
+      resolve((server.address() as AddressInfo).port);
+    });
+  });
+  // The address the preview shows is example.com, a name reserved for examples.
+  const { context, worker } = await launchWithExtension({
+    locale: code,
+    window: { width: 1280, height: 900 },
+    args: [`--host-resolver-rules=MAP example.com 127.0.0.1:${port}`],
+  });
+  try {
+    const page = context.pages()[0] ?? (await context.newPage());
+    await page.goto('http://example.com/weekend');
+    const previewOpened = context.waitForEvent('page', { timeout: 60_000 });
+    await worker.evaluate(async () => {
+      const [tab] = await chrome.tabs.query({ url: 'http://example.com/*' });
+      const hook = Reflect.get(globalThis, '__ubermenschE2e') as {
+        capture: (tabId: number) => Promise<void>;
+      };
+      if (tab?.id !== undefined) {
+        await hook.capture(tab.id);
+      }
+    });
+    const preview = await previewOpened;
+    await preview.setViewportSize({ width: 1280, height: 800 });
+    await preview.waitForFunction(() => document.querySelector('main img') !== null);
+    await preview.waitForFunction(() =>
+      Array.from(document.images).every((image) => image.complete && image.naturalWidth > 0),
+    );
+    // The buttons turn on once the image is encoded, then fade in.
+    await preview.waitForFunction(() =>
+      Array.from(document.querySelectorAll('main button')).every(
+        (button) => button instanceof HTMLButtonElement && !button.disabled,
+      ),
+    );
+    await preview.waitForTimeout(500);
+    const first = path.join(outDir, 'full-page-1.png');
+    await preview.screenshot({ path: first });
+    console.log(path.relative(ROOT, first));
+
+    const extensionId = new URL(preview.url()).host;
+    const options = await context.newPage();
+    await options.setViewportSize({ width: 1280, height: 800 });
+    await options.goto(`chrome-extension://${extensionId}/options.html`);
+    await options.waitForFunction(() => document.querySelectorAll('section').length >= 2);
+    // The shortcut row reads chrome.commands; let it arrive. The Drive section is left out: this
+    // build has every host permission and no sign-in client, which a store install never shows.
+    await options.waitForTimeout(300);
+    await options.evaluate(() => {
+      const drive = document.querySelector('section');
+      if (drive instanceof HTMLElement) {
+        drive.style.display = 'none';
+      }
+    });
+    const second = path.join(outDir, 'full-page-2.png');
+    await options.screenshot({ path: second });
+    console.log(path.relative(ROOT, second));
+  } finally {
+    await context.close();
+    server.close();
+  }
+}
+
 async function main(): Promise<void> {
   const wanted = (process.env.LOCALES ?? SUPPORTED_LOCALES.join(','))
     .split(',')
@@ -368,6 +494,12 @@ async function main(): Promise<void> {
     }
   } finally {
     await browser.close();
+  }
+  if (process.env.SKIP_FULL_PAGE !== '1') {
+    await buildE2e();
+    for (const code of wanted) {
+      await fullPageShots(code, path.join(ROOT, 'assets', code));
+    }
   }
 }
 

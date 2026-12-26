@@ -31,6 +31,50 @@ export const POLICY = {
     /** A Drive API request with no answer after this long counts as a network failure. */
     timeoutMs: 15 * 1000,
   },
+  capture: {
+    /**
+     * At least this long between two `chrome.tabs.captureVisibleTab` calls: Chrome allows two a
+     * second (MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND), so 550 ms keeps a margin.
+     */
+    frameIntervalMs: 550,
+    /**
+     * How long a page is left alone after a scroll before the screenshot: pages load what comes
+     * into view, and fade it in, only then. Never less than `frameIntervalMs`.
+     */
+    settleMs: 700,
+    /** How much longer it waits for pictures still on their way, for fades and other movement. */
+    lateMs: 2000,
+    /**
+     * How often one screen is taken when the page moves under the screenshot: the person scrolls,
+     * or a script does. After that the image ends above it.
+     */
+    maxTries: 5,
+    /**
+     * How often a page may grow when its end comes into view. After that it counts as endless (a
+     * feed that loads more and more), and the screenshot ends there.
+     */
+    maxGrowths: 3,
+    /** The page takes back what the capture changed in it when no step comes for this long. */
+    abandonedMs: 30 * 1000,
+    /** At most this many viewports are captured; a longer page keeps its top part only. */
+    maxFrames: 100,
+    /**
+     * The tallest (and widest) one output image may be, in device pixels. Chrome refuses a canvas
+     * side above 65535 and an area above 16384 x 16384; a quarter of the side keeps a wide margin.
+     */
+    maxCanvasSide: 16384,
+    /**
+     * The largest area of one output image, in device pixels: 8192 x 8192, 256 MB of pixels, a
+     * quarter of Chrome's own canvas limit. A taller page is split into several images.
+     */
+    maxCanvasArea: 8192 * 8192,
+    /** How long the error badge and its explanation stay on the toolbar icon. */
+    errorBadgeMs: 8 * 1000,
+    /** The quality a new install starts with. */
+    defaultQuality: 'png',
+    /** The JPEG quality of each choice (canvas `convertToBlob`, 0 to 1). */
+    jpegQuality: { high: 0.92, medium: 0.8, low: 0.6 },
+  },
 } as const;
 
 /**
@@ -55,6 +99,18 @@ export const DOCS_CONTENT_MATCHES = [
 
 /** The Drive API v3 fields read for each file and folder (decided by the owner; never content). */
 export const DRIVE_FILE_FIELDS = 'id,name,parents,driveId,owners(displayName),mimeType';
+
+/** The full-page screenshot command (manifest `commands`) and the icon menu item share this id. */
+export const CAPTURE_COMMAND = 'capture-full-page';
+
+/** Under this name src/capture-script.ts leaves its steps in the tab, out of the page's sight. */
+export const CAPTURE_STEP_KEY = '__ubermenschCaptureStep';
+
+/** What a page claims that scrolls itself: more than any frame in it. Finite, as JSON has it. */
+export const WHOLE_WINDOW = Number.MAX_SAFE_INTEGER;
+
+/** Its suggested key: Alt+Shift+F, which Chrome shows as Option+Shift+F on a Mac. */
+export const CAPTURE_SUGGESTED_KEY = 'Alt+Shift+F';
 
 /** The shipped languages, in the owner's order (never sorted). English is the default. */
 export const SUPPORTED_LOCALES = ['en', 'es', 'ko', 'ja'] as const;

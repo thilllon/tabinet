@@ -23,6 +23,7 @@ import {
   readLocaleMessage,
   SINGLE_PURPOSE,
   STORE_DESCRIPTIONS,
+  STORE_SCREENSHOTS,
   TEST_INSTRUCTIONS,
 } from './store-listing';
 import { readPackage, zipFileName } from './zip-name';
@@ -53,11 +54,15 @@ function main(): void {
     }
     const to = path.join(out, 'screenshots', code);
     mkdirSync(to, { recursive: true });
-    for (const file of readdirSync(from)
-      .filter((name) => name.endsWith('.png'))
-      .sort()) {
-      copyFileSync(path.join(from, file), path.join(to, file));
-      shots.push(`screenshots/${code}/${file}`);
+    const present = new Set(readdirSync(from));
+    for (const [index, file] of STORE_SCREENSHOTS.entries()) {
+      if (!present.has(file)) {
+        throw new Error(`assets/${code}/${file} is missing: run the screenshots script first`);
+      }
+      // Numbered, so the file order is the upload order.
+      const name = `${index + 1}-${file}`;
+      copyFileSync(path.join(from, file), path.join(to, name));
+      shots.push(`screenshots/${code}/${name}`);
     }
   }
 

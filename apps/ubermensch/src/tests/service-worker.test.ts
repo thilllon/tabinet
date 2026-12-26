@@ -7,8 +7,6 @@ import { FAKE_EXTENSION_ID } from './chrome-fake';
 import { createFakeDrive, type FakeDrive } from './drive-fetch';
 import { getChromeFake } from './setup';
 
-vi.mock('../content-script.ts?iife', () => ({ default: 'assets/content-script.js' }));
-
 /** A fresh worker on this test's fake; the OAuth client is set on the same fresh module graph. */
 async function loadWorker(clientId = ''): Promise<void> {
   vi.resetModules();

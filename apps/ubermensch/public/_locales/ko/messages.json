@@ -1,31 +1,61 @@
 {
-  "extName": { "message": "Übermensch" },
-  "extDescription": {
-    "message": "일상 업무를 위한 작은 도구 모음. 첫 번째 기능: Google 문서, 스프레드시트, 프레젠테이션 제목 옆에 Drive 폴더 경로를 보여 줍니다."
+  "extName": {
+    "message": "Übermensch"
   },
-  "actionTitle": { "message": "Übermensch: 설정 열기" },
-  "localeCode": { "message": "ko" },
-  "commonFactJoin": { "message": "$1 · $2" },
-  "pathMyDrive": { "message": "내 드라이브" },
-  "pathSharedDrive": { "message": "공유 드라이브" },
-  "pathUntitled": { "message": "이름 없는 폴더" },
-  "pathHidden": { "message": "위치를 볼 수 없음" },
-  "pathOwner": { "message": "소유자: $1" },
+  "extDescription": {
+    "message": "일상 업무를 위한 작은 도구 모음: Google 문서 제목 옆의 Drive 폴더 경로, 그리고 전체 페이지 스크린샷."
+  },
+  "actionTitle": {
+    "message": "Übermensch: 설정 열기"
+  },
+  "localeCode": {
+    "message": "ko"
+  },
+  "commonFactJoin": {
+    "message": "$1 · $2"
+  },
+  "pathMyDrive": {
+    "message": "내 드라이브"
+  },
+  "pathSharedDrive": {
+    "message": "공유 드라이브"
+  },
+  "pathUntitled": {
+    "message": "이름 없는 폴더"
+  },
+  "pathHidden": {
+    "message": "위치를 볼 수 없음"
+  },
+  "pathOwner": {
+    "message": "소유자: $1"
+  },
   "pathHiddenTitle": {
     "message": "$1. 이 파일은 내 계정으로 열 수 있는 폴더에 있지 않습니다. 예를 들어 다른 사람이 공유한 파일입니다."
   },
-  "pathShowButton": { "message": "폴더 보기" },
+  "pathShowButton": {
+    "message": "폴더 보기"
+  },
   "pathShowTitle": {
     "message": "Google로 로그인하면 이 파일의 Drive 폴더를 보여 줍니다. Übermensch는 파일 정보(이름, 폴더, 소유자)와 내 계정의 이메일 주소를 읽으며, 내용은 읽지 않습니다."
   },
-  "pathNotConfigured": { "message": "폴더 경로: 로그인이 설정되지 않음" },
+  "pathNotConfigured": {
+    "message": "폴더 경로: 로그인이 설정되지 않음"
+  },
   "pathNotConfiguredTitle": {
     "message": "이 Übermensch에는 Google 로그인 클라이언트가 없어서 Drive 폴더를 읽을 수 없습니다."
   },
-  "pathLoading": { "message": "폴더 찾는 중..." },
-  "pathError": { "message": "폴더를 읽을 수 없음" },
-  "pathErrorTitle": { "message": "폴더를 읽지 못했습니다: $1. 클릭하면 다시 시도합니다." },
-  "pathWrongAccount": { "message": "다른 계정으로 로그인됨" },
+  "pathLoading": {
+    "message": "폴더 찾는 중..."
+  },
+  "pathError": {
+    "message": "폴더를 읽을 수 없음"
+  },
+  "pathErrorTitle": {
+    "message": "폴더를 읽지 못했습니다: $1. 클릭하면 다시 시도합니다."
+  },
+  "pathWrongAccount": {
+    "message": "다른 계정으로 로그인됨"
+  },
   "pathWrongAccountTitle": {
     "message": "이 문서를 연 계정을 선택하세요. 클릭하면 다시 로그인합니다."
   },
@@ -42,30 +72,211 @@
   "optionsDrivePathLead": {
     "message": "열려 있는 문서, 스프레드시트, 프레젠테이션 파일의 제목 옆에 Drive 폴더를 보여 주고, 폴더마다 링크를 겁니다. 파일 정보(이름, 폴더, 소유자)와 내 계정의 이메일 주소를 읽으며, 내용은 읽지 않습니다."
   },
-  "optionsDocsAccess": { "message": "Google 문서 접근" },
+  "optionsDocsAccess": {
+    "message": "Google 문서 접근"
+  },
   "optionsDocsAccessTitle": {
     "message": "Übermensch가 docs.google.com 페이지에 폴더 경로를 추가하도록 허용합니다. Chrome이 먼저 묻습니다."
   },
   "optionsDocsAccessOn": {
     "message": "켜짐: 문서, 스프레드시트, 프레젠테이션 파일 제목 옆에 경로가 표시됩니다."
   },
-  "optionsDocsAccessOff": { "message": "꺼짐: Google 문서에서는 아무것도 실행되지 않습니다." },
-  "optionsAccessRefused": { "message": "Chrome이 Google 문서 접근을 허용하지 않았습니다." },
+  "optionsDocsAccessOff": {
+    "message": "꺼짐: Google 문서에서는 아무것도 실행되지 않습니다."
+  },
+  "optionsAccessRefused": {
+    "message": "Chrome이 Google 문서 접근을 허용하지 않았습니다."
+  },
   "optionsNotConfigured": {
     "message": "이 Übermensch에는 Google 로그인이 설정되어 있지 않아 아직 폴더 경로를 읽을 수 없습니다."
   },
-  "optionsAccountsHeading": { "message": "로그인한 계정" },
+  "optionsAccountsHeading": {
+    "message": "로그인한 계정"
+  },
   "optionsAccountsNone": {
     "message": "로그인한 계정이 없습니다. 문서 제목 옆의 폴더 보기를 클릭해 로그인하세요."
   },
-  "optionsAccountUntil": { "message": "$1까지 또는 Chrome을 닫을 때까지 로그인 유지" },
-  "optionsSignOut": { "message": "로그아웃" },
-  "optionsSignOutTitle": { "message": "이 기기에서 $1의 로그인 정보를 지웁니다" },
-  "optionsClearCache": { "message": "저장된 폴더 이름 지우기" },
+  "optionsAccountUntil": {
+    "message": "$1까지 또는 Chrome을 닫을 때까지 로그인 유지"
+  },
+  "optionsSignOut": {
+    "message": "로그아웃"
+  },
+  "optionsSignOutTitle": {
+    "message": "이 기기에서 $1의 로그인 정보를 지웁니다"
+  },
+  "optionsClearCache": {
+    "message": "저장된 폴더 이름 지우기"
+  },
   "optionsClearCacheTitle": {
     "message": "폴더 이름은 Chrome을 닫을 때까지 메모리에 보관됩니다. 지우면 바로 사라지고, 필요할 때 Drive에서 다시 읽습니다."
   },
-  "optionsCacheCleared": { "message": "지웠습니다." },
-  "optionsPrivacyLink": { "message": "개인정보처리방침" },
-  "optionsSupportLink": { "message": "지원" }
+  "optionsCacheCleared": {
+    "message": "지웠습니다."
+  },
+  "optionsPrivacyLink": {
+    "message": "개인정보처리방침"
+  },
+  "optionsSupportLink": {
+    "message": "지원"
+  },
+  "cmdCaptureFullPage": {
+    "message": "전체 페이지 캡처"
+  },
+  "captureProgressTitle": {
+    "message": "Übermensch: 전체 페이지 캡처 중 ($1)"
+  },
+  "captureErrorTitle": {
+    "message": "Übermensch: $1"
+  },
+  "captureErrorRestricted": {
+    "message": "Chrome에서 확장 프로그램이 이 페이지를 캡처하도록 허용하지 않습니다."
+  },
+  "captureErrorFileAccess": {
+    "message": "이 컴퓨터의 파일을 캡처하려면 chrome://extensions에서 Übermensch의 \"파일 URL에 대한 액세스 허용\"을 켜세요."
+  },
+  "captureErrorIncognito": {
+    "message": "시크릿 탭은 캡처할 수 없습니다. 스크린샷이 시크릿 모드 밖에 남기 때문입니다."
+  },
+  "captureErrorPdf": {
+    "message": "PDF는 전체 페이지로 캡처할 수 없습니다."
+  },
+  "captureErrorZoomed": {
+    "message": "두 손가락으로 확대한 페이지입니다. 원래 크기로 되돌린 뒤 다시 캡처하세요."
+  },
+  "captureErrorInterrupted": {
+    "message": "페이지나 탭, 창이 바뀌어 캡처가 중단되었습니다. 다시 시도하고, 끝날 때까지 페이지를 그대로 앞에 두세요."
+  },
+  "captureErrorFailed": {
+    "message": "페이지를 캡처하지 못했습니다."
+  },
+  "previewHeading": {
+    "message": "전체 페이지 스크린샷"
+  },
+  "previewLoading": {
+    "message": "스크린샷을 불러오는 중..."
+  },
+  "previewGone": {
+    "message": "이 스크린샷은 더 이상 없습니다. 스크린샷은 탭을 닫거나 새로고침하면 삭제됩니다. 페이지를 다시 캡처하세요."
+  },
+  "previewCapturedAt": {
+    "message": "캡처: $1"
+  },
+  "previewDimensions": {
+    "message": "$1 × $2 픽셀"
+  },
+  "previewSplit": {
+    "message": "페이지가 이미지 한 장에 담기에는 너무 길어서 위에서 아래로 $1장으로 나누었습니다."
+  },
+  "previewTruncated": {
+    "message": "페이지의 윗부분만 캡처했습니다. 페이지가 매우 길거나, 내용을 계속 더 불러오거나, 캡처하는 동안 바뀌었거나, 더 스크롤되지 않았기 때문입니다."
+  },
+  "previewLocalNote": {
+    "message": "이 기기의 이 탭에만 보관되며, 탭을 닫거나 새로고침하면 사라집니다."
+  },
+  "previewSourceTitle": {
+    "message": "캡처한 페이지를 새 탭에서 열기"
+  },
+  "previewQuality": {
+    "message": "품질"
+  },
+  "previewQualityTitle": {
+    "message": "스크린샷을 저장할 형식입니다. 바꾸면 페이지를 다시 캡처하지 않고 이미지만 다시 변환합니다."
+  },
+  "qualityPng": {
+    "message": "PNG (무손실)"
+  },
+  "qualityJpegHigh": {
+    "message": "JPEG, 높은 품질"
+  },
+  "qualityJpegMedium": {
+    "message": "JPEG, 중간 품질"
+  },
+  "qualityJpegLow": {
+    "message": "JPEG, 낮은 품질"
+  },
+  "previewFileSize": {
+    "message": "파일 크기: $1"
+  },
+  "previewConverting": {
+    "message": "변환하는 중..."
+  },
+  "previewDownload": {
+    "message": "다운로드"
+  },
+  "previewDownloadTitle": {
+    "message": "선택한 품질로 스크린샷을 다운로드 폴더에 저장"
+  },
+  "previewDownloadAll": {
+    "message": "모두 다운로드"
+  },
+  "previewDownloadAllTitle": {
+    "message": "선택한 품질로 모든 이미지를 한 장씩 파일로 다운로드 폴더에 저장"
+  },
+  "previewDownloadPart": {
+    "message": "이미지 $1 다운로드"
+  },
+  "previewDownloadPartTitle": {
+    "message": "선택한 품질로 이미지 $1을(를) 다운로드 폴더에 저장"
+  },
+  "previewCopy": {
+    "message": "복사"
+  },
+  "previewCopyTitle": {
+    "message": "스크린샷을 클립보드에 복사합니다. 선택한 품질과 관계없이 항상 PNG입니다"
+  },
+  "previewCopyPart": {
+    "message": "이미지 $1 복사"
+  },
+  "previewCopyPartTitle": {
+    "message": "이미지 $1을(를) 클립보드에 복사합니다. 선택한 품질과 관계없이 항상 PNG입니다"
+  },
+  "previewCopied": {
+    "message": "클립보드에 복사했습니다."
+  },
+  "previewCopyFailed": {
+    "message": "이미지를 클립보드에 복사하지 못했습니다."
+  },
+  "previewConvertFailed": {
+    "message": "이미지를 이 품질로 변환하지 못했습니다."
+  },
+  "previewImageAlt": {
+    "message": "$1 전체 페이지 스크린샷"
+  },
+  "previewPartHeading": {
+    "message": "이미지 $1/$2"
+  },
+  "previewPartAlt": {
+    "message": "$3 전체 페이지 스크린샷의 이미지 $1/$2"
+  },
+  "optionsCaptureHeading": {
+    "message": "전체 페이지 스크린샷"
+  },
+  "optionsCaptureLead": {
+    "message": "페이지 전체를 위에서 아래까지 이미지 한 장(아주 긴 페이지는 여러 장)으로 캡처합니다. 툴바 아이콘을 마우스 오른쪽 버튼으로 클릭해 \"전체 페이지 캡처\"를 고르거나 단축키를 누르세요. 스크린샷은 새 탭에서 열리고, 이 기기에만 남으며, 그 탭을 닫으면 삭제됩니다."
+  },
+  "optionsCaptureQuality": {
+    "message": "기본 품질"
+  },
+  "optionsCaptureQualityTitle": {
+    "message": "새 스크린샷 탭이 처음 보여 주는 품질입니다. 다운로드하기 전에 그 탭에서 바꿀 수 있습니다"
+  },
+  "optionsShortcut": {
+    "message": "단축키"
+  },
+  "optionsShortcutTitle": {
+    "message": "Chrome에 설정된 \"전체 페이지 캡처\" 단축키"
+  },
+  "optionsShortcutNotSet": {
+    "message": "설정 안 됨"
+  },
+  "optionsShortcutChange": {
+    "message": "단축키 변경"
+  },
+  "optionsShortcutChangeTitle": {
+    "message": "chrome://extensions/shortcuts를 열어 키를 고릅니다"
+  },
+  "optionsSaveFailed": {
+    "message": "설정을 저장하지 못했습니다."
+  }
 }

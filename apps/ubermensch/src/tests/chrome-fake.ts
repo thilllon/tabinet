@@ -3,8 +3,9 @@ import path from 'node:path';
 
 /**
  * In-memory fake of the `chrome.*` subset Übermensch uses (promise forms only): i18n read from
- * public/_locales, `storage.session`, `permissions`, `scripting`, `tabs`, `identity`, messages both
- * ways and the events the worker listens to. The single cast to `typeof chrome` is at the end of
+ * public/_locales, `storage.session` and `storage.sync`, `permissions`, `scripting`, `tabs`,
+ * `identity`, `contextMenus`, `commands`, the `action` badge, messages both ways and the events the
+ * worker listens to. The single cast to `typeof chrome` is at the end of
  * `createChromeFake()`.
  */
 
@@ -69,8 +70,15 @@ export interface FakeState {
   /**
    * `script` says how a copy of the content script in the tab takes a message: it is there, or the
    * tab is frozen and the message waits, as an injection does. Without it Chrome rejects the message.
+   * All of them are in the one window there is, so one at most is `active`.
    */
-  tabs: { id: number; url: string; discarded?: boolean; script?: 'running' | 'frozen' }[];
+  tabs: {
+    id: number;
+    url: string;
+    active?: boolean;
+    discarded?: boolean;
+    script?: 'running' | 'frozen';
+  }[];
   injected: { tabId: number; files: string[] }[];
   /** Messages sent to tabs, in order, also the ones nobody was there to take. */
   tabMessages: { tabId: number; message: unknown }[];
@@ -83,6 +91,13 @@ export interface FakeState {
   authRequests: string[];
   optionsOpened: number;
   language: string;
+  sync: Map<string, unknown>;
+  menus: chrome.contextMenus.CreateProperties[];
+  commands: chrome.commands.Command[];
+  /** Per tab id: the badge text and tooltip last set for that tab. */
+  badges: Map<number, { text?: string; title?: string; color?: string }>;
+  fileAccess: boolean;
+  createdTabs: chrome.tabs.CreateProperties[];
 }
 
 export interface ChromeFake {
@@ -92,7 +107,10 @@ export interface ChromeFake {
     installed(reason?: 'install' | 'update'): void;
     startup(): void;
     actionClicked(): void;
+    command(name: string, tab?: chrome.tabs.Tab): void;
+    menuClicked(menuItemId: string, tab?: chrome.tabs.Tab): void;
     message(message: unknown, sender?: chrome.runtime.MessageSender): Promise<unknown>;
+    tabRemoved(tabId: number): void;
     /** The extension goes away under its pages: what a copy left in one still sees of `chrome`. */
     invalidated(): void;
   };
@@ -116,15 +134,31 @@ export function createChromeFake(): ChromeFake {
     authRequests: [],
     optionsOpened: 0,
     language: 'en',
+    sync: new Map(),
+    menus: [],
+    commands: [],
+    badges: new Map(),
+    fileAccess: false,
+    createdTabs: [],
   };
 
   const storageChanged =
     makeEvent<(changes: Record<string, chrome.storage.StorageChange>, area: string) => void>();
   const permissionsAdded = makeEvent<(permissions: chrome.permissions.Permissions) => void>();
   const permissionsRemoved = makeEvent<(permissions: chrome.permissions.Permissions) => void>();
+  const tabRemoved = makeEvent<(tabId: number) => void>();
   const installed = makeEvent<(details: { reason: string }) => void>();
   const startup = makeEvent<() => void>();
   const actionClicked = makeEvent<(tab: unknown) => void>();
+  const commandEvent = makeEvent<(command: string, tab?: chrome.tabs.Tab) => void>();
+  const menuClicked =
+    makeEvent<(info: chrome.contextMenus.OnClickData, tab?: chrome.tabs.Tab) => void>();
+  const badge = (tabId: number | undefined) => {
+    const key = tabId ?? -1;
+    const entry = state.badges.get(key) ?? {};
+    state.badges.set(key, entry);
+    return entry;
+  };
   const messageEvent =
     makeEvent<
       (
@@ -168,6 +202,28 @@ export function createChromeFake(): ChromeFake {
     },
   };
 
+  const sync = {
+    get: async (keys: string | string[] | null): Promise<Record<string, unknown>> => {
+      const out: Record<string, unknown> = {};
+      const wanted =
+        keys === null ? [...state.sync.keys()] : typeof keys === 'string' ? [keys] : keys;
+      for (const key of wanted) {
+        if (state.sync.has(key)) {
+          out[key] = clone(state.sync.get(key));
+        }
+      }
+      return out;
+    },
+    set: async (items: Record<string, unknown>): Promise<void> => {
+      const changes: Record<string, chrome.storage.StorageChange> = {};
+      for (const [key, value] of Object.entries(items)) {
+        changes[key] = { oldValue: state.sync.get(key), newValue: clone(value) };
+        state.sync.set(key, clone(value));
+      }
+      storageChanged.emit(changes, 'sync');
+    },
+  };
+
   const originsOf = (permissions: chrome.permissions.Permissions): string[] =>
     permissions.origins ?? [];
 
@@ -185,7 +241,7 @@ export function createChromeFake(): ChromeFake {
       },
       getUILanguage: () => state.language,
     },
-    storage: { session, onChanged: storageChanged },
+    storage: { session, sync, onChanged: storageChanged },
     permissions: {
       contains: async (permissions: chrome.permissions.Permissions) =>
         originsOf(permissions).every((origin) => state.grantedOrigins.has(origin)),
@@ -258,8 +314,9 @@ export function createChromeFake(): ChromeFake {
       },
     },
     tabs: {
+      onRemoved: tabRemoved,
       // Match patterns as the code uses them: a scheme, a host and a path ending in `*`.
-      query: async (query: { url?: string | string[] }) => {
+      query: async (query: { url?: string | string[]; active?: boolean }) => {
         const patterns =
           query.url === undefined
             ? undefined
@@ -269,8 +326,9 @@ export function createChromeFake(): ChromeFake {
         return state.tabs
           .filter(
             (tab) =>
-              patterns === undefined ||
-              patterns.some((pattern) => tab.url.startsWith(pattern.replace(/\*$/, ''))),
+              (query.active === undefined || (tab.active ?? false) === query.active) &&
+              (patterns === undefined ||
+                patterns.some((pattern) => tab.url.startsWith(pattern.replace(/\*$/, '')))),
           )
           .map((tab) => clone(tab));
       },
@@ -285,6 +343,44 @@ export function createChromeFake(): ChromeFake {
         }
         return undefined;
       },
+      get: async (tabId: number) => {
+        const tab = state.tabs.find((candidate) => candidate.id === tabId);
+        if (tab === undefined) {
+          throw new Error(`No tab with id: ${tabId}.`);
+        }
+        return clone(tab);
+      },
+      create: async (properties: chrome.tabs.CreateProperties) => {
+        state.createdTabs.push(clone(properties));
+        const id = 1000 + state.createdTabs.length;
+        return { id, url: properties.url ?? '' };
+      },
+    },
+    contextMenus: {
+      // The callback form only, as in Chrome before 123 (the floor is 111): no promise comes
+      // back, and the items go a moment later, so code that awaits it races its own create().
+      removeAll: (callback?: () => void): undefined => {
+        setTimeout(() => {
+          state.menus = [];
+          callback?.();
+        }, 0);
+        return undefined;
+      },
+      create: (properties: chrome.contextMenus.CreateProperties) => {
+        if (state.menus.some((menu) => menu.id === properties.id)) {
+          throw new Error(`Cannot create item with duplicate id ${String(properties.id)}`);
+        }
+        state.menus.push(clone(properties));
+        return properties.id ?? '';
+      },
+      onClicked: menuClicked,
+    },
+    commands: {
+      getAll: async () => clone(state.commands),
+      onCommand: commandEvent,
+    },
+    extension: {
+      isAllowedFileSchemeAccess: async () => state.fileAccess,
     },
     identity: {
       getRedirectURL: (pathPart?: string) =>
@@ -312,7 +408,18 @@ export function createChromeFake(): ChromeFake {
         return state.answer(message);
       },
     },
-    action: { onClicked: actionClicked },
+    action: {
+      onClicked: actionClicked,
+      setBadgeText: async (details: { tabId?: number; text: string }) => {
+        badge(details.tabId).text = details.text;
+      },
+      setBadgeBackgroundColor: async (details: { tabId?: number; color: string }) => {
+        badge(details.tabId).color = details.color;
+      },
+      setTitle: async (details: { tabId?: number; title: string }) => {
+        badge(details.tabId).title = details.title;
+      },
+    },
   };
 
   return {
@@ -329,6 +436,15 @@ export function createChromeFake(): ChromeFake {
       },
       actionClicked: () => {
         actionClicked.emit({});
+      },
+      command: (name, tab) => {
+        commandEvent.emit(name, tab);
+      },
+      menuClicked: (menuItemId, tab) => {
+        menuClicked.emit({ menuItemId, editable: false, pageUrl: tab?.url }, tab);
+      },
+      tabRemoved: (tabId) => {
+        tabRemoved.emit(tabId);
       },
       message: (message, sender = { id: FAKE_EXTENSION_ID }) =>
         new Promise((resolve) => {

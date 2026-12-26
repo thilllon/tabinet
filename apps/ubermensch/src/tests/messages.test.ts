@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { isOwnContentScript, isPathAnswer, isPathRequest } from '@/lib/messages';
+import {
+  isCaptureRequest,
+  isOwnContentScript,
+  isOwnPreview,
+  isPathAnswer,
+  isPathRequest,
+} from '@/lib/messages';
 
 const doc = { kind: 'document', fileId: '1AbCdEfGhIjKlMnOp' };
 
@@ -25,6 +31,23 @@ describe('isPathRequest', () => {
     ).toBe(false);
     expect(isPathRequest({ type: 'ubermensch:get-path', doc, account: { index: -1 } })).toBe(false);
     expect(isPathRequest({ type: 'ubermensch:get-path', doc, account: { email: 3 } })).toBe(false);
+  });
+});
+
+describe('the preview page asking for its capture', () => {
+  it('is known by its request', () => {
+    expect(isCaptureRequest({ type: 'ubermensch:take-capture', id: 'x' })).toBe(true);
+    expect(isCaptureRequest({ type: 'ubermensch:take-capture' })).toBe(false);
+    expect(isCaptureRequest({ type: 'ubermensch:get-path', id: 'x' })).toBe(false);
+    expect(isCaptureRequest(undefined)).toBe(false);
+  });
+
+  it('is only the preview page of this very extension', () => {
+    const page = 'chrome-extension://me/capture.html#1';
+    expect(isOwnPreview({ id: 'me', url: page }, 'me')).toBe(true);
+    expect(isOwnPreview({ id: 'other', url: page }, 'me')).toBe(false);
+    expect(isOwnPreview({ id: 'me', url: 'https://example.com/capture.html' }, 'me')).toBe(false);
+    expect(isOwnPreview({ id: 'me' }, 'me')).toBe(false);
   });
 });
 

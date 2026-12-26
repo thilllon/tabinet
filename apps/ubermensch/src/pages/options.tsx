@@ -1,11 +1,15 @@
 import { AccountList } from '@/components/account-list';
+import { CaptureSettings } from '@/components/capture-settings';
 import { ClearCacheButton } from '@/components/clear-cache-button';
 import { DocsAccessField } from '@/components/docs-access-field';
 import { PRIVACY_URL, SUPPORT_URL } from '@/constants';
 import { isSignInConfigured } from '@/lib/google-oauth';
 import { t } from '@/lib/i18n';
 
-/** The options page: Docs access, the signed-in accounts and the cache. Every control acts at once. */
+/**
+ * The options page: Docs access, the signed-in accounts and the cache, then the full-page
+ * screenshot. Every control acts at once.
+ */
 export function OptionsPage() {
   const configured = isSignInConfigured();
   return (
@@ -33,6 +37,8 @@ export function OptionsPage() {
           </p>
         )}
       </section>
+
+      <CaptureSettings />
 
       <footer className="flex gap-4 text-sm">
         <a

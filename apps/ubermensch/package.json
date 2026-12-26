@@ -3,7 +3,7 @@
   "displayName": "Übermensch",
   "version": "0.1.0",
   "private": true,
-  "description": "Small tools for everyday work. First: each Google Docs, Sheets or Slides file shows its Drive folder path next to the title.",
+  "description": "Small tools for everyday work: the Drive folder path next to each Google Docs title, and full-page screenshots.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,7 +13,8 @@
     "icons": "tsx scripts/icons.ts",
     "screenshots": "tsx scripts/screenshots.ts",
     "zip": "tsx scripts/zip.ts",
-    "store:bundle": "tsx scripts/store-bundle.ts"
+    "store:bundle": "tsx scripts/store-bundle.ts",
+    "qa:capture": "tsx scripts/qa-capture.ts"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",

@@ -1,77 +1,296 @@
 {
-  "extName": { "message": "Übermensch" },
-  "extDescription": {
-    "message": "毎日の仕事のための小さなツール集。最初の機能: Google ドキュメント、スプレッドシート、スライドのタイトルの横に Drive のフォルダパスを表示します。"
+  "extName": {
+    "message": "Übermensch"
   },
-  "actionTitle": { "message": "Übermensch: 設定を開く" },
-  "localeCode": { "message": "ja" },
-  "commonFactJoin": { "message": "$1 · $2" },
-  "pathMyDrive": { "message": "マイドライブ" },
-  "pathSharedDrive": { "message": "共有ドライブ" },
-  "pathUntitled": { "message": "名前のないフォルダ" },
-  "pathHidden": { "message": "場所を表示できません" },
-  "pathOwner": { "message": "オーナー: $1" },
+  "extDescription": {
+    "message": "毎日の仕事のための小さなツール集: Google ドキュメントのタイトルの横に Drive のフォルダパス、そしてページ全体のスクリーンショット。"
+  },
+  "actionTitle": {
+    "message": "Übermensch: 設定を開く"
+  },
+  "localeCode": {
+    "message": "ja"
+  },
+  "commonFactJoin": {
+    "message": "$1 · $2"
+  },
+  "pathMyDrive": {
+    "message": "マイドライブ"
+  },
+  "pathSharedDrive": {
+    "message": "共有ドライブ"
+  },
+  "pathUntitled": {
+    "message": "名前のないフォルダ"
+  },
+  "pathHidden": {
+    "message": "場所を表示できません"
+  },
+  "pathOwner": {
+    "message": "オーナー: $1"
+  },
   "pathHiddenTitle": {
     "message": "$1。このファイルは、あなたのアカウントで開けるフォルダにありません。たとえば共有されたファイルです。"
   },
-  "pathShowButton": { "message": "フォルダを表示" },
+  "pathShowButton": {
+    "message": "フォルダを表示"
+  },
   "pathShowTitle": {
     "message": "Google でログインすると、このファイルの Drive フォルダを表示します。Übermensch はファイルの情報（名前、フォルダ、オーナー）とあなたのアカウントのメールアドレスを読みます。内容は読みません。"
   },
-  "pathNotConfigured": { "message": "フォルダパス: ログインが未設定" },
+  "pathNotConfigured": {
+    "message": "フォルダパス: ログインが未設定"
+  },
   "pathNotConfiguredTitle": {
     "message": "この Übermensch には Google ログインのクライアントがないため、Drive フォルダを読めません。"
   },
-  "pathLoading": { "message": "フォルダを探しています..." },
-  "pathError": { "message": "フォルダを読めません" },
+  "pathLoading": {
+    "message": "フォルダを探しています..."
+  },
+  "pathError": {
+    "message": "フォルダを読めません"
+  },
   "pathErrorTitle": {
     "message": "フォルダを読めませんでした: $1。クリックするともう一度試します。"
   },
-  "pathWrongAccount": { "message": "別のアカウントでログイン中" },
+  "pathWrongAccount": {
+    "message": "別のアカウントでログイン中"
+  },
   "pathWrongAccountTitle": {
     "message": "このドキュメントを開いているアカウントを選んでください。クリックするともう一度ログインします。"
   },
-  "pathFullTitle": { "message": "Drive フォルダ: $1" },
+  "pathFullTitle": {
+    "message": "Drive フォルダ: $1"
+  },
   "pathPartialFullTitle": {
     "message": "Drive フォルダ: $1。表示されている最初のフォルダより上は、あなたのアカウントでは見えません。"
   },
   "pathPartialTitle": {
     "message": "表示されている最初のフォルダより上は、あなたのアカウントでは見えません。"
   },
-  "pathOpenInDrive": { "message": "Google Drive で $1 を開く" },
-  "errorNetwork": { "message": "Google Drive に接続できません" },
-  "errorUnknown": { "message": "問題が発生しました" },
-  "optionsTitle": { "message": "Übermensch の設定" },
-  "optionsDrivePathHeading": { "message": "Google ドキュメントの Drive パス" },
+  "pathOpenInDrive": {
+    "message": "Google Drive で $1 を開く"
+  },
+  "errorNetwork": {
+    "message": "Google Drive に接続できません"
+  },
+  "errorUnknown": {
+    "message": "問題が発生しました"
+  },
+  "optionsTitle": {
+    "message": "Übermensch の設定"
+  },
+  "optionsDrivePathHeading": {
+    "message": "Google ドキュメントの Drive パス"
+  },
   "optionsDrivePathLead": {
     "message": "開いているドキュメント、スプレッドシート、スライドのファイルのタイトルの横に Drive フォルダを表示し、フォルダごとにリンクを付けます。ファイルの情報（名前、フォルダ、オーナー）とあなたのアカウントのメールアドレスを読みます。内容は読みません。"
   },
-  "optionsDocsAccess": { "message": "Google ドキュメントへのアクセス" },
+  "optionsDocsAccess": {
+    "message": "Google ドキュメントへのアクセス"
+  },
   "optionsDocsAccessTitle": {
     "message": "Übermensch が docs.google.com のページにフォルダパスを追加できるようにします。Chrome が先に確認します。"
   },
   "optionsDocsAccessOn": {
     "message": "オン: ドキュメント、スプレッドシート、スライドのファイルのタイトルの横にパスが表示されます。"
   },
-  "optionsDocsAccessOff": { "message": "オフ: Google ドキュメントでは何も動きません。" },
+  "optionsDocsAccessOff": {
+    "message": "オフ: Google ドキュメントでは何も動きません。"
+  },
   "optionsAccessRefused": {
     "message": "Chrome が Google ドキュメントへのアクセスを許可しませんでした。"
   },
   "optionsNotConfigured": {
     "message": "この Übermensch では Google ログインが設定されていないため、まだフォルダパスを読めません。"
   },
-  "optionsAccountsHeading": { "message": "ログイン中のアカウント" },
+  "optionsAccountsHeading": {
+    "message": "ログイン中のアカウント"
+  },
   "optionsAccountsNone": {
     "message": "ログイン中のアカウントはありません。ドキュメントのタイトルの横の「フォルダを表示」をクリックしてログインしてください。"
   },
-  "optionsAccountUntil": { "message": "$1 まで、または Chrome を閉じるまでログイン中" },
-  "optionsSignOut": { "message": "ログアウト" },
-  "optionsSignOutTitle": { "message": "このデバイスで $1 のログインを消去します" },
-  "optionsClearCache": { "message": "保存したフォルダ名を消去" },
+  "optionsAccountUntil": {
+    "message": "$1 まで、または Chrome を閉じるまでログイン中"
+  },
+  "optionsSignOut": {
+    "message": "ログアウト"
+  },
+  "optionsSignOutTitle": {
+    "message": "このデバイスで $1 のログインを消去します"
+  },
+  "optionsClearCache": {
+    "message": "保存したフォルダ名を消去"
+  },
   "optionsClearCacheTitle": {
     "message": "フォルダ名は Chrome を閉じるまでメモリに保存されます。消去するとすぐに消え、必要なときに Drive からもう一度読みます。"
   },
-  "optionsCacheCleared": { "message": "消去しました。" },
-  "optionsPrivacyLink": { "message": "プライバシーポリシー" },
-  "optionsSupportLink": { "message": "サポート" }
+  "optionsCacheCleared": {
+    "message": "消去しました。"
+  },
+  "optionsPrivacyLink": {
+    "message": "プライバシーポリシー"
+  },
+  "optionsSupportLink": {
+    "message": "サポート"
+  },
+  "cmdCaptureFullPage": {
+    "message": "ページ全体をキャプチャ"
+  },
+  "captureProgressTitle": {
+    "message": "Übermensch: ページ全体をキャプチャ中 ($1)"
+  },
+  "captureErrorTitle": {
+    "message": "Übermensch: $1"
+  },
+  "captureErrorRestricted": {
+    "message": "Chrome では拡張機能がこのページをキャプチャできません。"
+  },
+  "captureErrorFileAccess": {
+    "message": "このパソコンのファイルをキャプチャするには、chrome://extensions で Übermensch の「ファイルの URL へのアクセスを許可する」をオンにしてください。"
+  },
+  "captureErrorIncognito": {
+    "message": "シークレット タブはキャプチャできません。スクリーンショットがシークレット モードの外に残るためです。"
+  },
+  "captureErrorPdf": {
+    "message": "PDF はページ全体としてキャプチャできません。"
+  },
+  "captureErrorZoomed": {
+    "message": "ページがピンチ操作で拡大されています。元の大きさに戻してから、もう一度キャプチャしてください。"
+  },
+  "captureErrorInterrupted": {
+    "message": "ページ、タブ、またはウィンドウが変わったため、キャプチャが中断されました。もう一度試し、終わるまでページを前面に表示したままにしてください。"
+  },
+  "captureErrorFailed": {
+    "message": "ページをキャプチャできませんでした。"
+  },
+  "previewHeading": {
+    "message": "ページ全体のスクリーンショット"
+  },
+  "previewLoading": {
+    "message": "スクリーンショットを読み込んでいます..."
+  },
+  "previewGone": {
+    "message": "このスクリーンショットはもうありません。スクリーンショットはタブを閉じるか再読み込みすると削除されます。もう一度ページをキャプチャしてください。"
+  },
+  "previewCapturedAt": {
+    "message": "キャプチャ: $1"
+  },
+  "previewDimensions": {
+    "message": "$1 × $2 ピクセル"
+  },
+  "previewSplit": {
+    "message": "ページが 1 枚の画像に収まらないため、上から順に $1 枚に分けました。"
+  },
+  "previewTruncated": {
+    "message": "ページの上の部分だけをキャプチャしました。ページが非常に長い、続きを読み込み続ける、キャプチャ中に変わった、またはそれ以上スクロールできなかったためです。"
+  },
+  "previewLocalNote": {
+    "message": "このデバイスのこのタブにだけ保持され、タブを閉じるか再読み込みすると消えます。"
+  },
+  "previewSourceTitle": {
+    "message": "キャプチャしたページを新しいタブで開く"
+  },
+  "previewQuality": {
+    "message": "画質"
+  },
+  "previewQualityTitle": {
+    "message": "スクリーンショットを保存する形式です。変えると、ページをキャプチャし直さずに画像だけを変換し直します。"
+  },
+  "qualityPng": {
+    "message": "PNG (劣化なし)"
+  },
+  "qualityJpegHigh": {
+    "message": "JPEG、高画質"
+  },
+  "qualityJpegMedium": {
+    "message": "JPEG、中画質"
+  },
+  "qualityJpegLow": {
+    "message": "JPEG、低画質"
+  },
+  "previewFileSize": {
+    "message": "ファイルサイズ: $1"
+  },
+  "previewConverting": {
+    "message": "変換しています..."
+  },
+  "previewDownload": {
+    "message": "ダウンロード"
+  },
+  "previewDownloadTitle": {
+    "message": "選んだ画質でスクリーンショットをダウンロードに保存"
+  },
+  "previewDownloadAll": {
+    "message": "すべてダウンロード"
+  },
+  "previewDownloadAllTitle": {
+    "message": "選んだ画質ですべての画像を 1 枚ずつダウンロードに保存"
+  },
+  "previewDownloadPart": {
+    "message": "画像 $1 をダウンロード"
+  },
+  "previewDownloadPartTitle": {
+    "message": "選んだ画質で画像 $1 をダウンロードに保存"
+  },
+  "previewCopy": {
+    "message": "コピー"
+  },
+  "previewCopyTitle": {
+    "message": "スクリーンショットをクリップボードにコピーします。選んだ画質にかかわらず常に PNG です"
+  },
+  "previewCopyPart": {
+    "message": "画像 $1 をコピー"
+  },
+  "previewCopyPartTitle": {
+    "message": "画像 $1 をクリップボードにコピーします。選んだ画質にかかわらず常に PNG です"
+  },
+  "previewCopied": {
+    "message": "クリップボードにコピーしました。"
+  },
+  "previewCopyFailed": {
+    "message": "画像をクリップボードにコピーできませんでした。"
+  },
+  "previewConvertFailed": {
+    "message": "画像をこの画質に変換できませんでした。"
+  },
+  "previewImageAlt": {
+    "message": "$1 のページ全体のスクリーンショット"
+  },
+  "previewPartHeading": {
+    "message": "画像 $1/$2"
+  },
+  "previewPartAlt": {
+    "message": "$3 のページ全体のスクリーンショットの画像 $1/$2"
+  },
+  "optionsCaptureHeading": {
+    "message": "ページ全体のスクリーンショット"
+  },
+  "optionsCaptureLead": {
+    "message": "ページ全体を上から下まで 1 枚の画像（とても長いページは複数枚）にキャプチャします。ツールバーのアイコンを右クリックして「ページ全体をキャプチャ」を選ぶか、ショートカットキーを押してください。スクリーンショットは新しいタブで開き、このデバイスにだけ残り、そのタブを閉じると削除されます。"
+  },
+  "optionsCaptureQuality": {
+    "message": "既定の画質"
+  },
+  "optionsCaptureQualityTitle": {
+    "message": "新しいスクリーンショットのタブで最初に選ばれる画質です。ダウンロードの前にそのタブで変えられます"
+  },
+  "optionsShortcut": {
+    "message": "ショートカットキー"
+  },
+  "optionsShortcutTitle": {
+    "message": "Chrome に設定されている「ページ全体をキャプチャ」のキー"
+  },
+  "optionsShortcutNotSet": {
+    "message": "未設定"
+  },
+  "optionsShortcutChange": {
+    "message": "ショートカットを変更"
+  },
+  "optionsShortcutChangeTitle": {
+    "message": "chrome://extensions/shortcuts を開いてキーを選びます"
+  },
+  "optionsSaveFailed": {
+    "message": "設定を保存できませんでした。"
+  }
 }
