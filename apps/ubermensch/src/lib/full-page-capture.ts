@@ -3,7 +3,7 @@ import { showCaptureProgress } from '@/lib/capture-badge';
 import type { PageStep, PageTarget } from '@/lib/capture-page';
 import { CaptureError, runCapture } from '@/lib/capture-run';
 import { createCanvasStitcher, decodeScreenshot } from '@/lib/capture-stitch';
-import { dropCapture, holdCapture } from '@/lib/capture-store';
+import { dropCapture, dropWhenClosed, holdCapture } from '@/lib/capture-store';
 import type { CaptureRecord } from '@/types';
 
 // Vite rewrites this into the built file's path, a self-contained script (see capture-script.ts).
@@ -137,22 +137,18 @@ export async function captureFullPage(tab: chrome.tabs.Tab): Promise<void> {
   if (import.meta.env.MODE === 'e2e') {
     Reflect.set(globalThis, '__ubermenschE2eLast', record);
   }
+  const url = previewUrl(id);
   try {
-    await chrome.tabs.create({
-      url: previewUrl(id),
-      windowId,
-      index: tab.index + 1,
-      openerTabId: tabId,
-      active: true,
-    });
-  } catch {
-    try {
+    const preview = await chrome.tabs
+      .create({ url, windowId, index: tab.index + 1, openerTabId: tabId, active: true })
       // The tab was closed, or its window, while the last image was made: Chrome then refuses a
       // tab next to it, but the capture is whole.
-      await chrome.tabs.create({ url: previewUrl(id), active: true });
-    } catch (err) {
-      dropCapture(id); // no preview will ever ask for it
-      throw err;
+      .catch(() => chrome.tabs.create({ url, active: true }));
+    if (preview.id !== undefined) {
+      await dropWhenClosed(id, preview.id);
     }
+  } catch (err) {
+    dropCapture(id); // no preview will ever ask for it
+    throw err;
   }
 }

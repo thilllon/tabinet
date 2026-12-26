@@ -159,9 +159,12 @@ export function createStyleChanges(): StyleChanges {
           }
           continue;
         }
-        for (const [property, { was, priority }] of properties) {
+        for (const [property, { was, priority, got }] of properties) {
           // One that the page has set itself meanwhile stays as the page wants it.
-          if (style.getPropertyPriority(property) !== 'important') {
+          if (
+            style.getPropertyPriority(property) !== 'important' ||
+            style.getPropertyValue(property) !== got
+          ) {
             continue;
           }
           if (was === '') {

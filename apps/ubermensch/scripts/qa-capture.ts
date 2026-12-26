@@ -725,6 +725,9 @@ function jobs(origin: string, only: string | undefined): (() => Promise<void>)[]
     };
   if (only !== undefined) {
     const some = CASES.filter(({ name }) => name.includes(only));
+    if (some.length === 0) {
+      throw new Error(`no page is called "${only}"`);
+    }
     return [
       ...[1, 1.25].map((scale) =>
         inBrowser({ scale }, (browser) => checkCases(browser, origin, some)),

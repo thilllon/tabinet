@@ -113,6 +113,19 @@ export const LAYER_CASES: CaptureCase[] = [
     shows: () => [[2000, NIGHT]],
   },
   {
+    // Little is in front of it on the first screen: only the style of the box around it tells.
+    name: 'a picture in a box that is behind the page',
+    html: doc(
+      `#behind{position:relative;z-index:-1}canvas{position:fixed;inset:0;width:100%;height:100%}
+        .band{margin:0 0 1880px}`,
+      `<div id="behind"><canvas width="10" height="10"></canvas></div>${bands(2, 0, 20)}`,
+      `const pen = document.querySelector('canvas').getContext('2d');
+      pen.fillStyle = '${night}';
+      pen.fillRect(0, 0, 10, 10);`,
+    ),
+    shows: () => bandRuns(2, 0, 20).flatMap((run) => [run, [1880, NIGHT] as Run]),
+  },
+  {
     name: 'a backdrop in front of nothing but not behind everything',
     html: doc(
       `#bg{position:fixed;inset:0;background:${night}}main{position:relative;color:#fff}

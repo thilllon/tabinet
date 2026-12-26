@@ -126,6 +126,9 @@ export async function launchWithExtension(options: {
   const { scale = 1, locale = 'en', window = { width: 1000, height: 700 }, args = [] } = options;
   const profile = mkdtempSync(path.join(tmpdir(), 'ubermensch-e2e-'));
   const restoreLanguage = pinMacLanguage(locale);
+  const removeProfile = (): void => {
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+  };
   const context = await chromium
     .launchPersistentContext(profile, {
       headless: true,
@@ -145,13 +148,22 @@ export async function launchWithExtension(options: {
         ...args,
       ],
     })
+    .catch((err: unknown) => {
+      removeProfile();
+      throw err;
+    })
     .finally(restoreLanguage);
-  context.on('close', () => {
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
-  });
-  // tsx names nested functions with a `__name` helper that pages do not have.
-  await context.addInitScript({ content: 'window.__name = (fn) => fn;' });
-  const found = context.serviceWorkers().find((w) => w.url().endsWith('/service-worker-loader.js'));
-  const worker = found ?? (await context.waitForEvent('serviceworker', { timeout: 15_000 }));
-  return { context, worker };
+  context.on('close', removeProfile);
+  try {
+    // tsx names nested functions with a `__name` helper that pages do not have.
+    await context.addInitScript({ content: 'window.__name = (fn) => fn;' });
+    const found = context
+      .serviceWorkers()
+      .find((w) => w.url().endsWith('/service-worker-loader.js'));
+    const worker = found ?? (await context.waitForEvent('serviceworker', { timeout: 15_000 }));
+    return { context, worker };
+  } catch (err) {
+    await context.close();
+    throw err;
+  }
 }

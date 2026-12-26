@@ -16,7 +16,8 @@ does this only after you turn on "Access to Google Docs" in its settings and the
 
 It also takes full-page screenshots: when you choose "Capture full page" on the toolbar icon's
 right-click menu or press its keyboard shortcut, it captures the whole page of that tab, top to
-bottom, as one image, and shows it in a new tab where you can download or copy it.
+bottom, as one image (a very tall page as several), and shows it in a new tab where you can
+download or copy it.
 
 ## What it reads
 

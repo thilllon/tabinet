@@ -14,6 +14,9 @@ interface Evaluated {
   exceptionDetails?: { text: string; exception?: { description?: string } };
 }
 
+/** How long a question may take, a whole capture included. */
+const PATIENCE_MS = 60_000;
+
 interface Answer {
   /** Of the question; an event has none. */
   id?: number;
@@ -55,19 +58,33 @@ async function connect(address: string): Promise<Ask> {
     new Promise((resolve, reject) => {
       last += 1;
       const id = last;
-      const listen = ({ data }: MessageEvent): void => {
-        const answer = JSON.parse(String(data)) as Answer;
-        if (answer.id !== id) {
-          return;
-        }
-        socket.removeEventListener('message', listen);
-        if (answer.error === undefined) {
-          resolve(answer.result);
-        } else {
-          reject(new Error(`${method}: ${answer.error.message}`));
-        }
+      const over = new AbortController();
+      const { signal } = over;
+      const giveUp = (why: string): void => {
+        over.abort();
+        reject(new Error(`${method}: ${why}`));
       };
-      socket.addEventListener('message', listen);
+      const late = setTimeout(giveUp, PATIENCE_MS, 'no answer');
+      signal.addEventListener('abort', () => {
+        clearTimeout(late);
+      });
+      socket.addEventListener(
+        'message',
+        ({ data }) => {
+          const answer = JSON.parse(String(data)) as Answer;
+          if (answer.id !== id) {
+            return;
+          }
+          if (answer.error !== undefined) {
+            giveUp(answer.error.message);
+            return;
+          }
+          over.abort();
+          resolve(answer.result);
+        },
+        { signal },
+      );
+      socket.addEventListener('close', () => giveUp('Chrome is gone'), { signal });
       socket.send(JSON.stringify({ id, method, params, sessionId }));
     });
 }

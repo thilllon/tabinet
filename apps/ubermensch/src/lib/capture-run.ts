@@ -206,7 +206,9 @@ async function shootPage<F extends Frame>(
         const dataUrl = await screenshot();
         const after = await stepInPage('check', target);
         const isInPlace = after.scrollTop === seen.scrollTop;
-        const hasMoved = after.moved !== seen.moved || after.movedBelow !== 0;
+        // The last one of the page by then, but more has come below it since.
+        const isOutgrown = frame.last && after.scrollHeight > seen.scrollHeight + 1;
+        const hasMoved = after.moved !== seen.moved || after.movedBelow !== 0 || isOutgrown;
         // Content that moves all the time is taken as it comes in the end.
         if (isInPlace && (!hasMoved || tries === maxTries)) {
           return { seen, taken: { frame, dataUrl } };

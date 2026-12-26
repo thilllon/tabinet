@@ -38,9 +38,9 @@ export function useCaptureQuality(): {
   }, []);
 
   const setQuality = useCallback(async (choice: CaptureQuality) => {
-    setLocal(choice);
     try {
       await saveCaptureQuality(choice);
+      setLocal(choice); // not before: what is shown is what the next screenshot opens in
       return true;
     } catch {
       return false;

@@ -556,6 +556,21 @@ describe('a page that is moved under the screenshot', () => {
     expect(shotsOf(run)).toBe(4 + 1);
   });
 
+  it('goes on when a feed loads more under the last screenshot', async () => {
+    let checks = 0;
+    const run = fakeRun({
+      height: 700,
+      change: (page, step) => {
+        checks += step === 'check' ? 1 : 0;
+        if (step === 'check' && checks === 2) {
+          page.rows = Array.from({ length: 1500 }, (_unused, row) => row);
+        }
+      },
+    });
+    expect((await runCapture(run.deps)).isCut).toBe(false);
+    expect(run.output).toEqual(sequence(1500));
+  });
+
   it('takes content that moves all the time as it comes in the end', async () => {
     const run = movedAt('check', Infinity, (page) => {
       page.moved = 1;

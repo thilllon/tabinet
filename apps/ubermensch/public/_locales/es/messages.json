@@ -267,7 +267,7 @@
     "message": "Captura de página completa"
   },
   "optionsCaptureLead": {
-    "message": "Captura la página entera, de arriba abajo, en una sola imagen: elige \"Capturar la página completa\" en el menú del botón derecho del icono de la barra de herramientas o pulsa la combinación de teclas. La captura se abre en una pestaña nueva, se queda en este dispositivo y se elimina al cerrar esa pestaña."
+    "message": "Captura la página entera, de arriba abajo, en una sola imagen (en varias si es muy alta): elige \"Capturar la página completa\" en el menú del botón derecho del icono de la barra de herramientas o pulsa la combinación de teclas. La captura se abre en una pestaña nueva, se queda en este dispositivo y se elimina al cerrar esa pestaña."
   },
   "optionsCaptureQuality": {
     "message": "Calidad predeterminada"

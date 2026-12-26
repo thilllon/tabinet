@@ -356,7 +356,7 @@
     "description": "Heading of the options page section about full-page screenshots."
   },
   "optionsCaptureLead": {
-    "message": "Captures the whole page, top to bottom, as one image: choose \"Capture full page\" on the toolbar icon's right-click menu, or press the keyboard shortcut. The screenshot opens in a new tab, stays on this device and is deleted when that tab closes.",
+    "message": "Captures the whole page, top to bottom, as one image (a very tall page as several): choose \"Capture full page\" on the toolbar icon's right-click menu, or press the keyboard shortcut. The screenshot opens in a new tab, stays on this device and is deleted when that tab closes.",
     "description": "Explains the full-page screenshot under its heading. Quote cmdCaptureFullPage as it is in this language."
   },
   "optionsCaptureQuality": {

@@ -36,28 +36,28 @@ export const STORE_DESCRIPTIONS: Record<ListingLocale, string> = {
 
 Drive path: Docs, Sheets and Slides show a file's folder next to its title. Turn on access in the settings, click "Show folder" and sign in. It reads file details (name, folder, owner) and your email address, never the content. It talks only to Google.
 
-Full-page screenshot: right-click the icon, "Capture full page", or press Alt+Shift+F. One PNG or JPEG, kept on your device.
+Full-page screenshot: right-click the icon, "Capture full page", or press Alt+Shift+F. As PNG or JPEG, kept on your device.
 
 Help: ${SUPPORT_URL}`,
   es: `Übermensch: pequeñas herramientas que ahorran clics.
 
 Ruta de Drive: Documentos, Hojas y Presentaciones muestran la carpeta junto al título. Activa el acceso, pulsa "Ver carpeta" e inicia sesión. Lee detalles del archivo (nombre, carpeta, propietario) y tu correo, no el contenido. Solo contacta con Google.
 
-Página completa: clic derecho en el icono, "Capturar la página completa", o Alt+Mayús+F. Un PNG o JPEG, solo en tu dispositivo.
+Página completa: clic derecho en el icono, "Capturar la página completa", o Alt+Mayús+F. En PNG o JPEG, solo en tu dispositivo.
 
 Ayuda: ${SUPPORT_URL}`,
   ko: `Übermensch는 매일 몇 번의 클릭을 줄여 주는 작은 도구 모음입니다.
 
 Drive 경로: Google 문서, 스프레드시트, 프레젠테이션의 제목 옆에 파일이 있는 위치를 보여 줍니다. 예: "내 드라이브 › 프로젝트 › 2026". 설정에서 Google 문서 접근을 켜고 "폴더 보기"를 클릭해 Google로 로그인하세요. 파일 정보(이름, 폴더, 소유자)와 내 계정의 이메일 주소를 읽으며, 내용은 읽지 않습니다. 데이터는 Google API 외에는 어디로도 가지 않습니다.
 
-전체 페이지 스크린샷: 아이콘을 마우스 오른쪽 버튼으로 클릭해 "전체 페이지 캡처"를 고르거나 Alt+Shift+F를 누르세요. 페이지 전체가 PNG 또는 JPEG 이미지 한 장이 되며, 이 기기에만 남습니다.
+전체 페이지 스크린샷: 아이콘을 마우스 오른쪽 버튼으로 클릭해 "전체 페이지 캡처"를 고르거나 Alt+Shift+F를 누르세요. 페이지 전체가 PNG 또는 JPEG 이미지가 되며, 이 기기에만 남습니다.
 
 도움말: ${SUPPORT_URL}`,
   ja: `Übermensch は、毎日の数クリックを省く小さなツール集です。
 
 Drive パス: Google ドキュメント、スプレッドシート、スライドのタイトルの横に、ファイルの場所を表示します。例: 「マイドライブ › プロジェクト › 2026」。設定で Google ドキュメントへのアクセスをオンにし、「フォルダを表示」をクリックして Google でログインします。ファイルの情報（名前、フォルダ、オーナー）とあなたのアカウントのメールアドレスを読みます。内容は読みません。データは Google の API 以外には送られません。
 
-ページ全体のスクリーンショット: アイコンを右クリックして「ページ全体をキャプチャ」を選ぶか、Alt+Shift+F を押します。ページ全体が PNG または JPEG の 1 枚の画像になり、このデバイスにだけ残ります。
+ページ全体のスクリーンショット: アイコンを右クリックして「ページ全体をキャプチャ」を選ぶか、Alt+Shift+F を押します。ページ全体が PNG または JPEG の画像になり、このデバイスにだけ残ります。
 
 サポート: ${SUPPORT_URL}`,
 };
@@ -110,7 +110,7 @@ export const DATA_TYPES = {
 export const TEST_INSTRUCTIONS = `No test account is needed: use any Google account with a file in a My Drive folder.
 1. Click the icon: settings open. Turn on "Access to Google Docs".
 2. Open one of its Docs files, click "Show folder" next to the title and sign in (the app may still be unverified: Advanced, continue). The folder path appears. "Sign out" is in settings.
-3. On any long web page, right-click the icon: "Capture full page". The page scrolls, then a tab shows it as one image to "Download" or "Copy".`;
+3. On any long web page, right-click the icon: "Capture full page". The page scrolls, then a tab shows the whole of it to "Download" or "Copy".`;
 
 /**
  * The store screenshots, in the order uploaded: the store takes five at most. assets/<code>/ also

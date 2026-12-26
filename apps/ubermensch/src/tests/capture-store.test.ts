@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { dataUrlToBlob } from '@/lib/capture-stitch';
 import {
   dropCapture,
+  dropWhenClosed,
   handOverCapture,
   holdCapture,
   isCaptureRecord,
@@ -46,6 +47,49 @@ describe('handing a capture over', () => {
     expect(await takeCapture('other')).toBeUndefined();
     dropCapture('second');
     expect(await takeCapture('second')).toBeUndefined();
+  });
+});
+
+describe('a preview that is closed before it asked', () => {
+  const PREVIEW = 1001;
+  const openPreview = (): void => {
+    getChromeFake().state.tabs = [{ id: PREVIEW, url: 'chrome-extension://test/capture.html' }];
+  };
+
+  it('leaves nothing held, and another closed tab changes nothing', async () => {
+    answerAsWorker();
+    openPreview();
+    holdCapture({ ...RECORD, id: 'third' });
+    await dropWhenClosed('third', PREVIEW);
+    getChromeFake().fire.tabRemoved(5);
+    expect(await takeCapture('third')).toMatchObject({ id: 'third' });
+
+    holdCapture({ ...RECORD, id: 'fourth' });
+    await dropWhenClosed('fourth', PREVIEW);
+    getChromeFake().fire.tabRemoved(PREVIEW);
+    expect(await takeCapture('fourth')).toBeUndefined();
+  });
+
+  it('is noticed too when it was closed right away', async () => {
+    answerAsWorker();
+    holdCapture({ ...RECORD, id: 'fifth' });
+    await dropWhenClosed('fifth', PREVIEW);
+    expect(await takeCapture('fifth')).toBeUndefined();
+  });
+
+  it('is not listened for any longer than that', async () => {
+    answerAsWorker();
+    openPreview();
+    const { onRemoved } = getChromeFake().chrome.tabs;
+    const added = vi.spyOn(onRemoved, 'addListener');
+    const removed = vi.spyOn(onRemoved, 'removeListener');
+    holdCapture({ ...RECORD, id: 'sixth' });
+    await dropWhenClosed('sixth', PREVIEW);
+    await takeCapture('sixth');
+    expect(removed.mock.calls).toEqual(added.mock.calls);
+    // It asked before the tab was even known.
+    await dropWhenClosed('sixth', PREVIEW);
+    expect(added).toHaveBeenCalledOnce();
   });
 });
 

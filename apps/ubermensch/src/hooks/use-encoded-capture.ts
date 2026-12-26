@@ -3,6 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { encodeCapture } from '@/lib/capture-encode';
 import type { CaptureQuality, CaptureRecord } from '@/types';
 
+const NOTHING = { files: undefined, converting: false, failed: false };
+const CONVERTING = { files: undefined, converting: true, failed: false };
+
 export interface EncodedCapture {
   /** Every image in the chosen quality, once converted. */
   files: Blob[] | undefined;
@@ -19,24 +22,19 @@ export function useEncodedCapture(
   quality: CaptureQuality | undefined,
 ): EncodedCapture {
   const cache = useRef(new Map<CaptureQuality, Blob[]>());
-  const [state, setState] = useState<EncodedCapture>({
-    files: undefined,
-    converting: false,
-    failed: false,
-  });
+  const [state, setState] = useState<EncodedCapture & { quality?: CaptureQuality }>(NOTHING);
 
   useEffect(() => {
     if (record === null || record === undefined || quality === undefined) {
-      setState({ files: undefined, converting: false, failed: false });
       return undefined;
     }
     const cached = cache.current.get(quality);
     if (cached !== undefined) {
-      setState({ files: cached, converting: false, failed: false });
+      setState({ quality, files: cached, converting: false, failed: false });
       return undefined;
     }
     let live = true;
-    setState({ files: undefined, converting: true, failed: false });
+    setState({ quality, ...CONVERTING });
     void (async () => {
       try {
         const files: Blob[] = [];
@@ -45,12 +43,12 @@ export function useEncodedCapture(
         }
         cache.current.set(quality, files);
         if (live) {
-          setState({ files, converting: false, failed: false });
+          setState({ quality, files, converting: false, failed: false });
         }
       } catch (err) {
         console.error('Übermensch: converting the screenshot failed', err);
         if (live) {
-          setState({ files: undefined, converting: false, failed: true });
+          setState({ quality, files: undefined, converting: false, failed: true });
         }
       }
     })();
@@ -59,5 +57,9 @@ export function useEncodedCapture(
     };
   }, [record, quality]);
 
-  return state;
+  if (record === null || record === undefined || quality === undefined) {
+    return NOTHING;
+  }
+  // Until the effect has run, the state still holds the images of the quality before.
+  return state.quality === quality ? state : CONVERTING;
 }

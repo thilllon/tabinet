@@ -8,12 +8,17 @@ import { getChromeFake } from './setup';
 const store = vi.hoisted(() => ({
   hold: vi.fn<(record: { id: string }) => void>(),
   drop: vi.fn<(id: string) => void>(),
+  dropWhenClosed: vi.fn<(id: string, previewTabId: number) => Promise<void>>(),
 }));
 const run = vi.hoisted(() => ({
   capture: vi.fn<(deps: CaptureDeps<ImageBitmap>) => Promise<CaptureResult>>(),
 }));
 
-vi.mock('@/lib/capture-store', () => ({ holdCapture: store.hold, dropCapture: store.drop }));
+vi.mock('@/lib/capture-store', () => ({
+  holdCapture: store.hold,
+  dropCapture: store.drop,
+  dropWhenClosed: store.dropWhenClosed,
+}));
 vi.mock('@/lib/capture-run', async (original) => ({
   ...(await original<typeof import('@/lib/capture-run')>()),
   runCapture: run.capture,
@@ -25,6 +30,7 @@ const CLOSED = new Error('No window with id: 1.');
 beforeEach(() => {
   store.hold.mockReset();
   store.drop.mockReset();
+  store.dropWhenClosed.mockReset().mockResolvedValue();
   run.capture.mockReset().mockResolvedValue({
     title: 'Page',
     url: 'https://example.com/',
@@ -147,6 +153,7 @@ describe('the preview tab of a capture', () => {
         active: true,
       },
     ]);
+    expect(store.dropWhenClosed).toHaveBeenCalledWith(id, 1001);
     expect(store.drop).not.toHaveBeenCalled();
   });
 
@@ -160,6 +167,7 @@ describe('the preview tab of a capture', () => {
       url: `chrome-extension://test/capture.html#${id}`,
       active: true,
     });
+    expect(store.dropWhenClosed).toHaveBeenCalledOnce();
     expect(store.drop).not.toHaveBeenCalled();
   });
 

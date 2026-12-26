@@ -110,6 +110,7 @@ export interface ChromeFake {
     command(name: string, tab?: chrome.tabs.Tab): void;
     menuClicked(menuItemId: string, tab?: chrome.tabs.Tab): void;
     message(message: unknown, sender?: chrome.runtime.MessageSender): Promise<unknown>;
+    tabRemoved(tabId: number): void;
     /** The extension goes away under its pages: what a copy left in one still sees of `chrome`. */
     invalidated(): void;
   };
@@ -145,6 +146,7 @@ export function createChromeFake(): ChromeFake {
     makeEvent<(changes: Record<string, chrome.storage.StorageChange>, area: string) => void>();
   const permissionsAdded = makeEvent<(permissions: chrome.permissions.Permissions) => void>();
   const permissionsRemoved = makeEvent<(permissions: chrome.permissions.Permissions) => void>();
+  const tabRemoved = makeEvent<(tabId: number) => void>();
   const installed = makeEvent<(details: { reason: string }) => void>();
   const startup = makeEvent<() => void>();
   const actionClicked = makeEvent<(tab: unknown) => void>();
@@ -312,6 +314,7 @@ export function createChromeFake(): ChromeFake {
       },
     },
     tabs: {
+      onRemoved: tabRemoved,
       // Match patterns as the code uses them: a scheme, a host and a path ending in `*`.
       query: async (query: { url?: string | string[]; active?: boolean }) => {
         const patterns =
@@ -439,6 +442,9 @@ export function createChromeFake(): ChromeFake {
       },
       menuClicked: (menuItemId, tab) => {
         menuClicked.emit({ menuItemId, editable: false, pageUrl: tab?.url }, tab);
+      },
+      tabRemoved: (tabId) => {
+        tabRemoved.emit(tabId);
       },
       message: (message, sender = { id: FAKE_EXTENSION_ID }) =>
         new Promise((resolve) => {

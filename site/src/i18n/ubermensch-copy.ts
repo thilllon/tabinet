@@ -86,11 +86,11 @@ const en: UbermenschCopy = {
   },
   capture: {
     title: 'Full-page screenshot',
-    lead: 'Right-click the Übermensch icon and choose "Capture full page", or press Alt+Shift+F (Option+Shift+F on a Mac). The whole page, top to bottom, opens as one image in a new tab.',
+    lead: 'Right-click the Übermensch icon and choose "Capture full page", or press Alt+Shift+F (Option+Shift+F on a Mac). The whole page, top to bottom, opens as one image in a new tab (a very tall page as several).',
     items: [
       {
         title: 'Top to bottom',
-        text: 'The page scrolls by itself and is stitched into one image. Fixed headers appear once, not on every screen.',
+        text: 'The page scrolls by itself and is stitched together. Fixed headers appear once, not on every screen.',
       },
       {
         title: 'PNG or JPEG',
@@ -210,11 +210,11 @@ const es: UbermenschCopy = {
   },
   capture: {
     title: 'Captura de página completa',
-    lead: 'Haz clic derecho en el icono de Übermensch y elige "Capturar la página completa", o pulsa Alt+Mayús+F (Opción+Mayús+F en Mac). Toda la página, de arriba abajo, se abre como una sola imagen en una pestaña nueva.',
+    lead: 'Haz clic derecho en el icono de Übermensch y elige "Capturar la página completa", o pulsa Alt+Mayús+F (Opción+Mayús+F en Mac). Toda la página, de arriba abajo, se abre como una sola imagen en una pestaña nueva (en varias si es muy alta).',
     items: [
       {
         title: 'De arriba abajo',
-        text: 'La página se desplaza sola y se une en una imagen. Los encabezados fijos aparecen una vez, no en cada pantalla.',
+        text: 'La página se desplaza sola y sus partes se unen. Los encabezados fijos aparecen una vez, no en cada pantalla.',
       },
       {
         title: 'PNG o JPEG',
@@ -333,11 +333,11 @@ const ko: UbermenschCopy = {
   },
   capture: {
     title: '전체 페이지 스크린샷',
-    lead: 'Übermensch 아이콘을 마우스 오른쪽 버튼으로 클릭해 "전체 페이지 캡처"를 고르거나 Alt+Shift+F(Mac에서는 Option+Shift+F)를 누르세요. 페이지 전체가 위에서 아래까지 이미지 한 장으로 새 탭에 열립니다.',
+    lead: 'Übermensch 아이콘을 마우스 오른쪽 버튼으로 클릭해 "전체 페이지 캡처"를 고르거나 Alt+Shift+F(Mac에서는 Option+Shift+F)를 누르세요. 페이지 전체가 위에서 아래까지 이미지 한 장(아주 긴 페이지는 여러 장)으로 새 탭에 열립니다.',
     items: [
       {
         title: '위에서 아래까지',
-        text: '페이지가 저절로 스크롤되며 이미지 한 장으로 이어 붙습니다. 고정된 헤더는 화면마다가 아니라 한 번만 나옵니다.',
+        text: '페이지가 저절로 스크롤되며 하나로 이어 붙습니다. 고정된 헤더는 화면마다가 아니라 한 번만 나옵니다.',
       },
       {
         title: 'PNG 또는 JPEG',
@@ -456,11 +456,11 @@ const ja: UbermenschCopy = {
   },
   capture: {
     title: 'ページ全体のスクリーンショット',
-    lead: 'Übermensch のアイコンを右クリックして「ページ全体をキャプチャ」を選ぶか、Alt+Shift+F (Mac では Option+Shift+F) を押します。ページ全体が上から下まで 1 枚の画像として新しいタブで開きます。',
+    lead: 'Übermensch のアイコンを右クリックして「ページ全体をキャプチャ」を選ぶか、Alt+Shift+F (Mac では Option+Shift+F) を押します。ページ全体が上から下まで 1 枚の画像（とても長いページは複数枚）として新しいタブで開きます。',
     items: [
       {
         title: '上から下まで',
-        text: 'ページが自動でスクロールし、1 枚の画像につなぎ合わされます。固定ヘッダーは画面ごとではなく 1 回だけ写ります。',
+        text: 'ページが自動でスクロールし、ひとつにつなぎ合わされます。固定ヘッダーは画面ごとではなく 1 回だけ写ります。',
       },
       {
         title: 'PNG または JPEG',

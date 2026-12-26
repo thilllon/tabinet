@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   type Cover,
+  lengthOf,
   type Look,
   placeOnScreen,
   type Stay,
@@ -31,6 +32,17 @@ function look(
 
 const placeOf = (...args: Parameters<typeof look>): Stay['belongs'] =>
   whereItBelongs(look(...args), VIEW);
+
+describe('lengthOf', () => {
+  it('reads what Chrome computes for a translation', () => {
+    expect(lengthOf('0px', 50)).toBe(0);
+    expect(lengthOf('-12.5px', 50)).toBe(-12.5);
+    expect(lengthOf('-50%', 50)).toBe(-25);
+    expect(lengthOf('calc(-1000% + 20px)', 50)).toBe(-480);
+    expect(lengthOf('calc(10% - 20px)', 50)).toBe(-15);
+    expect(lengthOf('1e-05px', 50)).toBe(0.00001);
+  });
+});
 
 describe('where a box belongs that stays in the window', () => {
   it('is the top for a header and a column beside the page, the end for a bar below', () => {

@@ -9,6 +9,8 @@ import type { CaptureRecord } from '@/types';
  */
 
 const held = new Map<string, CaptureRecord>();
+/** Stops looking whether the preview of a capture that is still here gets closed. */
+const watched = new Map<string, () => void>();
 
 function channelOf(id: string): BroadcastChannel {
   return new BroadcastChannel(`ubermensch-capture-${id}`);
@@ -22,6 +24,28 @@ export function holdCapture(record: CaptureRecord): void {
 /** Worker: forgets a capture that no preview will ask for. */
 export function dropCapture(id: string): void {
   held.delete(id);
+  watched.get(id)?.();
+  watched.delete(id);
+}
+
+/** Worker: forgets the capture, too, when its preview is closed before it asked. */
+export async function dropWhenClosed(id: string, previewTabId: number): Promise<void> {
+  if (!held.has(id)) {
+    return;
+  }
+  const onRemoved = (tabId: number): void => {
+    if (tabId === previewTabId) {
+      dropCapture(id);
+    }
+  };
+  // Only until then: it would wake the worker for every tab that is closed.
+  chrome.tabs.onRemoved.addListener(onRemoved);
+  watched.set(id, () => {
+    chrome.tabs.onRemoved.removeListener(onRemoved);
+  });
+  await chrome.tabs.get(previewTabId).catch(() => {
+    dropCapture(id); // closed already
+  });
 }
 
 /** Worker: sends the capture to the preview that asked, once; false when it is not here. */
@@ -33,7 +57,7 @@ export function handOverCapture(id: string): boolean {
   const channel = channelOf(id);
   channel.postMessage(record);
   channel.close();
-  held.delete(id);
+  dropCapture(id);
   return true;
 }
 

@@ -168,6 +168,15 @@ function onPixel(edge: number): number {
   return Math.round(Math.round(edge * devicePixelRatio * 64) / 64) / devicePixelRatio;
 }
 
+/** A computed length in pixels, as `calc(-50% - 10px)`, whose percentages are of `whole`. */
+export function lengthOf(length: string, whole: number): number {
+  return [...length.matchAll(/([+-]?) ?(-?[\d.]+(?:e-?\d+)?)(px|%)/g)].reduce(
+    (sum, [, sign, number, unit]) =>
+      sum + (sign === '-' ? -1 : 1) * Number(number) * (unit === '%' ? whole / 100 : 1),
+    0,
+  );
+}
+
 /** The size of a box by its style, with the padding and borders its width can leave out. */
 function sizeOf(style: CSSStyleDeclaration): [width: number, height: number] {
   const around = (...sides: string[]): number =>
@@ -312,6 +321,17 @@ export function createLayers(area: ScrollArea, styles: StyleChanges): Layers {
     return content >= 0 && content < own;
   };
 
+  /** Whether its own style puts a box behind the page, or that of a box around it. */
+  const isSentBehind = (element: Styled): boolean => {
+    for (let box: Element | null = element; box !== null; box = boxAround(box)) {
+      const { zIndex, position } = getComputedStyle(box);
+      if (Number(zIndex) < 0 && position !== 'static') {
+        return true;
+      }
+    }
+    return false;
+  };
+
   /** How much of a box the content is in front of, by 25 points of what is on screen of it. */
   const coverOf = (element: Styled, view: AreaView): Cover => {
     const { left, top, width, height } = partInView(element, view);
@@ -335,8 +355,8 @@ export function createLayers(area: ScrollArea, styles: StyleChanges): Layers {
       return 'all'; // cut off here, by a section further down that lets it through
     }
     if (under === 0) {
-      // Behind everything by its own style, where there happens to be nothing on this screen.
-      return Number(getComputedStyle(element).zIndex) < 0 ? 'some' : 'none';
+      // Behind everything by its style, where there happens to be nothing on this screen.
+      return isSentBehind(element) ? 'some' : 'none';
     }
     return buried === points ? 'all' : 'some';
   };
@@ -649,7 +669,9 @@ export function createLayers(area: ScrollArea, styles: StyleChanges): Layers {
       return isNew;
     }
     const [width, height] = sizeOf(style);
-    const down = pixels(style, 'top') + pixels(style, 'margin-top');
+    // Apart at the spaces, those inside `calc()` left out.
+    const [x = '0px', y = '0px'] = translate === 'none' ? [] : translate.split(/ (?![^(]*\))/);
+    const down = pixels(style, 'top') + pixels(style, 'margin-top') + lengthOf(y, height);
     const top = down + new DOMMatrixReadOnly(style.transform).m42 - view.top;
     const canBeSeen = opacity !== '0' && visibility === 'visible' && width > 1 && height > 1;
     if (!canBeSeen || top >= view.height || top + height <= 0) {
@@ -665,8 +687,6 @@ export function createLayers(area: ScrollArea, styles: StyleChanges): Layers {
       isAlone: () => false,
     };
     const belonging = screen > 0 ? 'nowhere' : whereItBelongs(look, view.height);
-    // Apart at the spaces, those inside `calc()` left out.
-    const [x = '0px', y = '0px'] = translate === 'none' ? [] : translate.split(/ (?![^(]*\))/);
     const held: HeldPart = {
       belongs: belonging,
       top,

@@ -69,6 +69,17 @@ export const PART_CASES: CaptureCase[] = [
     },
   },
   {
+    // Its own place is at the end of the window; only `translate` brings it to the top.
+    name: 'a header that a style sheet draws and pulls up',
+    html: doc(
+      `body::before{content:"";position:fixed;left:0;right:0;top:500px;height:50px;
+          translate:0 calc(-1000% + 0px);background:#f00}
+        main{padding-top:50px}`,
+      `<main>${bands(20)}</main>`,
+    ),
+    shows: () => [[50, RED], ...bandRuns(20)],
+  },
+  {
     name: 'a side panel whose background a style sheet draws',
     html: doc(
       `#side::before{content:"";position:fixed;top:0;bottom:0;left:0;width:20%;background:#f00;
