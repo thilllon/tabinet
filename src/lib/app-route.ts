@@ -18,6 +18,8 @@ export type Route =
   | { view: 'saved'; id: string }
   | { view: 'auto'; id: string }
   | { view: 'notes'; videoId: string }
+  /** A memo; without an id, a new one (`#memo/new`), stored only once it has text. */
+  | { view: 'memo'; id?: string }
   | { view: 'search'; query: string };
 
 /** What an unknown, empty or malformed hash resolves to. */
@@ -65,6 +67,9 @@ export function parseRoute(hash: string): Route {
   if (head === 'notes') {
     return { view: 'notes', videoId: tail };
   }
+  if (head === 'memo') {
+    return tail === 'new' ? { view: 'memo' } : { view: 'memo', id: tail };
+  }
   return HOME;
 }
 
@@ -82,12 +87,38 @@ export function formatRoute(route: Route): string {
       return `#search/${encodeURIComponent(route.query)}`;
     case 'notes':
       return `#notes/${encodeURIComponent(route.videoId)}`;
+    case 'memo':
+      return route.id === undefined ? '#memo/new' : `#memo/${encodeURIComponent(route.id)}`;
   }
 }
 
 /** The id a session/snapshot route points at, or `undefined` for the other views. */
 export function routeSessionId(route: Route): string | undefined {
   return route.view === 'saved' || route.view === 'auto' ? route.id : undefined;
+}
+
+/** What a list says about the item an address names. */
+interface ListedItem {
+  /** The list is still being read. */
+  loading: boolean;
+  found: boolean;
+}
+
+/**
+ * Whether the session, snapshot or video `page` names is not there (deleted in another tab, pushed
+ * out by the snapshot ring, or its last note went), so the page has to leave it. `written` is the
+ * session this page stored last: until the list has read it, "not found" is not "gone". Pure.
+ */
+export function isPageGone(
+  page: Route,
+  sessions: ListedItem & { written?: string },
+  notes: ListedItem,
+): boolean {
+  if (page.view === 'notes') {
+    return !notes.loading && !notes.found;
+  }
+  const id = routeSessionId(page);
+  return id !== undefined && !sessions.loading && !sessions.found && id !== sessions.written;
 }
 
 /**

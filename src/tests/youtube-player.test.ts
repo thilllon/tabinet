@@ -37,24 +37,15 @@ function grant(): void {
 }
 
 describe('the player in a YouTube tab', () => {
-  it('reads the time, length, paused state and page title', async () => {
+  it('reads the time and the page title, and nothing else', async () => {
     grant();
     const { tabId } = await videoTab();
 
     expect(await readPlayer(tabId)).toEqual({
       currentTime: 83.4,
-      duration: 600,
-      paused: false,
       title: '(1) Song - YouTube',
       changed: false,
     });
-  });
-
-  it('reports a length not loaded yet as 0', async () => {
-    grant();
-    const { tabId } = await videoTab([fakeMedia('VIDEO')]);
-
-    expect((await readPlayer(tabId))?.duration).toBe(0);
   });
 
   it('seeks the video and leaves it playing or paused as it was', async () => {
@@ -64,16 +55,17 @@ describe('the player in a YouTube tab', () => {
     const after = await seekPlayer(tabId, 12);
 
     expect(media[0]?.currentTime).toBe(12);
-    expect(after).toMatchObject({ currentTime: 12, paused: false });
+    expect(media[0]?.paused).toBe(false);
+    expect(after?.currentTime).toBe(12);
   });
 
   it('pauses only a playing video, and says whether it did', async () => {
     grant();
     const { tabId, media } = await videoTab();
 
-    expect(await pausePlayer(tabId)).toMatchObject({ paused: true, changed: true });
+    expect((await pausePlayer(tabId))?.changed).toBe(true);
     expect(media[0]?.paused).toBe(true);
-    expect(await pausePlayer(tabId)).toMatchObject({ paused: true, changed: false });
+    expect((await pausePlayer(tabId))?.changed).toBe(false);
   });
 
   it('plays a paused video', async () => {
