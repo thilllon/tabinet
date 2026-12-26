@@ -89,10 +89,17 @@ const VARIANTS: Record<string, string> = {
   </style></head><body>${bands(40)}</body></html>`,
 };
 
+/** Pictures that come only after so many milliseconds. */
+const LATE_PICTURES: Record<string, number | undefined> = {
+  '/late.svg': 500,
+  '/later.svg': 4500,
+  '/latest.svg': 6000,
+};
+
 function serveFixtures(): Promise<{ origin: string; close: () => void }> {
   const longPage = readFileSync(path.join(ROOT, 'scripts/fixtures/long-page.html'));
   const server = createServer((request, response) => {
-    const { pathname, search } = new URL(request.url ?? '/', 'http://localhost');
+    const { pathname } = new URL(request.url ?? '/', 'http://localhost');
     if (pathname === '/never.svg') {
       return; // a picture whose server does not answer
     }
@@ -101,18 +108,14 @@ function serveFixtures(): Promise<{ origin: string; close: () => void }> {
       response.flushHeaders(); // and a page that begins and never goes on
       return;
     }
-    if (pathname === '/late.svg') {
-      // A number of milliseconds after the question mark, or any other to tell pictures apart.
-      const wanted = Number(search.slice(1));
-      setTimeout(
-        () => {
-          response.writeHead(200, { 'content-type': 'image/svg+xml' });
-          response.end(
-            '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300"><rect width="600" height="300" fill="#f00"/></svg>',
-          );
-        },
-        Math.max(500, wanted),
-      );
+    const late = LATE_PICTURES[pathname];
+    if (late !== undefined) {
+      setTimeout(() => {
+        response.writeHead(200, { 'content-type': 'image/svg+xml' });
+        response.end(
+          '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300"><rect width="600" height="300" fill="#f00"/></svg>',
+        );
+      }, late);
       return;
     }
     const [, kind, index] = pathname.split('/');

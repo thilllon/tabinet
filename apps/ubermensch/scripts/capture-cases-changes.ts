@@ -50,7 +50,7 @@ export const CHANGE_CASES: CaptureCase[] = [
     name: 'a picture that comes late above blocks with margins',
     html: doc(
       'main{padding-top:10px}img{display:block}.band{margin:0 0 20px}',
-      `<main><img src="/late.svg?4500">${bands(25, 0, 89)}</main>`,
+      `<main><img src="/later.svg">${bands(25, 0, 89)}</main>`,
     ),
     at: 0.3,
     shows: () => [[10, WHITE], ...bandRuns(25, 0, 89).flatMap((run) => [run, [20, WHITE] as Run])],

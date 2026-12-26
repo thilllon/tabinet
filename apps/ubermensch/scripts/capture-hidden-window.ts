@@ -14,6 +14,13 @@ interface Evaluated {
   exceptionDetails?: { text: string; exception?: { description?: string } };
 }
 
+interface Answer {
+  /** Of the question; an event has none. */
+  id?: number;
+  result?: unknown;
+  error?: { message: string };
+}
+
 /** Seconds in which a capture ends that cannot go on. */
 const SOON = 5;
 
@@ -37,15 +44,6 @@ async function until<T>(what: string, look: () => Promise<T | undefined>): Promi
 
 async function connect(address: string): Promise<Ask> {
   const socket = new WebSocket(address);
-  const open = new Map<
-    number,
-    (answer: { result?: unknown; error?: { message: string } }) => void
-  >();
-  socket.addEventListener('message', ({ data }) => {
-    const answer = JSON.parse(String(data)) as { id?: number; result?: unknown };
-    open.get(answer.id ?? -1)?.(answer);
-    open.delete(answer.id ?? -1);
-  });
   await new Promise((resolve, reject) => {
     socket.addEventListener('open', resolve);
     socket.addEventListener('error', () => {
@@ -56,14 +54,21 @@ async function connect(address: string): Promise<Ask> {
   return (method, params = {}, sessionId = undefined) =>
     new Promise((resolve, reject) => {
       last += 1;
-      open.set(last, ({ result, error }) => {
-        if (error === undefined) {
-          resolve(result);
-        } else {
-          reject(new Error(`${method}: ${error.message}`));
+      const id = last;
+      const listen = ({ data }: MessageEvent): void => {
+        const answer = JSON.parse(String(data)) as Answer;
+        if (answer.id !== id) {
+          return;
         }
-      });
-      socket.send(JSON.stringify({ id: last, method, params, sessionId }));
+        socket.removeEventListener('message', listen);
+        if (answer.error === undefined) {
+          resolve(answer.result);
+        } else {
+          reject(new Error(`${method}: ${answer.error.message}`));
+        }
+      };
+      socket.addEventListener('message', listen);
+      socket.send(JSON.stringify({ id, method, params, sessionId }));
     });
 }
 

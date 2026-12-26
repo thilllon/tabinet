@@ -11,7 +11,7 @@ export const STOPPED_PAGE = doc(
 /** The same with a picture on the second screen that a capture waits for. */
 export const WAITING_PAGE = doc(
   `${BARS}img{position:absolute;top:750px;width:200px;height:100px}`,
-  `<div id="h"></div><div id="s"></div><main>${bands(40)}</main><img src="/late.svg?6000">`,
+  `<div id="h"></div><div id="s"></div><main>${bands(40)}</main><img src="/latest.svg">`,
 );
 
 const reason = 'The capture stopped';
