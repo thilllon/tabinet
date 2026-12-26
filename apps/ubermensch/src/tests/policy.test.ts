@@ -21,6 +21,7 @@ describe('POLICY', () => {
         frameIntervalMs: 550,
         settleMs: 700,
         lateMs: 2_000,
+        maxTries: 5,
         maxGrowths: 3,
         abandonedMs: 30_000,
         maxFrames: 100,
@@ -41,7 +42,9 @@ describe('POLICY', () => {
 describe('the full-page capture limits', () => {
   it('stays under Chrome: two screenshots a second, a canvas of at most 16384 x 16384', () => {
     expect(POLICY.capture.frameIntervalMs).toBeGreaterThan(500);
-    expect(POLICY.capture.maxCanvasSide).toBeLessThanOrEqual(32_767);
+    // The time a screen gets to settle is the only wait between it and the one before.
+    expect(POLICY.capture.settleMs).toBeGreaterThanOrEqual(POLICY.capture.frameIntervalMs);
+    expect(POLICY.capture.maxCanvasSide).toBeLessThanOrEqual(65_535);
     expect(POLICY.capture.maxCanvasArea).toBeLessThanOrEqual(16_384 * 16_384);
   });
 

@@ -1,6 +1,6 @@
 import { CAPTURE_COMMAND } from '@/constants';
 import { handOverCapture } from '@/lib/capture-store';
-import { registerCaptureMenu, triggerCapture } from '@/lib/capture-trigger';
+import { endInterruptedCapture, registerCaptureMenu, triggerCapture } from '@/lib/capture-trigger';
 import {
   hasDocsAccess,
   injectIntoOpenDocs,
@@ -146,6 +146,10 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
   }
   void handleRequest(message).then(sendResponse);
   return true; // the answer comes asynchronously
+});
+
+endInterruptedCapture().catch((err: unknown) => {
+  console.error('Übermensch: clearing the progress of a stopped capture failed', err);
 });
 
 // The headless real-Chrome check (scripts/qa-capture.ts) triggers a capture without a key press.

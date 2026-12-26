@@ -68,19 +68,22 @@ const manifest = defineManifest((env) => ({
   },
 }));
 
+/** The scripts `chrome.scripting` puts into pages, each built as a self-contained file. */
+const INJECTED_SCRIPTS = ['content-script.js', 'capture-script.js'];
+
 /**
  * crxjs lists every `?iife` script in `web_accessible_resources` for all http(s) pages, which only
- * a script injected by a `<script>` tag would need. Ours is registered with
- * `chrome.scripting.registerContentScripts`, which needs no such entry, and a page could otherwise
- * probe for the file to learn the extension is installed. So the entry is taken out again.
+ * a script injected by a `<script>` tag would need. Ours go in through `chrome.scripting`, which
+ * needs no such entry, and a page could otherwise probe for the files to learn the extension is
+ * installed. So the entries are taken out again.
  */
-function dropContentScriptWebResources(): CrxPlugin {
+function dropInjectedScriptWebResources(): CrxPlugin {
   return {
-    name: 'ubermensch:drop-content-script-war',
+    name: 'ubermensch:drop-injected-script-war',
     enforce: 'post',
     renderCrxManifest(manifest) {
       const kept = (manifest.web_accessible_resources ?? []).filter(
-        (entry) => !entry.resources.every((file) => file === 'content-script.js'),
+        (entry) => !entry.resources.every((file) => INJECTED_SCRIPTS.includes(file)),
       );
       if (kept.length === 0) {
         delete manifest.web_accessible_resources;
@@ -123,7 +126,7 @@ export default defineConfig({
       cn: path.resolve(import.meta.dirname, './src/lib/utils.ts'),
     },
   },
-  plugins: [crx({ manifest }), react(), tailwindcss(), dropContentScriptWebResources()],
+  plugins: [crx({ manifest }), react(), tailwindcss(), dropInjectedScriptWebResources()],
   test: {
     root: import.meta.dirname,
     include: ['src/tests/**/*.test.ts'],

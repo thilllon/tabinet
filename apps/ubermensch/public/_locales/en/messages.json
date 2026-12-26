@@ -212,7 +212,7 @@
     "description": "Reason a capture was refused: the person zoomed into the page with a trackpad or touchscreen pinch, and a screenshot would show that part only."
   },
   "captureErrorInterrupted": {
-    "message": "The capture stopped: the tab was switched, closed, reloaded or resized, or went to another page.",
+    "message": "The capture stopped because the page, its tab or its window changed. Try again, and leave the page in front until it is done.",
     "description": "Reason a full-page screenshot stopped half way."
   },
   "captureErrorFailed": {
@@ -222,10 +222,6 @@
   "previewHeading": {
     "message": "Full-page screenshot",
     "description": "Heading of the tab that shows a full-page screenshot."
-  },
-  "previewDocTitle": {
-    "message": "Screenshot: $1",
-    "description": "Browser tab title of the screenshot tab. $1 is the captured page's title."
   },
   "previewLoading": {
     "message": "Loading the screenshot...",
@@ -248,8 +244,8 @@
     "description": "Shown when a very tall page was cut into several images. $1 is how many, always 2 or more."
   },
   "previewTruncated": {
-    "message": "Only the first $1 screens were captured: the page is very long or keeps loading more.",
-    "description": "Shown when only the top of a page was captured, because it is too long or loads more at its end again and again. $1 is the number of screens captured."
+    "message": "Only the top part of the page was captured: it is very long, keeps loading more, changed on the way, or did not let itself be scrolled further.",
+    "description": "Shown when only the top of a page was captured: it is too long, loads more at its end again and again, got much shorter meanwhile, or scrolled itself back."
   },
   "previewLocalNote": {
     "message": "Kept in this tab only, on this device: it is gone once the tab closes or reloads.",

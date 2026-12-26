@@ -39,11 +39,16 @@ export const POLICY = {
     frameIntervalMs: 550,
     /**
      * How long a page is left alone after a scroll before the screenshot: pages load what comes
-     * into view, and fade it in, only then.
+     * into view, and fade it in, only then. Never less than `frameIntervalMs`.
      */
     settleMs: 700,
-    /** How much longer it waits for pictures still on their way and for fades to end. */
+    /** How much longer it waits for pictures still on their way, for fades and other movement. */
     lateMs: 2000,
+    /**
+     * How often one screen is taken when the page moves under the screenshot: the person scrolls,
+     * or a script does. After that the image ends above it.
+     */
+    maxTries: 5,
     /**
      * How often a page may grow when its end comes into view. After that it counts as endless (a
      * feed that loads more and more), and the screenshot ends there.
@@ -55,7 +60,7 @@ export const POLICY = {
     maxFrames: 100,
     /**
      * The tallest (and widest) one output image may be, in device pixels. Chrome refuses a canvas
-     * side above 32767 and an area above 16384 x 16384; half the side keeps a wide margin.
+     * side above 65535 and an area above 16384 x 16384; a quarter of the side keeps a wide margin.
      */
     maxCanvasSide: 16384,
     /**
@@ -97,6 +102,12 @@ export const DRIVE_FILE_FIELDS = 'id,name,parents,driveId,owners(displayName),mi
 
 /** The full-page screenshot command (manifest `commands`) and the icon menu item share this id. */
 export const CAPTURE_COMMAND = 'capture-full-page';
+
+/** Under this name src/capture-script.ts leaves its steps in the tab, out of the page's sight. */
+export const CAPTURE_STEP_KEY = '__ubermenschCaptureStep';
+
+/** What a page claims that scrolls itself: more than any frame in it. Finite, as JSON has it. */
+export const WHOLE_WINDOW = Number.MAX_SAFE_INTEGER;
 
 /** Its suggested key: Alt+Shift+F, which Chrome shows as Option+Shift+F on a Mac. */
 export const CAPTURE_SUGGESTED_KEY = 'Alt+Shift+F';

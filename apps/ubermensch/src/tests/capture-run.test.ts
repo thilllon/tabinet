@@ -8,7 +8,9 @@ import { CaptureError, type CaptureDeps, type Frame, runCapture } from '@/lib/ca
 const VIEW = 600;
 /** What a screen keeps clear of each edge of its screenshot, unless the page ends there. */
 const MARGIN = 6;
-const { frameIntervalMs, settleMs, maxFrames, maxGrowths } = POLICY.capture;
+/** The rows of every screen but the last: the lower quarter is left to the next one. */
+const KEPT = VIEW - 2 * MARGIN - VIEW / 4;
+const { frameIntervalMs, settleMs, maxFrames, maxGrowths, maxTries } = POLICY.capture;
 
 /** A screenshot at scale 1: the page row each of its rows shows. */
 interface FakeFrame extends Frame {
@@ -18,10 +20,15 @@ interface FakeFrame extends Frame {
 /** A page of numbered rows in a window 600 tall. */
 class FakePage {
   scrollTop = 0;
-  /** What the page function reports: see `PageView.moved`. */
+  /** How much further down than asked the page ends up: a flick of the wheel goes on. */
+  drift = 0;
+  /** What else the page reports: see `PageView`. */
   moved = 0;
+  movedBelow = 0;
   windowState = '800 600 1 1';
   elements = 100;
+  pictures = 0;
+  replaced = false;
   rows: number[];
 
   constructor(height: number) {
@@ -29,7 +36,11 @@ class FakePage {
   }
 
   scrollTo(top: number): PageView {
-    this.scrollTop = Math.max(0, Math.min(top, this.rows.length - VIEW));
+    this.scrollTop = Math.max(0, Math.min(top + this.drift, this.rows.length - VIEW));
+    return this.view();
+  }
+
+  view(): PageView {
     return {
       left: 0,
       top: 0,
@@ -38,8 +49,11 @@ class FakePage {
       scrollTop: this.scrollTop,
       scrollHeight: Math.max(VIEW, this.rows.length),
       moved: this.moved,
+      movedBelow: this.movedBelow,
       elements: this.elements,
+      pictures: this.pictures,
       windowState: this.windowState,
+      replaced: this.replaced,
     };
   }
 }
@@ -60,6 +74,8 @@ function fakeRun(options: Options = {}) {
   const page = new FakePage(options.height ?? 1500);
   const log: string[] = [];
   const shotTimes: number[] = [];
+  /** Those Chrome refused included. */
+  const attemptTimes: number[] = [];
   const scrollTimes: number[] = [];
   const layouts: DeviceLayout[] = [];
   const progress: [number, number][] = [];
@@ -92,7 +108,7 @@ function fakeRun(options: Options = {}) {
       }
       if (step === 'prepare' || target === undefined) {
         prepared = true;
-        const view = page.scrollTo(page.scrollTop);
+        const view = page.view();
         const window = { innerWidth: 800, devicePixelRatio: 1 };
         return { ok: true, view, ...window, url: 'https://example.com/long', title: 'Long' };
       }
@@ -101,7 +117,12 @@ function fakeRun(options: Options = {}) {
         page.moved = 0;
       }
       options.change?.(page, step, target);
-      scrollTimes.push(clock);
+      if (step === 'check') {
+        return page.view();
+      }
+      if (step === 'scroll') {
+        scrollTimes.push(clock);
+      }
       return page.scrollTo(target.top + page.moved);
     },
     stillVisible: async () => {
@@ -110,6 +131,7 @@ function fakeRun(options: Options = {}) {
     },
     screenshot: async () => {
       attempts += 1;
+      attemptTimes.push(clock);
       const instead = options.shot?.(shots, attempts);
       if (instead instanceof Error) {
         throw instead;
@@ -151,7 +173,6 @@ function fakeRun(options: Options = {}) {
     wait: async (ms) => {
       clock += ms;
     },
-    now: () => clock,
     progress: (done, total) => {
       progress.push([done, total]);
     },
@@ -161,6 +182,7 @@ function fakeRun(options: Options = {}) {
     page,
     log,
     shotTimes,
+    attemptTimes,
     scrollTimes,
     layouts,
     progress,
@@ -179,21 +201,21 @@ const sequence = (height: number): number[] =>
   Array.from({ length: height }, (_unused, row) => row);
 
 describe('runCapture', () => {
-  it('puts back, measures, takes each screen after a second look, and puts back', async () => {
+  it('measures, takes each screen between two looks at the page, and puts back', async () => {
     const run = fakeRun();
     const result = await runCapture(run.deps);
+    const screen = (top: number, shot: number): string[] => [
+      `scroll ${top}`,
+      `ready ${top}`,
+      `shot ${shot}`,
+      `check ${top}`,
+    ];
     expect(run.log).toEqual([
-      'restore',
       'prepare',
-      'scroll 0',
-      'ready 0',
-      'shot 0',
-      'scroll 582',
-      'ready 582',
-      'shot 1',
-      'scroll 901',
-      'ready 901',
-      'shot 2',
+      ...screen(0, 0),
+      ...screen(432, 1),
+      ...screen(870, 2),
+      ...screen(901, 3),
       'restore',
       'finish 1500',
     ]);
@@ -201,14 +223,15 @@ describe('runCapture', () => {
     expect(result).toMatchObject({
       width: 785,
       heights: [1500],
-      cutAfter: undefined,
+      isCut: false,
       url: 'https://example.com/long',
       title: 'Long',
     });
-    expect(run.released()).toBe(3);
+    expect(run.released()).toBe(4);
     expect(run.progress).toEqual([
-      [588, 1500],
-      [1176, 1500],
+      [438, 1500],
+      [876, 1500],
+      [1314, 1500],
       [1500, 1500],
     ]);
   });
@@ -221,15 +244,12 @@ describe('runCapture', () => {
     expect(result.heights).toEqual([1200]);
   });
 
-  it('gives every screen time to settle, and Chrome time between two screenshots', async () => {
+  it('gives every screen time to settle', async () => {
     const run = fakeRun();
     await runCapture(run.deps);
+    expect(run.scrollTimes).toHaveLength(run.shotTimes.length);
     for (const [index, time] of run.shotTimes.entries()) {
-      // Two steps a screen; the first of them is the scroll.
-      expect(time - (run.scrollTimes[index * 2] ?? 0)).toBeGreaterThanOrEqual(settleMs);
-      expect(time - (run.shotTimes[index - 1] ?? -Infinity)).toBeGreaterThanOrEqual(
-        frameIntervalMs,
-      );
+      expect(time - (run.scrollTimes[index] ?? 0)).toBeGreaterThanOrEqual(settleMs);
     }
   });
 
@@ -238,6 +258,8 @@ describe('runCapture', () => {
     const run = fakeRun({ shot: (_shot, attempt) => (attempt === 2 ? tooFast : undefined) });
     await runCapture(run.deps);
     expect(run.output).toEqual(sequence(1500));
+    const [, refused = 0, again = 0] = run.attemptTimes;
+    expect(again - refused).toBeGreaterThanOrEqual(2 * frameIntervalMs);
     const always = fakeRun({ shot: () => tooFast });
     await expect(runCapture(always.deps)).rejects.toThrow('quota');
   });
@@ -275,7 +297,7 @@ describe('a page that changes while it is captured', () => {
     const result = await runCapture(run.deps);
     expect(run.output).toEqual(sequence(4000));
     expect(run.expectedRows()).toBe(4000);
-    expect(result).toMatchObject({ heights: [4000], cutAfter: undefined });
+    expect(result).toMatchObject({ heights: [4000], isCut: false });
   });
 
   it('follows one that grows at its end, and one that gets shorter', async () => {
@@ -286,7 +308,7 @@ describe('a page that changes while it is captured', () => {
         }
       },
     });
-    expect((await runCapture(grown.deps)).cutAfter).toBeUndefined();
+    expect((await runCapture(grown.deps)).isCut).toBe(false);
     expect(grown.output).toEqual(sequence(1900));
 
     const shorter = fakeRun({
@@ -299,22 +321,73 @@ describe('a page that changes while it is captured', () => {
     });
     expect((await runCapture(shorter.deps)).heights).toEqual([1300]);
     expect(shorter.output).toEqual(sequence(1300));
+  });
 
-    // Shorter than what is captured already: nothing is left to take.
-    const gone = fakeRun({
+  it('waits for a page that collapses in the middle, and says so when it stays short', async () => {
+    const collapsedFor = (steps: number): ReturnType<typeof fakeRun> => {
+      let left = steps;
+      return fakeRun({
+        height: 3000,
+        change: (page, _step, { screen }) => {
+          if (screen === 2) {
+            page.rows = sequence(left > 0 ? 700 : 3000);
+            left -= 1;
+          }
+        },
+      });
+    };
+    // An app that draws its list anew: the rest is there again a moment later.
+    const redrawn = collapsedFor(4);
+    expect(await runCapture(redrawn.deps)).toMatchObject({ heights: [3000], isCut: false });
+    expect(redrawn.output).toEqual(sequence(3000));
+    // A dialog that opens and locks the page.
+    const locked = collapsedFor(Infinity);
+    expect(await runCapture(locked.deps)).toMatchObject({ heights: [2 * KEPT], isCut: true });
+    expect(locked.log.filter((line) => line.startsWith('ready'))).toHaveLength(2 + maxTries);
+  });
+
+  it('says so when a page is locked at one window, however little of it is taken by then', async () => {
+    // As tall as the window, with what is on screen still in it: an ordinary last screen it seems.
+    const run = fakeRun({
       height: 3000,
       change: (page, _step, { screen }) => {
-        if (screen === 2) {
-          page.rows = sequence(1000);
+        if (screen === 1) {
+          page.rows = sequence(VIEW);
         }
       },
     });
-    expect((await runCapture(gone.deps)).cutAfter).toBeUndefined();
-    expect(gone.output).toEqual(sequence(1176));
+    expect(await runCapture(run.deps)).toMatchObject({ heights: [VIEW], isCut: true });
+    // By taking it out of the flow, which moves what is in it up as well.
+    const fixed = fakeRun({
+      height: 3000,
+      change: (page, _step, { screen }) => {
+        if (screen === 3) {
+          page.rows = sequence(3000).slice(3 * KEPT - MARGIN, 3 * KEPT - MARGIN + VIEW);
+          page.moved = MARGIN - 3 * KEPT;
+        }
+      },
+    });
+    expect(await runCapture(fixed.deps)).toMatchObject({ isCut: true });
+    expect(fixed.output).toEqual(sequence(3 * KEPT - MARGIN + VIEW));
+  });
+
+  it('ends in silence when only the last bit of a page goes away', async () => {
+    const run = fakeRun({
+      height: 1400,
+      change: (page, _step, { screen }) => {
+        if (screen === 2) {
+          page.rows = sequence(800);
+        }
+      },
+    });
+    // Shorter than what is captured already: nothing is left to take.
+    expect(await runCapture(run.deps)).toMatchObject({ heights: [2 * KEPT], isCut: false });
+    expect(run.output).toEqual(sequence(2 * KEPT));
+    expect(run.log.filter((line) => line.startsWith('ready'))).toHaveLength(3);
   });
 
   /** A page that gets taller once its end is `ahead` rows below the window. */
-  const growing = (ahead: number, elements: number): ReturnType<typeof fakeRun> => {
+  const growing = (ahead: number, { elements = 0, pictures = 0 }): ReturnType<typeof fakeRun> => {
     let growths = 0;
     return fakeRun({
       change: (page, step) => {
@@ -322,17 +395,17 @@ describe('a page that changes while it is captured', () => {
           growths += 1;
           page.rows = sequence(page.rows.length + 1500);
           page.elements += elements;
+          page.pictures += pictures;
         }
       },
     });
   };
 
-  it('ends an endless feed after it has grown a few times, and says how far it got', async () => {
-    const run = growing(0, 10);
-    const { cutAfter, heights } = await runCapture(run.deps);
-    const screens = run.log.filter((line) => line.startsWith('shot')).length;
-    expect(cutAfter).toBe(screens);
-    expect(screens).toBeLessThan(20);
+  it('ends an endless feed after it has grown a few times, and says so', async () => {
+    const run = growing(0, { elements: 10 });
+    const { isCut, heights } = await runCapture(run.deps);
+    expect(isCut).toBe(true);
+    expect(run.shotTimes.length).toBeLessThan(20);
     // The page as it was, and what each growth but the last one brought, less the margin that
     // every screenshot keeps at its edge when the page goes on below. The last screen asks for a
     // pixel more than the bottom, and gets it from a page that has just grown.
@@ -342,24 +415,30 @@ describe('a page that changes while it is captured', () => {
   });
 
   it('knows a feed that loads more before its end is in the window', async () => {
-    const run = growing(400, 10);
-    const { cutAfter } = await runCapture(run.deps);
-    expect(cutAfter).toBeLessThan(20);
-    expect(run.output.length).toBeGreaterThan(1500 + maxGrowths * 1500 - VIEW);
+    const run = growing(400, { elements: 10 });
+    expect((await runCapture(run.deps)).isCut).toBe(true);
+    expect(run.shotTimes.length).toBeLessThan(20);
+    expect(run.output.length).toBeGreaterThan(1500 + maxGrowths * 1500 - 2 * VIEW);
+  });
+
+  it('knows a feed that takes out the old elements as new ones come', async () => {
+    const run = growing(0, {});
+    expect((await runCapture(run.deps)).isCut).toBe(true);
+    expect(run.shotTimes.length).toBeLessThan(20);
   });
 
   it('goes on to the end of a page whose pictures get their size late', async () => {
-    const run = growing(0, 0);
-    expect((await runCapture(run.deps)).cutAfter).toBeUndefined();
+    const run = growing(0, { pictures: 1500 });
+    expect((await runCapture(run.deps)).isCut).toBe(false);
     expect(run.output).toEqual(sequence(1500 + 9 * 1500));
   });
 
   it('stops after maxFrames screens and encodes images as soon as they are complete', async () => {
     const run = fakeRun({ height: 200_000 });
     const result = await runCapture(run.deps);
-    expect(result.cutAfter).toBe(maxFrames);
-    // Each screen keeps the window less a margin at its top and bottom edge.
-    const rows = maxFrames * (VIEW - 2 * MARGIN);
+    expect(result.isCut).toBe(true);
+    expect(run.shotTimes).toHaveLength(maxFrames);
+    const rows = maxFrames * KEPT;
     expect(run.output).toHaveLength(rows);
     expect(run.output).toEqual(sequence(rows));
     expect(result.heights.reduce((sum, height) => sum + height, 0)).toBe(rows);
@@ -409,7 +488,100 @@ describe('a page that changes while it is captured', () => {
     });
     const result = await runCapture(run.deps);
     expect(run.output).toEqual(sequence(VIEW - MARGIN));
-    expect(result).toMatchObject({ heights: [VIEW - MARGIN], cutAfter: 2 });
+    expect(result).toMatchObject({ heights: [VIEW - MARGIN], isCut: true });
+  });
+});
+
+describe('a page that is moved under the screenshot', () => {
+  /** Calls `move` at the first `times` steps of this kind on the second screen. */
+  const movedAt = (
+    kind: PageStep,
+    times: number,
+    move: (page: FakePage, isMoved: boolean) => void,
+  ): ReturnType<typeof fakeRun> => {
+    let left = times;
+    return fakeRun({
+      change: (page, step, { screen }) => {
+        if (screen === 1 && step === kind) {
+          move(page, left > 0);
+          left -= 1;
+        }
+      },
+    });
+  };
+  const shotsOf = (run: ReturnType<typeof fakeRun>): number =>
+    run.log.filter((line) => line.startsWith('shot')).length;
+
+  it('takes the screen again when it stands elsewhere after the screenshot', async () => {
+    const run = movedAt('check', 2, (page, isMoved) => {
+      page.scrollTop += isMoved ? 40 : 0;
+    });
+    expect((await runCapture(run.deps)).isCut).toBe(false);
+    expect(run.output).toEqual(sequence(1500));
+    expect(shotsOf(run)).toBe(4 + 2);
+    for (const [index, time] of run.shotTimes.entries()) {
+      const before = run.shotTimes[index - 1] ?? -Infinity;
+      expect(time - before).toBeGreaterThanOrEqual(frameIntervalMs);
+    }
+  });
+
+  it('takes nothing as long as it is further down than asked, with rows missing above', async () => {
+    const run = movedAt('ready', 2, (page, isMoved) => {
+      page.drift = isMoved ? 87 : 0;
+    });
+    await runCapture(run.deps);
+    expect(run.output).toEqual(sequence(1500));
+    expect(shotsOf(run)).toBe(4);
+  });
+
+  it('takes the screen again when a picture further up comes just then', async () => {
+    const run = movedAt('check', 1, (page, isMoved) => {
+      if (isMoved) {
+        page.rows = [...Array.from({ length: 80 }, () => -7), ...page.rows];
+        page.moved = 80;
+      }
+    });
+    await runCapture(run.deps);
+    expect(run.output).toEqual(sequence(1500));
+    expect(shotsOf(run)).toBe(4 + 1);
+  });
+
+  it('takes the screen again when only what comes after it was moved by then', async () => {
+    // An advertisement in the middle of the window: all above it stays where it is.
+    const run = movedAt('check', 1, (page, isMoved) => {
+      page.movedBelow = isMoved ? 100 : 0;
+    });
+    expect((await runCapture(run.deps)).isCut).toBe(false);
+    expect(run.output).toEqual(sequence(1500));
+    expect(shotsOf(run)).toBe(4 + 1);
+  });
+
+  it('takes content that moves all the time as it comes in the end', async () => {
+    const run = movedAt('check', Infinity, (page) => {
+      page.moved = 1;
+    });
+    const settled = run.deps.inPage;
+    run.deps.inPage = async (step, target) => {
+      run.page.moved = 0;
+      return settled(step, target);
+    };
+    expect((await runCapture(run.deps)).isCut).toBe(false);
+    expect(shotsOf(run)).toBe(3 + maxTries);
+  });
+
+  it('ends above a screen that never holds still, and gives no image without any', async () => {
+    const run = movedAt('check', Infinity, (page) => {
+      page.scrollTop += 40;
+    });
+    expect(await runCapture(run.deps)).toMatchObject({ heights: [KEPT], isCut: true });
+    expect(shotsOf(run)).toBe(1 + maxTries);
+    const never = fakeRun({
+      change: (page, step) => {
+        page.scrollTop += step === 'check' ? 40 : 0;
+      },
+    });
+    expect(await reasonOf(never)).toBe('interrupted');
+    expect(never.log.at(-1)).toBe('restore');
   });
 });
 
@@ -431,7 +603,7 @@ describe('a capture that cannot go on', () => {
     expect(await reasonOf(refused)).toBe('interrupted');
   });
 
-  it('stops when the page was reloaded or left: a step fails or brings nothing', async () => {
+  it('stops when a step fails or brings nothing: the page is gone, or out of sight', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const reloaded = fakeRun({ answer: (step, call) => (call > 5 ? null : undefined) });
     expect(await reasonOf(reloaded)).toBe('interrupted');
@@ -444,10 +616,22 @@ describe('a capture that cannot go on', () => {
 
   it('gives no image when the page was replaced right before its last screenshot', async () => {
     const run = fakeRun({
-      answer: (step, call) => (step === 'restore' && call > 1 ? false : undefined),
+      answer: (step) => (step === 'restore' ? false : undefined),
     });
     expect(await reasonOf(run)).toBe('interrupted');
     expect(run.log).not.toContain('finish 1500');
+  });
+
+  it('stops when the app shows another page', async () => {
+    for (const kind of ['scroll', 'ready', 'check'] as const) {
+      const run = fakeRun({
+        change: (page, step, { screen }) => {
+          page.replaced = screen === 1 && step === kind;
+        },
+      });
+      expect(await reasonOf(run), kind).toBe('interrupted');
+      expect(run.log.at(-1)).toBe('restore');
+    }
   });
 
   it('stops when the window or its zoom changes', async () => {

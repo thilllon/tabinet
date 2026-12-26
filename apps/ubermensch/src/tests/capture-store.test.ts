@@ -20,7 +20,7 @@ const RECORD = {
   width: 100,
   parts: [new Blob(['x'])],
   heights: [50],
-  cutAfter: undefined,
+  isCut: false,
 };
 
 /** The worker's side of the question, as src/service-worker.ts answers it. */
@@ -56,8 +56,8 @@ describe('isCaptureRecord', () => {
     expect(isCaptureRecord({ ...RECORD, heights: [50, 60] })).toBe(false);
     expect(isCaptureRecord({ ...RECORD, parts: ['x'] })).toBe(false);
     expect(isCaptureRecord({ ...RECORD, id: 1 })).toBe(false);
-    expect(isCaptureRecord({ ...RECORD, cutAfter: 12 })).toBe(true);
-    expect(isCaptureRecord({ ...RECORD, cutAfter: 'x' })).toBe(false);
+    expect(isCaptureRecord({ ...RECORD, isCut: true })).toBe(true);
+    expect(isCaptureRecord({ ...RECORD, isCut: undefined })).toBe(false);
     expect(isCaptureRecord(null)).toBe(false);
   });
 });

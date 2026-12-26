@@ -4,6 +4,7 @@ import {
   deviceLayout,
   type FramePlan,
   frameSlices,
+  hasGrown,
   lastPartOf,
   nextFrame,
   partHeights,
@@ -131,17 +132,18 @@ describe('nextFrame', () => {
 
   it('a page one row taller takes a second screen scrolled to the bottom', () => {
     expect(planAll(601, 600)).toEqual([
-      { scrollTop: 0, start: 0, end: 588, last: false },
-      { scrollTop: 1, start: 588, end: 601, last: true },
+      { scrollTop: 0, start: 0, end: 438, last: false },
+      { scrollTop: 1, start: 438, end: 601, last: true },
     ]);
   });
 
-  it('keeps clear of both screenshot edges, the last screen aligned to the bottom', () => {
+  it('keeps clear of the upper edge and the lower quarter, and ends at the bottom', () => {
     const frames = planAll(1500, 600);
     expect(frames).toEqual([
-      { scrollTop: 0, start: 0, end: 588, last: false },
-      { scrollTop: 582, start: 588, end: 1176, last: false },
-      { scrollTop: 900, start: 1176, end: 1500, last: true },
+      { scrollTop: 0, start: 0, end: 438, last: false },
+      { scrollTop: 432, start: 438, end: 876, last: false },
+      { scrollTop: 870, start: 876, end: 1314, last: false },
+      { scrollTop: 900, start: 1314, end: 1500, last: true },
     ]);
   });
 
@@ -150,14 +152,13 @@ describe('nextFrame', () => {
   });
 
   it('takes all of the rest once the window shows the bottom', () => {
-    // 3 px less than the margin would leave for another screen.
-    expect(nextFrame(588, 1179, 600)).toEqual({
-      scrollTop: 580,
+    expect(nextFrame(588, 1182, 600)).toEqual({
+      scrollTop: 583,
       start: 588,
-      end: 1179,
+      end: 1182,
       last: true,
     });
-    expect(nextFrame(588, 1183, 600)).toMatchObject({ scrollTop: 582, end: 1176, last: false });
+    expect(nextFrame(588, 1183, 600)).toMatchObject({ scrollTop: 582, end: 1026, last: false });
   });
 
   it('screens meet without a gap or an overlap', () => {
@@ -172,7 +173,7 @@ describe('nextFrame', () => {
   });
 
   it('a tiny window goes without the margin, and nonsense sizes end', () => {
-    expect(planAll(20, 8).map((frame) => frame.scrollTop)).toEqual([0, 8, 12]);
+    expect(planAll(20, 8).map((frame) => frame.scrollTop)).toEqual([0, 6, 12]);
     expect(planAll(0, 600)).toEqual([]);
     expect(planAll(10, 0)).toHaveLength(10);
   });
@@ -186,7 +187,7 @@ describe('shownFrame', () => {
   });
 
   it('is the planned screen on a page that stayed as it was', () => {
-    expect(shownFrame(588, seen(582, 1500))).toMatchObject({ start: 588, end: 1176, last: false });
+    expect(shownFrame(588, seen(582, 1500))).toMatchObject({ start: 588, end: 1026, last: false });
     expect(shownFrame(1176, seen(900, 1500))).toMatchObject({ start: 1176, end: 1500, last: true });
   });
 
@@ -207,6 +208,44 @@ describe('shownFrame', () => {
 
   it('is nothing when the page did not scroll to anything new', () => {
     expect(shownFrame(598, seen(0, 1500))).toBeUndefined();
+  });
+
+  it('is nothing when the page is further down, so that rows would be missing', () => {
+    expect(shownFrame(545, seen(626, 6000))).toBeUndefined();
+    expect(shownFrame(545, seen(547, 6000))).toBeUndefined();
+    expect(shownFrame(545, seen(546, 6000))).toMatchObject({ start: 545 }); // rounded
+  });
+});
+
+describe('hasGrown', () => {
+  const before = { scrollHeight: 3000, elements: 500, pictures: 900 };
+  const seen = (now: Partial<Parameters<typeof hasGrown>[1]>) => ({
+    ...before,
+    scrollTop: 2000,
+    height: 600,
+    moved: 0,
+    ...now,
+  });
+
+  it('is a page that got longer near its end with new elements', () => {
+    expect(hasGrown(before, seen({ scrollHeight: 3300, elements: 520 }))).toBe(true);
+    expect(hasGrown(before, seen({ elements: 520 }))).toBe(false);
+    // The end was far below the window: something opened in the middle.
+    expect(hasGrown(before, seen({ scrollTop: 900, scrollHeight: 3300, elements: 520 }))).toBe(
+      false,
+    );
+  });
+
+  it('is one that got longer without them, by more than its pictures', () => {
+    expect(hasGrown(before, seen({ scrollHeight: 6000 }))).toBe(true);
+    expect(hasGrown(before, seen({ scrollHeight: 6000, pictures: 400 }))).toBe(true);
+    expect(hasGrown(before, seen({ scrollHeight: 6000, pictures: 3900 }))).toBe(false);
+    // A text that opens is no feed.
+    expect(hasGrown(before, seen({ scrollHeight: 3400 }))).toBe(false);
+  });
+
+  it('is none that only moved down', () => {
+    expect(hasGrown(before, seen({ scrollHeight: 3700, moved: 700, elements: 520 }))).toBe(false);
   });
 });
 
@@ -236,11 +275,11 @@ describe('deviceLayout and frameSlices', () => {
     const layout = deviceLayout(view, 1, 1000, LIMITS);
     expect(layout).toMatchObject({ sourceX: 200, width: 700 });
     expect(frameSlices(frames[0]!, view, 0, layout, 800)).toEqual([
-      { part: 0, sourceY: 64, destY: 0, height: 488 },
+      { part: 0, sourceY: 64, destY: 0, height: 363 },
     ]);
-    // The last screen keeps its lower 224 rows, from 64 + 276 down.
+    // The last screen keeps its lower 474 rows, from 64 + 26 down.
     expect(frameSlices(frames[2]!, view, 0, layout, 800)).toEqual([
-      { part: 0, sourceY: 340, destY: 976, height: 224 },
+      { part: 0, sourceY: 90, destY: 726, height: 474 },
     ]);
   });
 
@@ -286,9 +325,9 @@ describe('deviceLayout and frameSlices', () => {
     const layout = deviceLayout(VIEW, 1, 1000, { maxSide: 1000, maxArea: 10_000_000 });
     expect(partHeights(2500, layout)).toEqual([1000, 1000, 500]);
     const frames = planAll(2500, 600);
-    expect(frameSlices(frames[1]!, VIEW, 0, layout, 600)).toEqual([
-      { part: 0, sourceY: 6, destY: 588, height: 412 },
-      { part: 1, sourceY: 418, destY: 0, height: 176 },
+    expect(frameSlices(frames[2]!, VIEW, 0, layout, 600)).toEqual([
+      { part: 0, sourceY: 6, destY: 876, height: 124 },
+      { part: 1, sourceY: 130, destY: 0, height: 314 },
     ]);
     expect(lastPartOf(588, layout)).toBe(0);
     expect(lastPartOf(1000, layout)).toBe(0);

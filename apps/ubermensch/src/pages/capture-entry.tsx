@@ -9,6 +9,7 @@ import '@/styles/index.css';
 
 followSystemTheme();
 document.documentElement.lang = uiLocale();
+// Without the captured page's title: Chrome keeps the titles of tabs in its history, on the disk.
 document.title = t('previewHeading');
 
 const id = decodeURIComponent(location.hash.slice(1));

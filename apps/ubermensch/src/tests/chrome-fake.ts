@@ -70,8 +70,15 @@ export interface FakeState {
   /**
    * `script` says how a copy of the content script in the tab takes a message: it is there, or the
    * tab is frozen and the message waits, as an injection does. Without it Chrome rejects the message.
+   * All of them are in the one window there is, so one at most is `active`.
    */
-  tabs: { id: number; url: string; discarded?: boolean; script?: 'running' | 'frozen' }[];
+  tabs: {
+    id: number;
+    url: string;
+    active?: boolean;
+    discarded?: boolean;
+    script?: 'running' | 'frozen';
+  }[];
   injected: { tabId: number; files: string[] }[];
   /** Messages sent to tabs, in order, also the ones nobody was there to take. */
   tabMessages: { tabId: number; message: unknown }[];
@@ -306,7 +313,7 @@ export function createChromeFake(): ChromeFake {
     },
     tabs: {
       // Match patterns as the code uses them: a scheme, a host and a path ending in `*`.
-      query: async (query: { url?: string | string[] }) => {
+      query: async (query: { url?: string | string[]; active?: boolean }) => {
         const patterns =
           query.url === undefined
             ? undefined
@@ -316,8 +323,9 @@ export function createChromeFake(): ChromeFake {
         return state.tabs
           .filter(
             (tab) =>
-              patterns === undefined ||
-              patterns.some((pattern) => tab.url.startsWith(pattern.replace(/\*$/, ''))),
+              (query.active === undefined || (tab.active ?? false) === query.active) &&
+              (patterns === undefined ||
+                patterns.some((pattern) => tab.url.startsWith(pattern.replace(/\*$/, '')))),
           )
           .map((tab) => clone(tab));
       },

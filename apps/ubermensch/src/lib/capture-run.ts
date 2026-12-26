@@ -11,6 +11,7 @@ import {
   deviceLayout,
   type FramePlan,
   frameSlices,
+  hasGrown,
   lastPartOf,
   nextFrame,
   partHeights,
@@ -48,7 +49,6 @@ export interface CaptureDeps<F extends Frame> {
   release(frame: F): void;
   stitcher(layout: DeviceLayout): Stitcher<F>;
   wait(ms: number): Promise<void>;
-  now(): number;
   progress(done: number, total: number): void;
 }
 
@@ -56,8 +56,8 @@ export interface CaptureResult {
   parts: Blob[];
   width: number;
   heights: number[];
-  /** Set when the page goes on below: how many screens of it were captured. */
-  cutAfter: number | undefined;
+  /** The page goes on below, or did when it was last seen whole. */
+  isCut: boolean;
   /** The page's address and title as the page itself reported them. */
   url: string;
   title: string;
@@ -98,8 +98,6 @@ function messageOf(err: unknown): string {
 async function preparePage(deps: Pick<CaptureDeps<Frame>, 'inPage'>): Promise<PageMetrics> {
   let measured: unknown;
   try {
-    // A capture that was cut short may have left its changes: put them back first.
-    await deps.inPage('restore');
     measured = await deps.inPage('prepare');
   } catch (err) {
     // Chrome refused the script: an error page, or a page closed to extensions.
@@ -119,7 +117,13 @@ interface Shots<F extends Frame> {
   layout: DeviceLayout;
   /** How tall the output is, in device pixels. */
   rows: number;
-  cutAfter: number | undefined;
+  isCut: boolean;
+}
+
+/** One screen: what the page said about it, and the screenshot that agrees with that. */
+interface Shot {
+  seen: PageView;
+  taken: { frame: FramePlan; dataUrl: string } | undefined;
 }
 
 /** Screen by screen from the top, each planned from what the one before showed. */
@@ -127,22 +131,27 @@ async function shootPage<F extends Frame>(
   deps: CaptureDeps<F>,
   page: PageMetrics,
 ): Promise<Shots<F>> {
-  const { frameIntervalMs, settleMs, maxFrames, maxGrowths } = POLICY.capture;
+  const { frameIntervalMs, settleMs, maxFrames, maxGrowths, maxTries } = POLICY.capture;
   let { view } = page;
   let output: Pick<Shots<F>, 'stitcher' | 'layout'> | undefined;
   let size: Frame | undefined;
-  let lastShot = Number.NEGATIVE_INFINITY;
 
   /** A step that fails or brings no answer now means that the prepared page is gone. */
-  const stepInPage = async (step: PageStep, target: PageTarget): Promise<PageView> => {
+  const stepInPage = async (
+    step: 'scroll' | 'ready' | 'check',
+    target: PageTarget,
+  ): Promise<PageView> => {
     const seen = await deps.inPage(step, target).catch((err: unknown) => {
       throw new CaptureError('interrupted', messageOf(err));
     });
     if (!isView(seen)) {
-      throw new CaptureError('interrupted', 'another page is in the tab');
+      throw new CaptureError('interrupted', 'the page is gone, or out of sight');
     }
     if (seen.windowState !== page.view.windowState) {
       throw new CaptureError('interrupted', 'the window or its zoom changed');
+    }
+    if (seen.replaced) {
+      throw new CaptureError('interrupted', 'the app shows another page');
     }
     return seen;
   };
@@ -154,7 +163,6 @@ async function shootPage<F extends Frame>(
   const screenshot = async (): Promise<string> => {
     for (let retried = false; ; retried = true) {
       await requireVisible();
-      lastShot = deps.now();
       try {
         const dataUrl = await deps.screenshot();
         await requireVisible(); // else it may show the tab that was switched to meanwhile
@@ -172,41 +180,72 @@ async function shootPage<F extends Frame>(
   /** The page's rows above this one are in the output, where they are `offset` rows higher. */
   let captured = 0;
   let offset = 0;
+
+  /**
+   * Whether the page got shorter than what is captured of it, or than its window, while more than a
+   * window was still to come: a dialog that opened locks it, or an app draws its list anew.
+   */
+  const hasCollapsed = (seen: PageView): boolean =>
+    view.scrollHeight - captured > seen.height &&
+    (captured + seen.moved > seen.scrollHeight + 1 ||
+      (captured > 0 && seen.scrollHeight <= seen.height + 1));
+
+  /**
+   * Takes the screen once it has settled, and again as long as the page is not where it should be,
+   * or was moved under the screenshot: the person scrolls, or a script does. One that has collapsed
+   * gets as long to come back. Nothing is taken when it never held still, or when it has ended by
+   * now, so that all of it is there already.
+   */
+  const shoot = async (target: PageTarget): Promise<Shot> => {
+    for (let tries = 1; ; tries += 1) {
+      await deps.wait(tries === 1 ? settleMs : frameIntervalMs);
+      const seen = await stepInPage('ready', target);
+      const frame = shownFrame(captured + seen.moved, seen);
+      const isCollapsed = hasCollapsed(seen);
+      if (frame !== undefined && (!isCollapsed || tries === maxTries)) {
+        const dataUrl = await screenshot();
+        const after = await stepInPage('check', target);
+        const isInPlace = after.scrollTop === seen.scrollTop;
+        const hasMoved = after.moved !== seen.moved || after.movedBelow !== 0;
+        // Content that moves all the time is taken as it comes in the end.
+        if (isInPlace && (!hasMoved || tries === maxTries)) {
+          return { seen, taken: { frame, dataUrl } };
+        }
+      }
+      const isOver = captured + seen.moved >= seen.scrollHeight && !isCollapsed;
+      if (tries === maxTries || isOver) {
+        return { seen, taken: undefined };
+      }
+    }
+  };
+
   let rows = 0;
   let growths = 0;
-  let cutAfter: number | undefined;
+  let isCut = false;
   for (let screen = 0; ; screen += 1) {
     const planned: FramePlan | undefined = nextFrame(captured, view.scrollHeight, view.height);
     if (planned === undefined) {
       break;
     }
     if (screen === maxFrames || growths > maxGrowths) {
-      cutAfter = screen;
+      isCut = true;
       break;
     }
     const target = { screen, top: planned.scrollTop, seam: captured };
     await stepInPage('scroll', target);
-    await deps.wait(Math.max(settleMs, lastShot + frameIntervalMs - deps.now()));
-    const seen = await stepInPage('ready', target);
-
+    const { seen, taken } = await shoot(target);
+    isCut ||= hasCollapsed(seen);
     captured += seen.moved;
     offset += seen.moved;
-    const frame = shownFrame(captured, seen);
-    // A feed brings new elements once its end is near, often before that is in the window. Pictures
-    // that make the page taller when they get their size are there from the start.
-    const end = view.scrollHeight + seen.moved;
-    const isNear = end < seen.scrollTop + seen.height * 2;
-    if (isNear && seen.scrollHeight > end + 1 && seen.elements > view.elements) {
-      growths += 1;
-    }
+    growths += hasGrown(view, seen) ? 1 : 0;
     view = seen;
-    if (frame === undefined) {
-      // Shorter than it was, so all of it is taken; or it does not let itself be scrolled on.
-      cutAfter = captured < view.scrollHeight ? screen : undefined;
+    if (taken === undefined) {
+      isCut ||= captured < view.scrollHeight;
       break;
     }
 
-    const image = await deps.decode(await screenshot());
+    const { frame } = taken;
+    const image = await deps.decode(taken.dataUrl);
     try {
       size ??= { width: image.width, height: image.height };
       if (image.width !== size.width || image.height !== size.height) {
@@ -237,16 +276,18 @@ async function shootPage<F extends Frame>(
   }
 
   if (output === undefined) {
-    throw new CaptureError('failed', 'nothing was captured');
+    throw isCut
+      ? new CaptureError('interrupted', 'the page did not hold still')
+      : new CaptureError('failed', 'nothing was captured');
   }
-  return { ...output, rows, cutAfter };
+  return { ...output, rows, isCut };
 }
 
 /**
  * Captures the whole page: measure, then screen by screen from the top. Each screen is scrolled
- * to, given time to load and fade in what it shows, and scrolled to once more right before its
- * screenshot, at least `POLICY.capture.frameIntervalMs` after the one before. The page is always
- * put back (styles and scroll position), also when a step fails.
+ * to, given time to load and fade in what it shows, scrolled to once more right before its
+ * screenshot and looked at right after it. The page is always put back (styles and scroll
+ * position), also when a step fails.
  */
 export async function runCapture<F extends Frame>(deps: CaptureDeps<F>): Promise<CaptureResult> {
   const page = await preparePage(deps);
@@ -269,12 +310,12 @@ export async function runCapture<F extends Frame>(deps: CaptureDeps<F>): Promise
     // Another document took the page's place, perhaps already in the last screenshots.
     throw new CaptureError('interrupted', 'the page was replaced');
   }
-  const { stitcher, layout, rows, cutAfter } = shots;
+  const { stitcher, layout, rows, isCut } = shots;
   return {
     parts: await stitcher.finish(rows),
     width: layout.width,
     heights: partHeights(rows, layout),
-    cutAfter,
+    isCut,
     url: page.url,
     title: page.title,
   };

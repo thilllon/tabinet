@@ -95,6 +95,6 @@ export interface CaptureRecord {
   parts: Blob[];
   /** The height of each image, in pixels. */
   heights: number[];
-  /** Set when the page goes on below: how many screens of it were captured. */
-  cutAfter: number | undefined;
+  /** The page goes on below: this is its top part only. */
+  isCut: boolean;
 }

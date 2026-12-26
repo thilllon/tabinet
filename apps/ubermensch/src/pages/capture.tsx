@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 
 import { CaptureActions } from '@/components/capture-actions';
 import { QualitySelect } from '@/components/quality-select';
@@ -34,12 +34,6 @@ export function CapturePage({ id }: Props) {
   const urls = useObjectUrls(record?.parts);
   const [notice, setNotice] = useState<Notice>(undefined);
   const qualityId = useId();
-
-  useEffect(() => {
-    if (record !== null && record !== undefined) {
-      document.title = t('previewDocTitle', record.title || record.url);
-    }
-  }, [record]);
 
   if (record === undefined) {
     return (
@@ -119,9 +113,9 @@ export function CapturePage({ id }: Props) {
           )}
         </p>
         {parts > 1 && <p className="text-sm">{t('previewSplit', formatInteger(parts, locale))}</p>}
-        {record.cutAfter !== undefined && (
+        {record.isCut && (
           <p role="note" className="rounded-md bg-muted p-3 text-sm">
-            {t('previewTruncated', formatInteger(record.cutAfter, locale))}
+            {t('previewTruncated')}
           </p>
         )}
         <p className="text-sm text-muted-foreground">{t('previewLocalNote')}</p>

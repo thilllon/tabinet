@@ -34,8 +34,9 @@ function marginOf(viewHeight: number): number {
  * The next screen of a page `scrollHeight` tall whose rows above `captured` are taken already;
  * `undefined` when none is left. The first scrolls to 0, the others to the margin above their own
  * start, and the last to the bottom, each keeping only the rows below the one before, so the
- * overlap is cropped rather than repeated. Planned one at a time, because a page grows and shrinks
- * while it is scrolled.
+ * overlap is cropped rather than repeated. All but the last leave the lower quarter of the window
+ * to the next one: many a page fades a block in only once it is some way into the window. Planned
+ * one at a time, because a page grows and shrinks while it is scrolled.
  */
 export function nextFrame(
   captured: number,
@@ -50,7 +51,8 @@ export function nextFrame(
   const bottom = Math.max(0, scrollHeight - view);
   const scrollTop = Math.max(0, captured - margin);
   if (scrollTop < bottom) {
-    return { scrollTop, start: captured, end: captured + view - margin * 2, last: false };
+    const kept = view - margin * 2 - Math.floor(view / 4);
+    return { scrollTop, start: captured, end: captured + kept, last: false };
   }
   // A pixel further than the bottom: Chrome stops at the real one, which rounded heights can miss.
   return {
@@ -63,20 +65,40 @@ export function nextFrame(
 
 /**
  * That screen as the page shows it now. One that grew at its end since it was planned shows less
- * than it could, and the rest is left to the next screen. `undefined` when nothing new is on it.
+ * than it could, and the rest is left to the next screen. `undefined` when nothing new is on it,
+ * or when the page is further down, so that rows would be missing above it.
  */
 export function shownFrame(
   captured: number,
   seen: Pick<PageView, 'scrollTop' | 'scrollHeight' | 'height'>,
 ): FramePlan | undefined {
   const planned = nextFrame(captured, seen.scrollHeight, seen.height);
-  if (planned === undefined) {
+  if (planned === undefined || seen.scrollTop > captured + ROUNDING) {
     return undefined;
   }
   const bottom = seen.scrollTop + seen.height;
   const last = planned.last && planned.end <= bottom + ROUNDING;
   const end = last ? planned.end : Math.min(planned.end, bottom - marginOf(seen.height));
   return end > captured ? { scrollTop: seen.scrollTop, start: captured, end, last } : undefined;
+}
+
+/**
+ * Whether the page got longer at its end since it was `before`: a feed that loads more as its end
+ * comes near, often before that is in the window. It brings new elements, or grows by more than its
+ * pictures do when it takes out the old ones as it goes. Pictures that make the page taller when
+ * they get their size are there from the start.
+ */
+export function hasGrown(
+  before: Pick<PageView, 'scrollHeight' | 'elements' | 'pictures'>,
+  seen: Pick<PageView, 'scrollTop' | 'scrollHeight' | 'height' | 'moved' | 'elements' | 'pictures'>,
+): boolean {
+  const end = before.scrollHeight + seen.moved;
+  const grown = seen.scrollHeight - end;
+  if (grown <= 1 || end >= seen.scrollTop + seen.height * 2) {
+    return false;
+  }
+  const byPictures = Math.max(0, seen.pictures - before.pictures);
+  return seen.elements > before.elements || grown - byPictures >= seen.height;
 }
 
 export interface DeviceLayout {

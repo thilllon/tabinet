@@ -155,7 +155,7 @@ const en: UbermenschCopy = {
       },
       {
         q: 'Why can some pages not be captured?',
-        a: 'Chrome keeps its own pages (chrome://), the Chrome Web Store and PDFs closed to extensions. The icon then shows "!", and its tooltip says why. For a file on your computer, turn on "Allow access to file URLs" for Übermensch at chrome://extensions.',
+        a: 'Chrome keeps its own pages (chrome://), the Chrome Web Store and PDFs closed to extensions. The icon then shows "!", and its tooltip says why. For a file on your computer, turn on "Allow access to file URLs" for Übermensch at chrome://extensions. A capture also stops when the page, its tab or its window changes: leave the page in front until it is done.',
       },
     ],
   },
@@ -279,7 +279,7 @@ const es: UbermenschCopy = {
       },
       {
         q: '¿Por qué no se pueden capturar algunas páginas?',
-        a: 'Chrome no deja a las extensiones entrar en sus propias páginas (chrome://), en Chrome Web Store ni en los PDF. El icono muestra entonces "!" y su descripción explica el motivo. Para un archivo de tu ordenador, activa "Permitir acceso a URL de archivo" para Übermensch en chrome://extensions.',
+        a: 'Chrome no deja a las extensiones entrar en sus propias páginas (chrome://), en Chrome Web Store ni en los PDF. El icono muestra entonces "!" y su descripción explica el motivo. Para un archivo de tu ordenador, activa "Permitir acceso a URL de archivo" para Übermensch en chrome://extensions. La captura también se detiene si cambia la página, su pestaña o su ventana: deja la página delante hasta que termine.',
       },
     ],
   },
@@ -402,7 +402,7 @@ const ko: UbermenschCopy = {
       },
       {
         q: '캡처되지 않는 페이지가 있어요.',
-        a: 'Chrome은 자체 페이지(chrome://), Chrome 웹 스토어, PDF를 확장 프로그램에 열어 주지 않습니다. 그럴 때 아이콘에 "!"가 뜨고, 아이콘 툴팁에 이유가 나옵니다. 컴퓨터에 있는 파일은 chrome://extensions에서 Übermensch의 "파일 URL에 대한 액세스 허용"을 켜세요.',
+        a: 'Chrome은 자체 페이지(chrome://), Chrome 웹 스토어, PDF를 확장 프로그램에 열어 주지 않습니다. 그럴 때 아이콘에 "!"가 뜨고, 아이콘 툴팁에 이유가 나옵니다. 컴퓨터에 있는 파일은 chrome://extensions에서 Übermensch의 "파일 URL에 대한 액세스 허용"을 켜세요. 캡처 중에 페이지나 탭, 창이 바뀌어도 중단되므로 끝날 때까지 페이지를 앞에 두세요.',
       },
     ],
   },
@@ -525,7 +525,7 @@ const ja: UbermenschCopy = {
       },
       {
         q: 'キャプチャできないページがあります。',
-        a: 'Chrome は自身のページ (chrome://)、Chrome ウェブストア、PDF を拡張機能に開いていません。そのときはアイコンに「!」が出て、ツールチップに理由が表示されます。パソコン上のファイルは、chrome://extensions で Übermensch の「ファイルの URL へのアクセスを許可する」をオンにしてください。',
+        a: 'Chrome は自身のページ (chrome://)、Chrome ウェブストア、PDF を拡張機能に開いていません。そのときはアイコンに「!」が出て、ツールチップに理由が表示されます。パソコン上のファイルは、chrome://extensions で Übermensch の「ファイルの URL へのアクセスを許可する」をオンにしてください。キャプチャ中にページ、タブ、ウィンドウが変わったときも中断されるので、終わるまでページを前面に表示したままにしてください。',
       },
     ],
   },

@@ -1,8 +1,13 @@
-import { beforeEach } from 'vitest';
+import { beforeEach, vi } from 'vitest';
 
 import { overrideOAuthConfig } from '@/lib/google-oauth';
 
 import { type ChromeFake, createChromeFake } from './chrome-fake';
+
+// The build puts the path of a built script here. Without a build crxjs may or may not know the
+// script yet when it is asked, so a test that imports one would fail now and then.
+vi.mock('../content-script.ts?iife', () => ({ default: 'assets/content-script.js' }));
+vi.mock('../capture-script.ts?iife', () => ({ default: 'assets/capture-script.js' }));
 
 /**
  * A throw-away fake at module load (so modules touching `chrome` at import time can load), then

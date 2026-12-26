@@ -150,7 +150,7 @@
     "message": "Para capturar un archivo de este ordenador, activa \"Permitir acceso a URL de archivo\" para Übermensch en chrome://extensions."
   },
   "captureErrorIncognito": {
-    "message": "No se puede capturar una pestaña de incógnito: la captura se guardaría fuera del modo incógnito."
+    "message": "No se puede capturar una pestaña de incógnito: la captura quedaría fuera del modo incógnito."
   },
   "captureErrorPdf": {
     "message": "Un PDF no se puede capturar como página completa."
@@ -159,16 +159,13 @@
     "message": "La página está ampliada con un gesto de pinza. Aléjala del todo y vuelve a capturarla."
   },
   "captureErrorInterrupted": {
-    "message": "La captura se detuvo: la pestaña se cambió, se cerró, se recargó, cambió de tamaño o pasó a otra página."
+    "message": "La captura se detuvo porque cambió la página, su pestaña o su ventana. Inténtalo de nuevo y deja la página delante hasta que termine."
   },
   "captureErrorFailed": {
     "message": "No se pudo capturar la página."
   },
   "previewHeading": {
     "message": "Captura de página completa"
-  },
-  "previewDocTitle": {
-    "message": "Captura: $1"
   },
   "previewLoading": {
     "message": "Cargando la captura..."
@@ -186,7 +183,7 @@
     "message": "La página es más alta de lo que admite una imagen, así que se divide en $1 imágenes, de arriba abajo."
   },
   "previewTruncated": {
-    "message": "Solo se capturaron las primeras $1 pantallas: la página es muy larga o sigue cargando contenido."
+    "message": "Solo se capturó la parte superior de la página: es muy larga, sigue cargando contenido, cambió durante la captura o no permitió desplazarse más."
   },
   "previewLocalNote": {
     "message": "Solo se guarda en esta pestaña, en este dispositivo: desaparece cuando la pestaña se cierra o se recarga."

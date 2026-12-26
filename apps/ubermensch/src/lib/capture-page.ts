@@ -1,16 +1,44 @@
+import { POLICY } from '@/constants';
+import {
+  type AreaView,
+  boxInFrame,
+  findScrollArea,
+  rowsToScroll,
+  type ScrollArea,
+} from '@/lib/capture-area';
+import { boxAround, everyElement, isStyled, painted } from '@/lib/capture-dom';
+import { createLayers } from '@/lib/capture-layers';
+import { findMarks, isAllNew, lastMark, type Mark, marksFrom, shiftOf } from '@/lib/capture-marks';
+import { shownFrame } from '@/lib/capture-plan';
+import { createSettle } from '@/lib/capture-settle';
+import { createPointerShield, createStyleChanges, type StyleChanges } from '@/lib/capture-styles';
+
 /**
- * The one function a full-page capture injects into the tab, with `chrome.scripting.executeScript`
- * (`func`), once per step. It is serialized into the page, so it is self-contained: no imports, no
- * closures, no helpers outside its body; values come in through `args`. What it changes in the
- * page between steps is kept on `window` of the extension's isolated world (shared by every
- * injection into the same document, invisible to the page's own scripts), so it can all be put
- * back: by `restore`, by the page itself when it is left (the back/forward cache would keep it as
- * it is), and by a timer when no step comes any more (the worker was stopped).
+ * The steps of a full-page screenshot inside the page. src/capture-script.ts puts `runPageStep`
+ * into the extension's isolated world of the tab, where the page's own scripts do not see it, and
+ * the worker calls it once per step. Whatever a capture changes in the page is put back: by
+ * `restore`, by the page itself when it is left (the back/forward cache would keep it as it is),
+ * and by a timer when no step comes any more (the worker was stopped).
  */
 
-export type PageStep = 'prepare' | 'scroll' | 'ready' | 'restore';
+/**
+ * - `claim`: how many rows this frame has to scroll, if the window is about it. The other steps
+ *   run in the one with the most: some pages are only a shell around a frame.
+ * - `prepare`: picks what is scrolled (capture-area.ts), turns off what moves the page by itself
+ *   (smooth and snapping scrolling, sizes that are only estimated until they are seen), measures.
+ * - `scroll`: scrolls to `target.top` and puts what stays in the window in its place.
+ * - `ready`: right before the screenshot. Waits for what is still loading, fading in or moving,
+ *   puts the page where it should be once more, and says where it really is. Remembers what comes
+ *   next, so that nothing is lost or repeated when that moves from now on.
+ * - `check`: right after the screenshot, whether that is still so. Changes nothing.
+ * - `restore`: puts the page back as it was. Safe to run twice; false when there was nothing to
+ *   put back, because this is another document than the one prepared.
+ *
+ * `scroll`, `ready` and `check` answer nothing once the page is out of sight.
+ */
+export type PageStep = 'claim' | 'prepare' | 'scroll' | 'ready' | 'check' | 'restore';
 
-/** Which screen a `scroll` or `ready` step is about. */
+/** Which screen a step is about. */
 export interface PageTarget {
   /** Counts the screens from 0. */
   screen: number;
@@ -19,31 +47,26 @@ export interface PageTarget {
   seam: number;
 }
 
-/** From `POLICY.capture`, which a function serialized into a page cannot read. */
-export interface PageLimits {
-  lateMs: number;
-  abandonedMs: number;
-}
-
-/** The scrolling area as it is at the moment, in CSS pixels of the window. */
-export interface PageView {
-  /** Its place in the window, its scrollbar left out. */
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-  /** The content row at its upper edge, and how tall the content is. */
-  scrollTop: number;
-  scrollHeight: number;
+/** The page as it is at the moment. */
+export interface PageView extends AreaView {
   /**
-   * How far the content at the seam has moved down since the last screenshot (up is negative): a
-   * header that turns fixed leaves its place, a picture further up arrives late.
+   * How far the content below the seam has moved down since the last screenshot (up is negative):
+   * a header that turns fixed leaves its place, a picture further up arrives late.
    */
   moved: number;
+  /**
+   * How far that below this screen has, since `ready` looked at it: an advertisement that comes in
+   * the middle of the window moves only what is under it.
+   */
+  movedBelow: number;
   /** How many elements the page has: a feed brings more of them each time it gets taller. */
   elements: number;
+  /** The height of all its pictures: a page gets taller with those that come late, too. */
+  pictures: number;
   /** The window's size and zoom: a screenshot taken with others does not fit the ones before. */
   windowState: string;
+  /** An app shows another page in the same document by now. */
+  replaced: boolean;
 }
 
 /** What `prepare` reports about the page. */
@@ -60,543 +83,394 @@ export interface PageMetrics {
 
 export type PrepareResult = PageMetrics | { ok: false; reason: 'pdf' | 'zoomed' };
 
+/** What lies around the seam between two screens. */
+interface Seam {
+  below: Mark[];
+  /** What the screen before has on it already, right above the seam. */
+  above: Mark[];
+  /** What the page ends with. */
+  last: Mark[];
+}
+
+interface PageCapture {
+  scroll(target: PageTarget): Promise<PageView>;
+  ready(target: PageTarget): Promise<PageView>;
+  check(): PageView;
+  restore(): Promise<void>;
+}
+
+/** The page is left, or a site copies it as it is now, to show the copy when the person returns. */
+const LEAVING = [
+  'pagehide',
+  'turbo:before-cache',
+  'turbolinks:before-cache',
+  'htmx:beforeHistorySave',
+];
+
+/** The window a screenshot shows: this one, or the one around the frame this runs in. */
+function shownWindow(): Window {
+  return (window.frameElement === null ? null : window.top) ?? window;
+}
+
+/** To the fraction; `innerHeight` is a whole number. */
+function heightOf({ visualViewport, innerHeight }: Window): number {
+  return visualViewport?.height ?? innerHeight;
+}
+
+/** The area where a screenshot of that window has it. */
+function inShownWindow(view: AreaView): AreaView {
+  const frame = window.frameElement;
+  if (frame === null) {
+    return view;
+  }
+  const { left, top } = boxInFrame(frame);
+  // Rows below the window's edge stay there, however far the frame is scrolled.
+  const beyond = Math.max(0, top + view.top + view.height - heightOf(shownWindow()));
+  return {
+    left: left + view.left,
+    top: top + view.top,
+    width: view.width,
+    height: view.height - beyond,
+    scrollTop: view.scrollTop,
+    scrollHeight: view.scrollHeight - beyond,
+  };
+}
+
 /**
- * Runs one step in the page.
- * - `prepare`: picks the scrolling area (the document, else the largest scrolling element that is
- *   most of the window's height), turns off what moves the page by itself (smooth and snapping
- *   scrolling, sizes that are only estimated until they are seen), and measures.
- * - `scroll`: scrolls the area to `target.top` and takes fixed and sticky elements out of the way.
- * - `ready`: right before the screenshot. Waits for what is still loading or fading in, puts the
- *   page where it should be once more, and says where it really is.
- * - `restore`: puts every style back and scrolls to where the page was. Safe to run twice; false
- *   when there was nothing to put back, because this is another document than the one prepared.
+ * Such a section has an estimated height until it comes near the window, so the page would change
+ * its length with every screen.
  */
-export async function capturePageStep(
-  step: PageStep,
-  target: PageTarget,
-  limits: PageLimits,
-): Promise<PrepareResult | PageView | boolean> {
-  const KEY = '__ubermenschCapture';
-  type Styled = HTMLElement | SVGElement;
-  interface Change {
-    /** The style attribute as the page had it. */
-    before: string | null;
-    /** As this capture last left it; undefined once the page has changed it too. */
-    after: string | null | undefined;
-    was: Map<string, { value: string; priority: string }>;
-  }
-  /** Where an element is in the content: in the layout, and as drawn (transforms included). */
-  interface Place {
-    laid: number;
-    drawn: number;
-  }
-  interface State {
-    scroller: Element;
-    documentScrolls: boolean;
-    /** The element whose client size is the window's, scrollbars left out. */
-    viewport: Element;
-    /** The scrolling area and every box around it: never hidden, that would blank the image. */
-    frame: Set<Element>;
-    startX: number;
-    screen: number;
-    /** The element at the seam, and where it was at the last screenshot. */
-    anchor: ({ element: HTMLElement } & Place) | undefined;
-    changes: Map<Styled, Change>;
-    waitedFor: WeakSet<HTMLImageElement>;
-    timer: ReturnType<typeof setTimeout> | undefined;
-    putBack(): void;
-  }
-  const holder = window as unknown as Record<string, State | undefined>;
-
-  if (step === 'restore') {
-    const prepared = holder[KEY];
-    prepared?.putBack();
-    return prepared !== undefined;
-  }
-
-  const isStyled = (element: Element): element is Styled =>
-    element instanceof HTMLElement || element instanceof SVGElement;
-
-  /** The box an element is drawn in: the slot it was put into, its parent, or its host. */
-  const around = (element: Element): Element | null => {
-    const root = element.getRootNode();
-    return (
-      element.assignedSlot ??
-      element.parentElement ??
-      (root instanceof ShadowRoot ? root.host : null)
-    );
-  };
-
-  /** Every element of the page, those inside web components included. */
-  const everyElement = (): Element[] => {
-    const found: Element[] = [];
-    const walk = (from: Document | ShadowRoot): void => {
-      for (const element of Array.from(from.querySelectorAll('*'))) {
-        found.push(element);
-        let inner = element.shadowRoot;
-        // Only an extension can look into a closed one. Asking costs a little each time, and what
-        // carries one is a custom element or an empty box as a rule.
-        if (
-          inner === null &&
-          element instanceof HTMLElement &&
-          (element.childElementCount === 0 || element.localName.includes('-'))
-        ) {
-          try {
-            inner = chrome.dom.openOrClosedShadowRoot(element);
-          } catch {
-            // Not an element that can carry one.
-          }
-        }
-        if (inner !== null) {
-          walk(inner);
-        }
-      }
-    };
-    walk(document);
-    return found;
-  };
-
-  const change = (state: State, element: Styled, styles: Record<string, string>): void => {
-    const now = element.getAttribute('style');
-    let entry = state.changes.get(element);
-    if (entry === undefined) {
-      entry = { before: now, after: now, was: new Map() };
-      state.changes.set(element, entry);
+function showEstimated(styles: StyleChanges): void {
+  const estimated = everyElement().filter(
+    (element) => getComputedStyle(element).getPropertyValue('content-visibility') === 'auto',
+  );
+  for (const element of estimated) {
+    if (isStyled(element)) {
+      styles.set(element, { 'content-visibility': 'visible' });
     }
-    const untouched = entry.after === now;
-    for (const [property, value] of Object.entries(styles)) {
-      if (!entry.was.has(property)) {
-        entry.was.set(property, {
-          value: element.style.getPropertyValue(property),
-          priority: element.style.getPropertyPriority(property),
-        });
-      }
-      element.style.setProperty(property, value, 'important');
-    }
-    entry.after = untouched ? element.getAttribute('style') : undefined;
-  };
+  }
+}
 
-  /** Window pixels per pixel of the scrolling area: an app can be zoomed or scaled as a whole. */
-  const ratioOf = (state: State): number => {
-    const { scroller } = state;
-    if (state.documentScrolls || !(scroller instanceof HTMLElement)) {
-      return 1;
+/** Smooth scrolling would animate every step, and a snapping page stops elsewhere than asked. */
+function stopOwnScrolling(area: ScrollArea, styles: StyleChanges): void {
+  const { scroller, documentScrolls } = area;
+  const html = document.documentElement;
+  for (const element of documentScrolls ? [html, document.body] : [scroller]) {
+    if (element !== null && isStyled(element)) {
+      styles.set(element, { 'scroll-behavior': 'auto', 'scroll-snap-type': 'none' });
     }
-    const rect = scroller.getBoundingClientRect();
-    const ratio =
-      scroller.offsetWidth > scroller.offsetHeight
-        ? rect.width / scroller.offsetWidth
-        : rect.height / scroller.offsetHeight;
-    // Element sizes are rounded to whole pixels, which is no zoom.
-    return Number.isFinite(ratio) && Math.abs(ratio - 1) > 0.01 ? ratio : 1;
-  };
+  }
+  // An overlay scrollbar takes no room, so hiding it moves nothing; a classic one takes room and
+  // is cut off instead (the measured width leaves it out).
+  const scrolling = documentScrolls ? html : scroller;
+  if (scrolling instanceof HTMLElement) {
+    const { borderLeftWidth, borderRightWidth } = getComputedStyle(scrolling);
+    const borders = Number.parseFloat(borderLeftWidth) + Number.parseFloat(borderRightWidth);
+    const gutter = documentScrolls
+      ? window.innerWidth - area.view().width
+      : scrolling.offsetWidth - borders - scrolling.clientWidth;
+    if (gutter < 1) {
+      styles.set(scrolling, { 'scrollbar-width': 'none' });
+    }
+  }
+}
 
-  const look = (state: State): Omit<PageView, 'moved'> => {
-    const { scroller, viewport } = state;
-    // The window without its scrollbars, to the fraction. The other sizes of it are whole numbers:
-    // 914 for 914.9 at 67 %, a row too few in the image.
-    const inside = window.visualViewport ?? {
-      width: viewport.clientWidth,
-      height: viewport.clientHeight,
-    };
-    const elements = document.getElementsByTagName('*').length;
-    const windowState = [
-      window.innerWidth,
-      window.innerHeight,
-      window.devicePixelRatio,
-      window.visualViewport?.scale ?? 1,
-    ].join(' ');
-    if (state.documentScrolls || !(scroller instanceof HTMLElement)) {
-      return {
-        left: 0,
-        top: 0,
-        width: inside.width,
-        height: inside.height,
-        scrollTop: window.scrollY,
-        scrollHeight: scroller.scrollHeight,
-        elements,
-        windowState,
-      };
+/** Rounded corners and faded edges of a list that scrolls would be on every screen of it. */
+function squareOff(area: ScrollArea, styles: StyleChanges): void {
+  for (const box of area.frame) {
+    if (isStyled(box)) {
+      styles.set(box, {
+        'mask-image': 'none',
+        'border-top-left-radius': '0px',
+        'border-top-right-radius': '0px',
+        'border-bottom-left-radius': '0px',
+        'border-bottom-right-radius': '0px',
+      });
     }
-    const ratio = ratioOf(state);
-    const rect = scroller.getBoundingClientRect();
-    const { clientLeft, clientTop, clientWidth, clientHeight } = scroller;
-    // From the edges inwards: borders are exact in the style, scrollbars only the difference of two
-    // rounded sizes. Where that is not exact, a pixel of content goes rather than one of a bar stays.
-    const style = getComputedStyle(scroller);
-    const spare = ratio === 1 && Number.isInteger(window.devicePixelRatio) ? 0 : 1;
-    const inset = (side: 'top' | 'right' | 'bottom' | 'left', taken: number): number => {
-      const border = Number.parseFloat(style.getPropertyValue(`border-${side}-width`)) || 0;
-      const bar = taken - border;
-      return (bar > 1 ? taken + spare : border) * ratio;
-    };
-    const left = Math.max(0, rect.left + inset('left', clientLeft));
-    const top = Math.max(0, rect.top + inset('top', clientTop));
-    const right = rect.right - inset('right', scroller.offsetWidth - clientLeft - clientWidth);
-    const bottom = rect.bottom - inset('bottom', scroller.offsetHeight - clientTop - clientHeight);
-    const height = Math.max(0, Math.min(bottom, inside.height) - top);
+  }
+}
+
+/** Wheel and touch would scroll the page away between a look at it and the screenshot. */
+function holdStill(): () => void {
+  const options = { capture: true, passive: false } as const;
+  const stop = (event: Event): void => {
+    if (event.cancelable) {
+      event.preventDefault();
+    }
+    event.stopImmediatePropagation();
+  };
+  window.addEventListener('wheel', stop, options);
+  window.addEventListener('touchmove', stop, options);
+  return () => {
+    window.removeEventListener('wheel', stop, options);
+    window.removeEventListener('touchmove', stop, options);
+  };
+}
+
+function picturesHeight(): number {
+  return Array.from(document.querySelectorAll('img,video,iframe')).reduce(
+    (sum, picture) => sum + picture.getBoundingClientRect().height,
+    0,
+  );
+}
+
+let current: PageCapture | undefined;
+
+function prepare(): PrepareResult {
+  const shown = shownWindow();
+  if (document.contentType === 'application/pdf') {
+    return { ok: false, reason: 'pdf' };
+  }
+  // A screenshot shows only the part a trackpad pinch zoomed into, and nothing can undo that.
+  if ((shown.visualViewport?.scale ?? 1) > 1.01) {
+    return { ok: false, reason: 'zoomed' };
+  }
+  const entry = navigation.currentEntry?.key;
+  const area = findScrollArea();
+  const { scroller } = area;
+  const before = area.view();
+  /** What was in the middle of the window, to come back to it. */
+  const home = marksFrom(area, before.scrollTop + before.height / 2);
+  const styles = createStyleChanges();
+  const shield = createPointerShield();
+  const layers = createLayers(area, styles);
+  const settle = createSettle(shield.without);
+  const letGo = holdStill();
+  let seam: Seam = { below: home, above: [], last: [] };
+  /** The one at the end of this screen, as it was right before the screenshot. */
+  let next = seam;
+  let screen = 0;
+  let replaced = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const movedAt = ({ below, above, last }: Seam, findings = findMarks(area, below)): number =>
+    shiftOf(findings, findMarks(area, above), findMarks(area, last));
+
+  const look = (): PageView => {
+    const findings = findMarks(area, seam.below);
+    replaced ||= navigation.currentEntry?.key !== entry && isAllNew(findings);
     return {
-      left,
-      top,
-      width: Math.max(0, Math.min(right, inside.width) - left),
-      height,
-      scrollTop: scroller.scrollTop * ratio,
-      // Less the rows that stay beyond the window's edges however far the area is scrolled.
-      scrollHeight: (scroller.scrollHeight - scroller.clientHeight) * ratio + height,
-      elements,
-      windowState,
+      ...inShownWindow(area.view()),
+      // The first screen begins at the top, wherever that is.
+      moved: screen === 0 ? 0 : movedAt(seam, findings),
+      movedBelow: 0,
+      elements: document.getElementsByTagName('*').length,
+      pictures: picturesHeight(),
+      windowState: [
+        shown.innerWidth,
+        shown.innerHeight,
+        shown.devicePixelRatio,
+        shown.visualViewport?.scale ?? 1,
+      ].join(' '),
+      replaced,
     };
   };
 
-  const placeOf = (state: State, element: HTMLElement): Place => {
-    let laid = 0;
-    for (let box: Element | null = element; box instanceof HTMLElement; box = box.offsetParent) {
-      laid += box.offsetTop;
+  /** After every wait: a page that comes back from the back/forward cache goes on where it was. */
+  const goOn = (): void => {
+    if (current !== capture) {
+      throw new Error('put back meanwhile');
     }
-    const { top, scrollTop } = look(state);
-    return {
-      laid: laid * ratioOf(state),
-      drawn: element.getBoundingClientRect().top - top + scrollTop,
-    };
   };
 
-  /** Trusted only when the layout and the drawing agree: a parallax effect moves one of them. */
-  const moved = (state: State): number => {
-    const { anchor } = state;
-    if (anchor === undefined || !anchor.element.isConnected) {
-      return 0;
+  const goTo = async (target: PageTarget, isSettled: boolean): Promise<void> => {
+    const scroll = async (): Promise<void> => {
+      area.scrollTo(target.top + look().moved);
+      await painted();
+      goOn();
+    };
+    await scroll();
+    // Again after every change, which can move the content or wake the page's own scripts.
+    for (let i = 0; i < 3 && layers.arrange(target.screen, isSettled); i += 1) {
+      await scroll();
     }
-    const now = placeOf(state, anchor.element);
-    const shift = now.drawn - anchor.drawn;
-    if (Math.abs(shift - (now.laid - anchor.laid)) > 1) {
-      return 0;
-    }
-    // In the units Chrome lays out in: in a scaled app, positions are off by a millionth or so.
-    return Math.round(shift * 64) / 64;
   };
 
-  if (step === 'prepare') {
-    if (document.contentType === 'application/pdf') {
-      return { ok: false, reason: 'pdf' } as const;
+  /** Where every box was that this capture scrolls. */
+  const scrolled = new Map<Element, { left: number; top: number }>();
+  const remember = (box: Element): void => {
+    if (!scrolled.has(box)) {
+      scrolled.set(box, { left: box.scrollLeft, top: box.scrollTop });
     }
-    // A screenshot shows only the part a trackpad pinch zoomed into, and nothing can undo that.
-    if ((window.visualViewport?.scale ?? 1) > 1.01) {
-      return { ok: false, reason: 'zoomed' } as const;
-    }
-    const html = document.documentElement;
-    const root = document.scrollingElement ?? html;
-    // The html element, but the body in quirks mode (no doctype), where the html element measures
-    // its whole content.
-    const viewport =
-      document.compatMode === 'BackCompat' && document.body !== null ? document.body : html;
-    const windowX = window.scrollX;
-    const windowY = window.scrollY;
-    /** Where every other box this capture scrolls was. */
-    const scrolled = new Map<Element, { left: number; top: number }>();
-    const state: State = {
-      scroller: root,
-      documentScrolls: true,
-      viewport,
-      frame: new Set(),
-      startX: windowX,
-      screen: 0,
-      anchor: undefined,
-      changes: new Map(),
-      waitedFor: new WeakSet(),
-      timer: undefined,
-      putBack: () => {
-        clearTimeout(state.timer);
-        window.removeEventListener('pagehide', state.putBack);
-        holder[KEY] = undefined;
-        for (const [element, { before, after, was }] of state.changes) {
-          if (element.getAttribute('style') === after) {
-            if (before === null) {
-              element.removeAttribute('style');
-            } else {
-              element.style.cssText = before;
-            }
-            continue;
-          }
-          for (const [property, { value, priority }] of was) {
-            // One that the page has set itself meanwhile stays as the page wants it.
-            if (element.style.getPropertyPriority(property) !== 'important') {
-              continue;
-            }
-            if (value === '') {
-              element.style.removeProperty(property);
-            } else {
-              element.style.setProperty(property, value, priority);
-            }
-          }
-        }
-        for (const [box, was] of scrolled) {
-          box.scrollTo({ ...was, behavior: 'instant' });
-        }
-        window.scrollTo({ left: windowX, top: windowY, behavior: 'instant' });
-      },
-    };
-    holder[KEY] = state;
-    window.addEventListener('pagehide', state.putBack);
-    state.timer = setTimeout(state.putBack, limits.abandonedMs);
+  };
 
-    const elements = everyElement();
-    // Such a section has an estimated height until it comes near the window, so the page would
-    // change its length with every screen.
-    const estimated = elements.filter(
-      (element) => getComputedStyle(element).getPropertyValue('content-visibility') === 'auto',
-    );
-    for (const element of estimated) {
-      if (isStyled(element)) {
-        change(state, element, { 'content-visibility': 'visible' });
+  /**
+   * The end of a box can be below the window (a header above a list as tall as the window), and is
+   * seen only when what is around it scrolls the little it can.
+   */
+  const bringUp = (element: Element): void => {
+    const { defaultView, scrollingElement } = element.ownerDocument;
+    if (scrollingElement !== null) {
+      remember(scrollingElement);
+      scrollingElement.scrollTo({ left: 0, top: 0, behavior: 'instant' });
+    }
+    for (let box = boxAround(element); box !== null; box = boxAround(box)) {
+      const { top, bottom } = element.getBoundingClientRect();
+      const below = Math.min(top, bottom - heightOf(defaultView ?? window));
+      if (below >= 1) {
+        remember(box);
+        box.scrollBy({ top: below, behavior: 'instant' });
       }
     }
+  };
 
-    // An app scrolls inside an element, while its document has next to nothing to scroll. That is
-    // most of the window's height, often between other columns; a box with a scrollbar on a page
-    // that fits the window is lower.
-    const spare = root.scrollHeight - viewport.clientHeight;
-    if (spare <= viewport.clientHeight / 2) {
-      let largest = 0;
-      for (const element of elements) {
-        if (
-          element === root ||
-          !(element instanceof HTMLElement) ||
-          element.scrollHeight - element.clientHeight <= Math.max(1, spare) ||
-          !['auto', 'scroll', 'overlay'].includes(getComputedStyle(element).overflowY)
-        ) {
-          continue;
-        }
-        const rect = element.getBoundingClientRect();
-        const width = Math.min(rect.right, window.innerWidth) - Math.max(rect.left, 0);
-        const height = Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0);
-        if (
-          width >= window.innerWidth / 3 &&
-          height >= window.innerHeight * 0.6 &&
-          width * height >= largest
-        ) {
-          largest = width * height;
-          state.scroller = element;
-          state.documentScrolls = false;
-        }
+  /**
+   * The page can have got longer above: back to what was there, not to a number. From the very top
+   * there is nothing above; Chrome does not follow the content there either.
+   */
+  let shift = 0;
+  const goHome = (): void => {
+    const now = before.scrollTop < 1 ? 0 : shiftOf(findMarks(area, home));
+    if (now !== shift) {
+      shift = now;
+      area.scrollTo(before.scrollTop + shift);
+    }
+  };
+
+  const putBack = (): void => {
+    clearTimeout(timer);
+    for (const event of LEAVING) {
+      window.removeEventListener(event, putBack);
+    }
+    current = undefined;
+    letGo();
+    shield.lower();
+    styles.putBack();
+    if (replaced) {
+      return; // the other page stands where it wants to
+    }
+    for (const [box, was] of scrolled) {
+      box.scrollTo({ ...was, behavior: 'instant' });
+    }
+    goHome();
+  };
+
+  /** No step for that long: the worker was stopped. */
+  const waitForNext = (): void => {
+    clearTimeout(timer);
+    timer = setTimeout(() => void capture.restore(), POLICY.capture.abandonedMs);
+  };
+
+  const capture: PageCapture = {
+    async scroll(target) {
+      waitForNext();
+      if (screen !== target.screen) {
+        look(); // at the marks of the screen before, for the last time
+        screen = target.screen;
+        seam = next;
+        // The first screen stays as the person had it, an open menu under the pointer included.
+        shield.raise();
       }
-    }
-    const { scroller, documentScrolls } = state;
-    for (let box: Element | null = scroller; box !== null; box = around(box)) {
-      state.frame.add(box);
-    }
-    state.frame.add(html);
-    if (document.body !== null) {
-      state.frame.add(document.body);
-    }
-
-    // Smooth scrolling would animate every step, and a snapping page stops elsewhere than asked.
-    const scrolling = documentScrolls ? html : scroller;
-    if (isStyled(scrolling)) {
-      change(state, scrolling, { 'scroll-behavior': 'auto', 'scroll-snap-type': 'none' });
-    }
-    if (documentScrolls && document.body !== null) {
-      change(state, document.body, { 'scroll-behavior': 'auto', 'scroll-snap-type': 'none' });
-    }
-
-    // An overlay scrollbar takes no room, so hiding it moves nothing; a classic one takes room
-    // and is cut off instead (the measured width leaves it out).
-    if (scrolling instanceof HTMLElement) {
-      const style = getComputedStyle(scrolling);
-      const borders = parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
-      const gutter = documentScrolls
-        ? window.innerWidth - viewport.clientWidth
-        : scrolling.offsetWidth - borders - scrolling.clientWidth;
-      if (gutter <= 0) {
-        change(state, scrolling, { 'scrollbar-width': 'none' });
+      await goTo(target, false);
+      return look();
+    },
+    async ready(target) {
+      waitForNext();
+      await settle();
+      goOn();
+      await goTo(target, true);
+      if (screen === 0) {
+        // What the looks at the layers changed for a moment makes Chrome draw the pictures anew.
+        await painted();
+        goOn();
       }
-    }
-
-    if (!documentScrolls) {
-      scrolled.set(scroller, { left: scroller.scrollLeft, top: scroller.scrollTop });
-      state.startX = scroller.scrollLeft;
-      // The area can reach below the window (a header above a list as tall as the window), and its
-      // end is seen only when what is around it scrolls the little it can.
-      window.scrollTo({ left: 0, top: 0, behavior: 'instant' });
-      for (let box = around(scroller); box !== null; box = around(box)) {
-        const { top, bottom } = scroller.getBoundingClientRect();
-        const below = Math.min(top, bottom - window.innerHeight);
-        if (below > 0) {
-          scrolled.set(box, { left: box.scrollLeft, top: box.scrollTop });
-          box.scrollBy({ top: below, behavior: 'instant' });
-        }
+      const view = look();
+      const end = shownFrame(target.seam + view.moved, view)?.end;
+      if (end !== undefined) {
+        next = shield.without(() => ({
+          below: marksFrom(area, end),
+          above: marksFrom(area, end, 'up'),
+          last: lastMark(area),
+        }));
       }
+      return view;
+    },
+    check() {
+      waitForNext();
+      return { ...look(), movedBelow: movedAt(next) };
+    },
+    async restore() {
+      putBack();
+      // Heights that are only estimated are so again once this is drawn.
+      for (let i = 0; i < 3 && !replaced; i += 1) {
+        await painted();
+        goHome();
+      }
+    },
+  };
+
+  current = capture;
+  for (const event of LEAVING) {
+    window.addEventListener(event, putBack);
+  }
+  waitForNext();
+
+  try {
+    remember(scroller);
+    showEstimated(styles);
+    stopOwnScrolling(area, styles);
+    if (!area.documentScrolls) {
+      squareOff(area, styles);
+      bringUp(scroller);
+    }
+    if (window.frameElement !== null) {
+      bringUp(window.frameElement);
     }
     return {
       ok: true,
-      view: { ...look(state), moved: 0 },
-      innerWidth: window.innerWidth,
-      devicePixelRatio: window.devicePixelRatio,
-      url: location.href,
-      title: document.title,
+      view: look(),
+      innerWidth: shown.innerWidth,
+      devicePixelRatio: shown.devicePixelRatio,
+      url: shown.location.href,
+      title: shown.document.title,
     };
+  } catch (err) {
+    putBack(); // the worker asks for that only once this has answered
+    throw err;
   }
+}
 
-  // step === 'scroll' || step === 'ready'
-  const state = holder[KEY];
-  if (state === undefined) {
-    // Another document, or one that was put back: Chrome hands this over as an empty result.
+/**
+ * Waits as long as the page can be seen, and answers nothing after that: Chrome runs the timers of
+ * a hidden page once a second at most, and none of one it keeps in the back/forward cache.
+ */
+async function whileInSight<T>(work: T | Promise<T>): Promise<T | undefined> {
+  const done = new AbortController();
+  const outOfSight = new Promise<undefined>((resolve) => {
+    const look = (): void => {
+      if (document.visibilityState === 'hidden') {
+        resolve(undefined);
+      }
+    };
+    look();
+    document.addEventListener('visibilitychange', look, { signal: done.signal });
+  });
+  return Promise.race([outOfSight, work]).finally(() => {
+    done.abort();
+  });
+}
+
+/** Runs one step; what it does is with `PageStep`. */
+export async function runPageStep(
+  step: PageStep,
+  target: PageTarget,
+): Promise<number | PrepareResult | PageView | boolean | undefined> {
+  if (step === 'claim') {
+    return rowsToScroll();
+  }
+  const prepared = current;
+  if (step === 'restore') {
+    await whileInSight(prepared?.restore());
+    return prepared !== undefined;
+  }
+  if (step === 'prepare') {
+    // A capture that was cut short may have left its changes.
+    await whileInSight(prepared?.restore());
+    return prepare();
+  }
+  if (prepared === undefined) {
+    // It was put back meanwhile: Chrome hands this over as an empty result.
     throw new Error('capture state lost');
   }
-  clearTimeout(state.timer);
-  state.timer = setTimeout(state.putBack, limits.abandonedMs);
-
-  /** Whether a fixed element scrolls like the rest: it does inside a transformed box. */
-  const scrollsAlong = (element: Styled): boolean => {
-    let box = element instanceof HTMLElement ? element.offsetParent : null;
-    while (box !== null && box !== state.scroller) {
-      box = around(box);
-    }
-    return box !== null;
-  };
-
-  /** The element at a content row that is on screen now, and where it is. */
-  const anchorAt = (row: number): State['anchor'] => {
-    const { left, top, width, scrollTop } = look(state);
-    for (const element of document.elementsFromPoint(left + width / 2, top + row - scrollTop)) {
-      if (!(element instanceof HTMLElement) || state.frame.has(element)) {
-        continue;
-      }
-      let box: Element | null = element;
-      while (box !== null && box !== state.scroller && getComputedStyle(box).position !== 'fixed') {
-        box = around(box);
-      }
-      if (box === state.scroller) {
-        return { element, ...placeOf(state, element) };
-      }
-    }
-    return undefined;
-  };
-
-  // Two animation frames: the first runs before the new position is painted, the second after.
-  // A timer stands in when frames do not come (a tab Chrome throttles).
-  const painted = (): Promise<void> =>
-    new Promise((resolve) => {
-      const timer = setTimeout(resolve, 250);
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          clearTimeout(timer);
-          resolve();
-        });
-      });
-    });
-
-  const scroll = async (): Promise<void> => {
-    const top = (target.top + moved(state)) / ratioOf(state);
-    if (state.documentScrolls) {
-      window.scrollTo({ left: state.startX, top, behavior: 'instant' });
-    } else {
-      state.scroller.scrollTo({ left: state.startX, top, behavior: 'instant' });
-    }
-    await painted();
-  };
-
-  /** Takes what stays in the window out of the way; true when there was something new. */
-  const clear = (): boolean => {
-    const sticky: Styled[] = [];
-    const fixed: Styled[] = [];
-    // Looked at on every screen: many a header turns fixed only once the page has scrolled.
-    for (const element of everyElement()) {
-      if (!isStyled(element) || state.frame.has(element)) {
-        continue;
-      }
-      const style = getComputedStyle(element);
-      if (style.position === 'sticky') {
-        sticky.push(element);
-      } else if (
-        // The first screen shows them. A page's background is one too, behind everything.
-        target.screen > 0 &&
-        style.position === 'fixed' &&
-        style.opacity !== '0' &&
-        !(Number(style.zIndex) < 0) &&
-        !scrollsAlong(element)
-      ) {
-        fixed.push(element);
-      }
-    }
-    for (const element of sticky) {
-      // Unstuck rather than hidden: a relative box with no offset takes exactly the room the
-      // sticky one took (so nothing moves) and keeps being the containing block of what is inside
-      // it, but stays at its own place, where the screen that shows that place has it.
-      change(state, element, {
-        position: 'relative',
-        top: 'auto',
-        right: 'auto',
-        bottom: 'auto',
-        left: 'auto',
-      });
-    }
-    for (const element of fixed) {
-      // Not `visibility`: a visible child would still show, and a field inside lose the focus.
-      change(state, element, { transition: 'none', opacity: '0' });
-    }
-    return sticky.length + fixed.length > 0;
-  };
-
-  const inView = (element: Element): boolean => {
-    const rect = element.getBoundingClientRect();
-    return (
-      rect.bottom > 0 &&
-      rect.right > 0 &&
-      rect.top < window.innerHeight &&
-      rect.left < window.innerWidth
-    );
-  };
-
-  /** Pictures on this screen that are still on their way, then what is fading in. */
-  const settle = async (): Promise<void> => {
-    const until = performance.now() + limits.lateMs;
-    const atMostUntilThen = async (all: Promise<unknown>[]): Promise<void> => {
-      await Promise.race([
-        Promise.allSettled(all),
-        new Promise((resolve) => {
-          setTimeout(resolve, Math.max(0, until - performance.now()));
-        }),
-      ]);
-      await painted();
-    };
-    const pictures = everyElement().filter(
-      (element): element is HTMLImageElement =>
-        element instanceof HTMLImageElement &&
-        !element.complete &&
-        !state.waitedFor.has(element) &&
-        inView(element),
-    );
-    if (pictures.length > 0) {
-      for (const picture of pictures) {
-        state.waitedFor.add(picture); // once: one that never comes must not hold up every screen
-      }
-      await atMostUntilThen(pictures.map((picture) => picture.decode()));
-    }
-    const fading = document.getAnimations().filter((animation) => {
-      const { effect, currentTime, playbackRate, playState } = animation;
-      if (playState !== 'running' || !(effect instanceof KeyframeEffect)) {
-        return false;
-      }
-      // One that goes on for longer, or for ever, is no fade.
-      const left =
-        (Number(effect.getComputedTiming().endTime) - Number(currentTime)) / playbackRate;
-      return left > 0 && left <= limits.lateMs && effect.target !== null && inView(effect.target);
-    });
-    if (fading.length > 0) {
-      await atMostUntilThen(fading.map((animation) => animation.finished));
-    }
-  };
-
-  if (state.screen !== target.screen) {
-    state.screen = target.screen;
-    state.anchor = anchorAt(target.seam);
-  }
-  if (step === 'ready') {
-    await settle();
-  }
-  await scroll();
-  if (clear()) {
-    await scroll();
-  }
-  return { ...look(state), moved: moved(state) };
+  return whileInSight(prepared[step](target));
 }

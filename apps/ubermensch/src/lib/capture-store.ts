@@ -62,14 +62,13 @@ export function isCaptureRecord(value: unknown): value is CaptureRecord {
   }
   const parts: unknown = Reflect.get(value, 'parts');
   const heights: unknown = Reflect.get(value, 'heights');
-  const cutAfter: unknown = Reflect.get(value, 'cutAfter');
   return (
     typeof Reflect.get(value, 'id') === 'string' &&
     typeof Reflect.get(value, 'title') === 'string' &&
     typeof Reflect.get(value, 'url') === 'string' &&
     typeof Reflect.get(value, 'capturedAt') === 'number' &&
     typeof Reflect.get(value, 'width') === 'number' &&
-    (cutAfter === undefined || typeof cutAfter === 'number') &&
+    typeof Reflect.get(value, 'isCut') === 'boolean' &&
     Array.isArray(parts) &&
     parts.length > 0 &&
     parts.every((part) => part instanceof Blob) &&

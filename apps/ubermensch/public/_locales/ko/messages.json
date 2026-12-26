@@ -136,7 +136,7 @@
     "message": "이 컴퓨터의 파일을 캡처하려면 chrome://extensions에서 Übermensch의 \"파일 URL에 대한 액세스 허용\"을 켜세요."
   },
   "captureErrorIncognito": {
-    "message": "시크릿 탭은 캡처할 수 없습니다. 스크린샷이 시크릿 모드 밖에 저장되기 때문입니다."
+    "message": "시크릿 탭은 캡처할 수 없습니다. 스크린샷이 시크릿 모드 밖에 남기 때문입니다."
   },
   "captureErrorPdf": {
     "message": "PDF는 전체 페이지로 캡처할 수 없습니다."
@@ -145,16 +145,13 @@
     "message": "두 손가락으로 확대한 페이지입니다. 원래 크기로 되돌린 뒤 다시 캡처하세요."
   },
   "captureErrorInterrupted": {
-    "message": "캡처가 중단되었습니다. 탭이 바뀌었거나 닫혔거나 새로고침되었거나, 크기가 바뀌었거나, 다른 페이지로 이동했습니다."
+    "message": "페이지나 탭, 창이 바뀌어 캡처가 중단되었습니다. 다시 시도하고, 끝날 때까지 페이지를 그대로 앞에 두세요."
   },
   "captureErrorFailed": {
     "message": "페이지를 캡처하지 못했습니다."
   },
   "previewHeading": {
     "message": "전체 페이지 스크린샷"
-  },
-  "previewDocTitle": {
-    "message": "스크린샷: $1"
   },
   "previewLoading": {
     "message": "스크린샷을 불러오는 중..."
@@ -172,7 +169,7 @@
     "message": "페이지가 이미지 한 장에 담기에는 너무 길어서 위에서 아래로 $1장으로 나누었습니다."
   },
   "previewTruncated": {
-    "message": "처음 $1화면만 캡처했습니다. 페이지가 매우 길거나 내용을 계속 더 불러오기 때문입니다."
+    "message": "페이지의 윗부분만 캡처했습니다. 페이지가 매우 길거나, 내용을 계속 더 불러오거나, 캡처하는 동안 바뀌었거나, 더 스크롤되지 않았기 때문입니다."
   },
   "previewLocalNote": {
     "message": "이 기기의 이 탭에만 보관되며, 탭을 닫거나 새로고침하면 사라집니다."

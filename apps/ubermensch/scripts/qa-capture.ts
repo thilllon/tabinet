@@ -11,9 +11,10 @@
  * the screenshot gone, and nothing of it was stored).
  * Then the layouts a page can scroll in: no doctype (quirks mode), an app in a fixed frame that
  * scrolls inside, and a body that scrolls instead of the document; a chrome:// page must be
- * refused with the `!` badge; and the pages of scripts/capture-cases.ts, compared row by row at
+ * refused with the `!` badge; and the pages of scripts/capture-cases-*.ts, compared row by row at
  * device scale 1 and 1.25 and at other steps of Chrome's zoom menu, there with scrollbars that take
- * room; and the captures that must stop half way.
+ * room; and the captures that must stop half way, one of them in a Chrome without Playwright
+ * (scripts/capture-hidden-window.ts). It takes about four minutes, in `BROWSERS` side by side.
  *
  * What this cannot check: the shipped build has no `<all_urls>`, only `activeTab`, which Chrome
  * grants on a real shortcut or menu click. The `captureBare` hook hands the capture a tab without
@@ -31,17 +32,25 @@ import path from 'node:path';
 import type { BrowserContext, Page, Worker } from '@playwright/test';
 
 import { buildE2e, type ExtensionBrowser, launchWithExtension } from './browser';
-import {
-  bandColor,
-  bands,
-  type CaptureCase,
-  CASES,
-  type Rgb,
-  STOPPED,
-  STOPPED_PAGE,
-} from './capture-cases';
+import { bandColor, bands, type CaptureCase, type Column, type Rgb } from './capture-case';
+import { AREA_CASES } from './capture-cases-areas';
+import { CHANGE_CASES } from './capture-cases-changes';
+import { LAYER_CASES } from './capture-cases-layers';
+import { MOVE_CASES } from './capture-cases-moves';
+import { PART_CASES } from './capture-cases-parts';
+import { SCRIPT_CASES } from './capture-cases-scripts';
+import { STOPPED_CASES, STOPPED_PAGE, WAITING_PAGE } from './capture-cases-stopped';
+import { checkHiddenWindow } from './capture-hidden-window';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
+const CASES = [
+  ...LAYER_CASES,
+  ...PART_CASES,
+  ...AREA_CASES,
+  ...CHANGE_CASES,
+  ...MOVE_CASES,
+  ...SCRIPT_CASES,
+];
 // A whole number of device rows at every scale checked (x 1.25 = 1540), so it can be restored exactly.
 const START_SCROLL = 1232;
 
@@ -50,6 +59,8 @@ type Rgba = [number, number, number, number];
 /** Steps of Chrome's zoom menu that make the window no whole number of CSS pixels. */
 const ZOOMS = [0.67, 1.1, 1.5, 0.9, 1.75];
 const SCROLLBAR: Rgb = [1, 2, 3];
+/** How many browsers at once: a capture mostly waits, for Chrome allows two screenshots a second. */
+const BROWSERS = 8;
 
 let failures = 0;
 function check(name: string, ok: boolean, detail = ''): void {
@@ -70,6 +81,7 @@ const VARIANTS: Record<string, string> = {
     #sc{position:fixed;top:50px;bottom:0;left:0;right:0;overflow:auto}
   </style></head><body><div id="bar"></div><div id="sc">${bands(40)}</div></body></html>`,
   '/stopped.html': STOPPED_PAGE,
+  '/waiting.html': WAITING_PAGE,
   // The body scrolls, the document does not.
   '/body-scroll.html': `<!doctype html><html><head><title>Body scroller</title><style>
     html{overflow:hidden;height:100%}
@@ -80,17 +92,27 @@ const VARIANTS: Record<string, string> = {
 function serveFixtures(): Promise<{ origin: string; close: () => void }> {
   const longPage = readFileSync(path.join(ROOT, 'scripts/fixtures/long-page.html'));
   const server = createServer((request, response) => {
-    const { pathname } = new URL(request.url ?? '/', 'http://localhost');
+    const { pathname, search } = new URL(request.url ?? '/', 'http://localhost');
     if (pathname === '/never.svg') {
       return; // a picture whose server does not answer
     }
+    if (pathname === '/never.html') {
+      response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      response.flushHeaders(); // and a page that begins and never goes on
+      return;
+    }
     if (pathname === '/late.svg') {
-      setTimeout(() => {
-        response.writeHead(200, { 'content-type': 'image/svg+xml' });
-        response.end(
-          '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300"><rect width="600" height="300" fill="#f00"/></svg>',
-        );
-      }, 500);
+      // A number of milliseconds after the question mark, or any other to tell pictures apart.
+      const wanted = Number(search.slice(1));
+      setTimeout(
+        () => {
+          response.writeHead(200, { 'content-type': 'image/svg+xml' });
+          response.end(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300"><rect width="600" height="300" fill="#f00"/></svg>',
+          );
+        },
+        Math.max(500, wanted),
+      );
       return;
     }
     const [, kind, index] = pathname.split('/');
@@ -129,22 +151,23 @@ async function capture(
   url: string,
   hook: 'capture' | 'captureBare' = 'capture',
 ): Promise<Page> {
-  const previewOpened = context.waitForEvent('page', { timeout: 60_000 });
-  await worker.evaluate(
-    async ({ pageUrl, name }) => {
-      const [tab] = await chrome.tabs.query({ url: pageUrl });
-      if (tab?.id === undefined) {
-        throw new Error('fixture tab not found');
-      }
-      const hooks = Reflect.get(globalThis, '__ubermenschE2e') as Record<
-        string,
-        (tabId: number) => Promise<void>
-      >;
-      await hooks[name]?.(tab.id);
-    },
-    { pageUrl: url, name: hook },
-  );
-  const preview = await previewOpened;
+  const [preview] = await Promise.all([
+    context.waitForEvent('page', { timeout: 60_000 }),
+    worker.evaluate(
+      async ({ pageUrl, name }) => {
+        const [tab] = await chrome.tabs.query({ url: pageUrl });
+        if (tab?.id === undefined) {
+          throw new Error('fixture tab not found');
+        }
+        const hooks = Reflect.get(globalThis, '__ubermenschE2e') as Record<
+          string,
+          (tabId: number) => Promise<void>
+        >;
+        await hooks[name]?.(tab.id);
+      },
+      { pageUrl: url, name: hook },
+    ),
+  ]);
   await preview.waitForLoadState('domcontentloaded');
   return preview;
 }
@@ -450,20 +473,28 @@ async function checkVariants(
 }
 
 /** Where the image first differs from what it should show; empty when every row is right. */
-function firstDifference(column: Rgba[], wanted: CaptureCase, view: number, scale: number): string {
+function firstDifference(
+  shown: Rgba[],
+  shows: Column,
+  wanted: CaptureCase,
+  view: number,
+  scale: number,
+): string {
+  const { mayShow } = wanted;
+  const column = mayShow === undefined ? shown : shown.filter((rgb) => !near(rgb, mayShow));
   let edge = 0;
-  for (const [rows, colour] of wanted.shows(view)) {
+  for (const [rows, colour] of shows(view)) {
     // A row that an edge runs through at a fractional scale may show either colour.
     const blend = wanted.soft === true ? 1 : 0;
     const from = Math.ceil(edge * scale) + blend;
     edge += rows;
     for (let row = from; row < Math.floor(edge * scale) - blend; row += 1) {
-      const shown = column[row];
-      if (shown === undefined) {
-        return wanted.endless === true ? '' : `only ${column.length} rows, no ${colour.join()}`;
+      const found = column[row];
+      if (found === undefined) {
+        return wanted.isCut === true ? '' : `only ${column.length} rows, no ${colour.join()}`;
       }
-      if (!near(shown, colour)) {
-        return `row ${row} of ${column.length} is ${shown.join()}, not ${colour.join()}`;
+      if (!near(found, colour)) {
+        return `row ${row} of ${column.length} is ${found.join()}, not ${colour.join()}`;
       }
     }
   }
@@ -475,8 +506,9 @@ function firstDifference(column: Rgba[], wanted: CaptureCase, view: number, scal
 function leftBehind(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const roots = [document, ...((Reflect.get(window, 'roots') as ShadowRoot[] | undefined) ?? [])];
+    const changed = '[style*="important"], [data-ubermensch-part]';
     return roots
-      .flatMap((root) => Array.from(root.querySelectorAll('[style*="important"]')))
+      .flatMap((root) => Array.from(root.querySelectorAll(changed)))
       .map((element) => `${element.localName}: ${element.getAttribute('style')}`);
   });
 }
@@ -493,57 +525,62 @@ async function checkCase(
   await page.waitForFunction(() => document.querySelector('script') !== null);
   if (scrollbars) {
     await page.addStyleTag({
-      content: `::-webkit-scrollbar{width:15px;background:rgb(${SCROLLBAR.join()})}`,
+      content: `::-webkit-scrollbar{width:15px;height:15px;background:rgb(${SCROLLBAR.join()})}`,
     });
   }
+  await wanted.before?.(page);
+  const place = (): Promise<unknown> => page.evaluate(wanted.same ?? 'scrollY');
+  const placeBefore = await place();
   const started = Date.now();
-  const preview = await capture(context, worker, url);
+  const captured = capture(context, worker, url);
+  await wanted.during?.(page);
+  const preview = await captured;
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
   await preview.getByRole('button', { name: /^Download/ }).waitFor({ timeout: 10_000 });
   const note = await preview.getByRole('note').allInnerTexts();
-  const { column } = await measureLast(worker, wanted.at);
+  const columns = await Promise.all(
+    [wanted, ...(wanted.beside === undefined ? [] : [wanted.beside])].map(
+      async ({ at, shows }) => ({ shows, column: (await measureLast(worker, at)).column }),
+    ),
+  );
   const edge = scrollbars ? (await measureLast(worker, 0.9999)).column : [];
   await preview.close();
   const [view, ratio] = await page.evaluate(
     () => [window.visualViewport?.height ?? 0, window.devicePixelRatio] as const,
   );
   const scale = Number(ratio.toFixed(4)); // 1.1, which the page knows as a 32-bit number
-  const wrong = firstDifference(column, wanted, view, scale);
+  const wrong = columns
+    .map(({ column, shows }) => firstDifference(column, shows, wanted, view, scale))
+    .filter((difference) => difference !== '')
+    .join('; beside it: ');
   const label = `${wanted.name} at scale ${scale}`;
   check(`${label}: every row (${seconds} s)`, wrong === '', wrong);
   if (scrollbars) {
     const shown = edge.filter((rgb) => near(rgb, SCROLLBAR)).length;
     check(`${label}: no scrollbar`, shown === 0, `${shown} rows`);
   }
-  const cut = note.some((text) => text.startsWith('Only the first'));
-  check(`${label}: says so when it is cut`, cut === (wanted.endless === true), note.join());
+  const isCut = note.some((text) => text.startsWith('Only the top part'));
+  check(`${label}: says so when it is cut`, isCut === (wanted.isCut === true), note.join());
   const left = await leftBehind(page);
-  const top = await page.evaluate(() => window.scrollY);
+  const placeAfter = await place();
   check(
     `${label}: the page is as it was`,
-    left.length === 0 && top === 0,
-    `${left.join('; ')} at ${top}`,
+    left.length === 0 && placeAfter === placeBefore,
+    `${left.join('; ')} at ${String(placeAfter)}, before ${String(placeBefore)}`,
   );
 }
 
 /** Captures that must stop, each with its reason on the icon and the page as it was. */
 async function checkStopped({ context, worker }: ExtensionBrowser, page: Page, origin: string) {
   const url = `${origin}/stopped.html`;
-  for (const { name, reason, when, happens } of STOPPED) {
+  for (const { name, reason, when, happens } of STOPPED_CASES) {
     await page.goto(url);
     const tabId = await worker.evaluate(async (pageUrl) => {
       const [tab] = await chrome.tabs.query({ url: pageUrl });
       return tab?.id ?? -1;
     }, url);
-    const setZoom = (factor: number): Promise<void> =>
-      worker.evaluate(
-        async ([id, zoom]) => {
-          await chrome.tabs.setZoom(id, zoom);
-        },
-        [tabId, factor] as const,
-      );
     if (when === 'before') {
-      await happens(page, setZoom);
+      await happens(page, worker, tabId);
     }
     const ended = worker.evaluate(async (id) => {
       const hook = Reflect.get(globalThis, '__ubermenschE2e') as {
@@ -557,7 +594,7 @@ async function checkStopped({ context, worker }: ExtensionBrowser, page: Page, o
     }, tabId);
     if (when === 'during') {
       await page.waitForTimeout(1200);
-      await happens(page, setZoom);
+      await happens(page, worker, tabId);
     }
     const badge = await ended;
     const previews = context.pages().filter((other) => other.url().includes('/capture.html'));
@@ -568,48 +605,77 @@ async function checkStopped({ context, worker }: ExtensionBrowser, page: Page, o
     );
     const left = await leftBehind(page);
     check(`${name}: the page is as it was`, left.length === 0, left.join('; '));
-    await setZoom(1);
+    await worker.evaluate((id) => chrome.tabs.setZoom(id, 1), tabId);
+    for (const other of context.pages().filter((one) => one !== page)) {
+      await other.close();
+    }
+    await page.bringToFront();
   }
 }
 
-/** A page left half way and gone back to: Chrome shows it as it was left, without loading it. */
+/** Everything a capture could leave in a page, to compare it with how it was. */
+function wholePage(page: Page): Promise<string> {
+  return page.evaluate(() =>
+    [window.scrollY, document.adoptedStyleSheets.length, document.documentElement.outerHTML].join(
+      '\n',
+    ),
+  );
+}
+
+/**
+ * A page left half way and gone back to: Chrome shows it as it was left, without loading it. Once
+ * while it is scrolled, and once while a step waits in it, which must neither hold up the capture
+ * nor go on when the page is back.
+ */
 async function checkBack({ worker }: ExtensionBrowser, page: Page, origin: string): Promise<void> {
-  const url = `${origin}/stopped.html`;
-  await page.goto(url);
-  await page.evaluate(() => {
-    addEventListener('pageshow', (event) => {
-      Reflect.set(window, 'kept', event.persisted);
+  for (const { name, route, after } of [
+    { name: 'half way', route: '/stopped.html', after: 100 },
+    { name: 'while it waited for a picture', route: '/waiting.html', after: 1400 },
+  ]) {
+    const url = `${origin}${route}`;
+    await page.goto(url, { waitUntil: 'commit' });
+    await page.waitForFunction(() => document.querySelectorAll('.band').length === 40);
+    await page.evaluate(() => {
+      addEventListener('pageshow', (event) => {
+        Reflect.set(window, 'kept', event.persisted);
+      });
     });
-  });
-  const ended = worker.evaluate(async (pageUrl) => {
-    const [tab] = await chrome.tabs.query({ url: pageUrl });
-    const hook = Reflect.get(globalThis, '__ubermenschE2e') as {
-      capture: (tab: number) => Promise<void>;
-    };
-    await hook.capture(tab?.id ?? -1);
-  }, url);
-  await page.waitForFunction(() => window.scrollY > 0);
-  await page.waitForTimeout(100);
-  const changed = await leftBehind(page);
-  await page.evaluate(
-    (other) => {
-      location.href = other;
-    },
-    `${origin.replace('127.0.0.1', 'localhost')}/other.html`,
-  );
-  await ended;
-  await page.evaluate(() => {
-    history.back();
-  });
-  await page.waitForURL(url, { waitUntil: 'commit' });
-  await page.waitForFunction(() => Reflect.get(window, 'kept') !== undefined);
-  const kept = await page.evaluate(() => Reflect.get(window, 'kept') === true);
-  const left = await leftBehind(page);
-  check(
-    'Back to a page that was left half way shows it as it was',
-    changed.length > 0 && kept && left.length === 0,
-    JSON.stringify({ changed: changed.length, kept, left }),
-  );
+    const before = await wholePage(page);
+    const ended = worker.evaluate(async (pageUrl) => {
+      const [tab] = await chrome.tabs.query({ url: pageUrl });
+      const hook = Reflect.get(globalThis, '__ubermenschE2e') as {
+        capture: (tab: number) => Promise<void>;
+      };
+      await hook.capture(tab?.id ?? -1);
+    }, url);
+    await page.waitForFunction(() => window.scrollY > 0);
+    await page.waitForTimeout(after);
+    const changed = (await wholePage(page)) !== before;
+    const left = Date.now();
+    await page.evaluate(
+      (other) => {
+        location.href = other;
+      },
+      `${origin.replace('127.0.0.1', 'localhost')}/other.html`,
+    );
+    await ended;
+    const seconds = (Date.now() - left) / 1000;
+    check(`the page left ${name}: the capture ends`, seconds < 20, `after ${seconds} s`);
+    await page.evaluate(() => {
+      history.back();
+    });
+    await page.waitForURL(url, { waitUntil: 'commit' });
+    await page.waitForFunction(() => Reflect.get(window, 'kept') !== undefined);
+    const kept = await page.evaluate(() => Reflect.get(window, 'kept') === true);
+    const back = await wholePage(page);
+    await page.waitForTimeout(1500);
+    const later = await wholePage(page);
+    check(
+      `Back to the page left ${name}: it is as it was, and stays so`,
+      changed && kept && back === before && later === before,
+      JSON.stringify({ changed, kept, back: back === before, later: later === before }),
+    );
+  }
 }
 
 /** With `zooms`, each page at the next of them, and with scrollbars, which must not be captured. */
@@ -635,61 +701,71 @@ async function checkCases(
   }
 }
 
+/** What this checks, each in a browser of its own; with `only`, just the pages with that name. */
+function jobs(origin: string, only: string | undefined): (() => Promise<void>)[] {
+  // Each browser starts on its own, because for a moment that sets the test browser's language.
+  let starting: Promise<unknown> = Promise.resolve();
+  const inBrowser =
+    (
+      options: Parameters<typeof launchWithExtension>[0],
+      run: (browser: ExtensionBrowser) => Promise<void>,
+    ) =>
+    async (): Promise<void> => {
+      const start = starting.then(() => launchWithExtension(options));
+      starting = start.catch(() => undefined);
+      const browser = await start;
+      try {
+        await run(browser);
+      } finally {
+        await browser.context.close();
+      }
+    };
+  if (only !== undefined) {
+    const some = CASES.filter(({ name }) => name.includes(only));
+    return [
+      ...[1, 1.25].map((scale) =>
+        inBrowser({ scale }, (browser) => checkCases(browser, origin, some)),
+      ),
+      ...ZOOMS.map((zoom) =>
+        inBrowser({ scrollbars: true }, (browser) => checkCases(browser, origin, some, [zoom])),
+      ),
+    ];
+  }
+  const halves = [0, 1].map((half) => CASES.filter((_wanted, index) => index % 2 === half));
+  return [
+    ...halves.flatMap((half) => [
+      ...[1, 1.25].map((scale) =>
+        inBrowser({ scale }, (browser) => checkCases(browser, origin, half)),
+      ),
+      inBrowser({ scrollbars: true }, (browser) => checkCases(browser, origin, half, ZOOMS)),
+    ]),
+    inBrowser({ backForwardCache: true }, async (browser) => {
+      const page = browser.context.pages()[0] ?? (await browser.context.newPage());
+      await checkBack(browser, page, origin);
+      await checkStopped(browser, page, origin);
+    }),
+    ...[1, 2, 1.25].map((scale) =>
+      inBrowser({ scale }, (browser) => checkLongPage(browser, scale, origin)),
+    ),
+    ...[1, 1.25].map((scale) =>
+      inBrowser({ scale }, (browser) => checkVariants(browser, scale, origin)),
+    ),
+    () => checkHiddenWindow(`${origin}/stopped.html`, 4040, check),
+  ];
+}
+
 async function main(): Promise<void> {
   await buildE2e();
   const fixtures = await serveFixtures();
-  const { origin } = fixtures;
-  // Each browser starts on its own, because for a moment that sets the test browser's language, but
-  // they run side by side.
-  let starting: Promise<unknown> = Promise.resolve();
-  const inBrowser = async (
-    options: Parameters<typeof launchWithExtension>[0],
-    run: (browser: ExtensionBrowser) => Promise<void>,
-  ): Promise<void> => {
-    const start = starting.then(() => launchWithExtension(options));
-    starting = start.catch(() => undefined);
-    const browser = await start;
-    try {
-      await run(browser);
-    } finally {
-      await browser.context.close();
-    }
-  };
-  const only = process.argv[2];
+  const left = jobs(fixtures.origin, process.argv[2]);
   try {
-    if (only !== undefined) {
-      const some = CASES.filter(({ name }) => name.includes(only));
-      for (const scale of [1, 1.25]) {
-        await inBrowser({ scale }, (browser) => checkCases(browser, origin, some));
-      }
-      await inBrowser({ scrollbars: true }, async (browser) => {
-        for (const zoom of ZOOMS) {
-          await checkCases(browser, origin, some, [zoom]);
+    await Promise.all(
+      Array.from({ length: BROWSERS }, async () => {
+        for (let job = left.shift(); job !== undefined; job = left.shift()) {
+          await job();
         }
-      });
-    } else {
-      await Promise.all([
-        (async () => {
-          for (const scale of [1, 2, 1.25]) {
-            await inBrowser({ scale }, (browser) => checkLongPage(browser, scale, origin));
-          }
-        })(),
-        (async () => {
-          for (const scale of [1, 1.25]) {
-            await inBrowser({ scale }, (browser) => checkVariants(browser, scale, origin));
-          }
-          await inBrowser({ backForwardCache: true }, async (browser) => {
-            const page = browser.context.pages()[0] ?? (await browser.context.newPage());
-            await checkBack(browser, page, origin);
-            await checkStopped(browser, page, origin);
-          });
-        })(),
-        ...[1, 1.25].map((scale) =>
-          inBrowser({ scale }, (browser) => checkCases(browser, origin, CASES)),
-        ),
-        inBrowser({ scrollbars: true }, (browser) => checkCases(browser, origin, CASES, ZOOMS)),
-      ]);
-    }
+      }),
+    );
   } finally {
     fixtures.close();
   }

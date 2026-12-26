@@ -30,11 +30,13 @@ bottom, as one image, and shows it in a new tab where you can download or copy i
   account a sign-in belongs to. It never requests file content.
 - **For a full-page screenshot:** only the tab you started it on, and only at that moment. The
   extension scrolls that page one screen at a time and takes a picture of each screen
-  (`chrome.tabs.captureVisibleTab`); while it does, fixed and sticky elements are taken out of the
-  way so they appear once, and afterwards the page's styles and scroll position are put back. For
-  this it looks at how the page is laid out (the size, place and style of its parts, and whether its
-  pictures have loaded), and it takes the page's title and address for the screenshot's name. It
-  reads nothing else from the page.
+  (`chrome.tabs.captureVisibleTab`); while it does, fixed and sticky elements are moved or hidden so
+  that they appear once, and afterwards the page's styles and scroll position are put back. For this
+  it looks, inside the page, at how the page is laid out (the size, place and style of its parts,
+  and whether its pictures have loaded), and it compares some of the page's text and
+  pictures with those a moment before, to notice when the page has moved: that never leaves the
+  page. It takes the page's title and address, to show them with the screenshot and to name the file
+  after the title and the time, and nothing else.
 
 ## Sign-in
 
@@ -62,7 +64,9 @@ click, never when a page loads.
   storage. (If the computer runs short of memory, Chrome itself may hold images in a temporary file
   of its own, which goes after the tab is closed.) A screenshot leaves the extension only when you
   click Download (a file in your downloads) or Copy (the clipboard). An incognito tab is never
-  captured, so nothing of it is kept outside incognito.
+  captured, so nothing of it is kept outside incognito. While a screenshot is taken, the number
+  Chrome gives its tab is in the session storage too, so that the icon can be cleared if the capture
+  is cut short.
 - One preference, the default quality of screenshots, is kept in Chrome's sync storage, so it
   follows your Chrome profile like any Chrome setting. Nothing else is stored in Chrome's local or
   sync storage.
