@@ -1,3 +1,6 @@
+import { CAPTURE_COMMAND } from '@/constants';
+import { handOverCapture } from '@/lib/capture-store';
+import { endInterruptedCapture, registerCaptureMenu, triggerCapture } from '@/lib/capture-trigger';
 import {
   hasDocsAccess,
   injectIntoOpenDocs,
@@ -6,7 +9,9 @@ import {
   touchesDocsAccess,
 } from '@/lib/docs-access';
 import {
+  isCaptureRequest,
   isOwnContentScript,
+  isOwnPreview,
   isPathRequest,
   type PathRequest,
   STOP_MESSAGE,
@@ -21,7 +26,8 @@ import contentScriptFile from './content-script.ts?iife';
  * The service worker: event wiring only, every listener registered synchronously at module top
  * level. The work is in src/lib/. It answers the content script's questions (Drive is called from
  * here, never from the page), keeps the content script registered, and running in open tabs,
- * exactly while docs.google.com access is granted, and opens the options page on an icon click.
+ * exactly while docs.google.com access is granted, opens the options page on an icon click, and
+ * takes a full-page screenshot from the `capture-full-page` command or the icon's menu item.
  */
 
 async function requireDocsAccess(): Promise<void> {
@@ -84,13 +90,34 @@ function resync(inOpenTabs: InOpenTabs): void {
   matching = matching.then(() => matchAccess(inOpenTabs)).catch(reportFailure);
 }
 
+function setUpCaptureMenu(): void {
+  registerCaptureMenu().catch((err: unknown) => {
+    console.error('Übermensch: menu registration failed', err);
+  });
+}
+
 chrome.runtime.onInstalled.addListener((details) => {
   // The copies in open Docs tabs lost their extension with the update: put new ones in.
   resync(details.reason === 'update' ? 'start' : 'nothing');
+  setUpCaptureMenu();
 });
 
 chrome.runtime.onStartup.addListener(() => {
   resync('nothing');
+  // Menus keep the language they were made in; making them again follows a new Chrome language.
+  setUpCaptureMenu();
+});
+
+chrome.commands.onCommand.addListener((command, tab) => {
+  if (command === CAPTURE_COMMAND) {
+    void triggerCapture(tab);
+  }
+});
+
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === CAPTURE_COMMAND) {
+    void triggerCapture(tab);
+  }
 });
 
 chrome.permissions.onAdded.addListener((permissions) => {
@@ -110,9 +137,32 @@ chrome.action.onClicked.addListener(() => {
 });
 
 chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
+  if (isCaptureRequest(message)) {
+    sendResponse(isOwnPreview(sender, chrome.runtime.id) && handOverCapture(message.id));
+    return false;
+  }
   if (!isPathRequest(message) || !isOwnContentScript(sender, chrome.runtime.id)) {
     return false;
   }
   void handleRequest(message).then(sendResponse);
   return true; // the answer comes asynchronously
 });
+
+endInterruptedCapture().catch((err: unknown) => {
+  console.error('Übermensch: clearing the progress of a stopped capture failed', err);
+});
+
+// The headless real-Chrome check (scripts/qa-capture.ts) triggers a capture without a key press.
+// Only a `vite build --mode e2e` build has this: Vite inlines MODE, so every other build drops it.
+if (import.meta.env.MODE === 'e2e') {
+  Reflect.set(globalThis, '__ubermenschE2e', {
+    capture: async (tabId: number) => {
+      await triggerCapture(await chrome.tabs.get(tabId));
+    },
+    // The tab as an activeTab-only event may hand it over: no url, no title.
+    captureBare: async (tabId: number) => {
+      const { id, index, windowId, active } = await chrome.tabs.get(tabId);
+      await triggerCapture({ id, index, windowId, active } as chrome.tabs.Tab);
+    },
+  });
+}

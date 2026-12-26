@@ -54,6 +54,21 @@ const SHOT_SIZES = '(min-width: 60rem) 48rem, calc(100vw - 2.5rem)';
   </section>
 
   <section class="container narrow block">
+    <h2>{copy.capture.title}</h2>
+    <p class="section-lead">{copy.capture.lead}</p>
+    <div class="cards">
+      {
+        copy.capture.items.map((item) => (
+          <article class="card">
+            <h3>{item.title}</h3>
+            <p>{item.text}</p>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="container narrow block">
     <h2>{copy.steps.title}</h2>
     <ol class="steps">
       {copy.steps.items.map((step) => <li>{step}</li>)}
@@ -90,6 +105,10 @@ const SHOT_SIZES = '(min-width: 60rem) 48rem, calc(100vw - 2.5rem)';
 
   .block {
     padding-block: 2rem;
+  }
+
+  .block .section-lead {
+    margin-bottom: 1rem;
   }
 
   .block h2 {
