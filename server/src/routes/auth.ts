@@ -1,4 +1,4 @@
-import { POLICY } from '../../../src/constants.js';
+import { POLICY } from '../../../apps/tabinet/src/constants.js';
 import type { AppHandler, Deps } from '../context.js';
 import { error, json, noContent } from '../responses.js';
 import { hashToken, mintToken } from '../tokens.js';

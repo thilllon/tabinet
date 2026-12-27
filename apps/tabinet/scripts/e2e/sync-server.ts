@@ -21,10 +21,10 @@ import { Readable } from 'node:stream';
 
 import { PGlite } from '@electric-sql/pglite';
 
-import { createApp } from '../../server/src/app';
-import { runMigrations } from '../../server/src/db/migrations';
-import { createSqlStore, type Query } from '../../server/src/db/store';
-import { importKeyEncryptionKey, KEY_ENCRYPTION_KEY_BYTES } from '../../server/src/envelope';
+import { createApp } from '../../../../server/src/app';
+import { runMigrations } from '../../../../server/src/db/migrations';
+import { createSqlStore, type Query } from '../../../../server/src/db/store';
+import { importKeyEncryptionKey, KEY_ENCRYPTION_KEY_BYTES } from '../../../../server/src/envelope';
 
 /** The two fixture accounts the injected Google knows, by the access token that signs in as each. */
 export const TEST_ACCOUNTS = {

@@ -2,7 +2,7 @@
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { POLICY } from '../../../src/constants.js';
+import { POLICY } from '../../../apps/tabinet/src/constants.js';
 import type { Deps } from '../context.js';
 import type { Query, Store } from '../db/store.js';
 import type { PullLine } from '../types.js';

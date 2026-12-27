@@ -1,9 +1,5 @@
-# dependencies
+# dependencies (each app under apps/ lists its own build output in its .gitignore)
 /node_modules
-
-# production
-/dist
-/release
 
 # misc
 .DS_Store
@@ -21,9 +17,6 @@
 
 # TypeScript incremental build info
 *.tsbuildinfo
-
-# Throw-away promo-tile pages prepare-registration.ts renders and screenshots on every run
-assets/*.html
 
 # The website (site/): its dependencies, build output and Astro's generated types
 site/node_modules

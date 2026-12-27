@@ -17,7 +17,10 @@ import type { KeyEnvelope } from '../types.js';
 
 /** The shared test vectors (spec 3.6), the same file the extension's tests read. */
 const vectors = JSON.parse(
-  readFileSync(path.resolve(import.meta.dirname, '../../../src/tests/key-vectors.json'), 'utf8'),
+  readFileSync(
+    path.resolve(import.meta.dirname, '../../../apps/tabinet/src/tests/key-vectors.json'),
+    'utf8',
+  ),
 ) as {
   keyEncryptionKey: string;
   keyEncryptionKeyId: string;

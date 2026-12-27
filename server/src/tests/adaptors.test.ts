@@ -10,7 +10,7 @@ import path from 'node:path';
 
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { POLICY } from '../../../src/constants.js';
+import { POLICY } from '../../../apps/tabinet/src/constants.js';
 import * as vercel from '../../api/vercel.adaptor.js';
 import { readPort } from '../env.js';
 import { FAKE_ENV, FAKE_KEY_ID, FAKE_TOKEN, RECORD_BYTES, RECORD_COUNT } from './fake-network.js';

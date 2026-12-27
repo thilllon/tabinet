@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 
-import { POLICY } from '../../src/constants.js';
+import { POLICY } from '../../apps/tabinet/src/constants.js';
 import type { AppEnv, Deps } from './context.js';
 import { requireAccount } from './middleware/auth.js';
 import { readJsonBody } from './middleware/body-limit.js';

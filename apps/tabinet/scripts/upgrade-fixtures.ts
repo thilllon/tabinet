@@ -45,6 +45,8 @@ import { type ExtensionSession, installNameShim, launchExtension } from './e2e/b
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
+/** `git archive` takes only the folder it runs in, and the old tags have no apps/tabinet. */
+const REPO_ROOT = path.resolve(ROOT, '..', '..');
 const OUT_DIR = path.join(ROOT, 'src', 'tests', 'fixtures');
 
 /** Every released version an update to v10 may start from. */
@@ -99,7 +101,7 @@ function buildOld(tag: Tag, dir: string): string {
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   const archive = path.join(WORK_DIR, `${tag}.tar`);
-  run('git', ['archive', '--format=tar', `--output=${archive}`, tag], ROOT);
+  run('git', ['archive', '--format=tar', `--output=${archive}`, tag], REPO_ROOT);
   run('tar', ['-xf', archive, '-C', dir], ROOT);
   rmSync(archive);
   log(`${tag}: installing`);

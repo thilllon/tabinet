@@ -1,4 +1,4 @@
-import { POLICY } from '../../src/constants.js';
+import { POLICY } from '../../apps/tabinet/src/constants.js';
 import type { KeyEnvelope, RecordIn, RecordKind } from './types.js';
 import { RECORD_KINDS } from './types.js';
 

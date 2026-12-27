@@ -1,11 +1,11 @@
-// The server draws every line at the POLICY value (src/constants.ts), and no server file restates
+// The server draws every line at the POLICY value (apps/tabinet/src/constants.ts), and no server file restates
 // a limit of its own.
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { POLICY } from '../../../src/constants.js';
+import { POLICY } from '../../../apps/tabinet/src/constants.js';
 import type { Store } from '../db/store.js';
 import { isClockAhead, parseAccessToken, parseRecordsBody, storedBytesOf } from '../validation.js';
 import { ciphertextOfChars, client, createTestDeps, rec, request } from './helpers.js';
