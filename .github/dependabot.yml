@@ -8,6 +8,11 @@ updates:
     # PR for a fresher version would fail `pnpm install --frozen-lockfile` in CI.
     cooldown:
       default-days: 7
+    # server/ and site/ stay on TypeScript 6: Vercel compiles the server with it and `astro check`
+    # does not run on 7. The two extensions are on 7 already and still get its minor versions.
+    ignore:
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
     groups:
       npm-minor-patch:
         applies-to: version-updates

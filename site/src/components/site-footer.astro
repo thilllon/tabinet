@@ -26,8 +26,12 @@ const copy = copyFor(locale);
           {copy.nav.github}
         </a>
       </li>
-      <li><a href={pageUrl(locale, 'support')}>{copy.nav.support}</a></li>
-      <li><a href={pageUrl(locale, 'privacy')}>{copy.nav.privacy}</a></li>
+      <li>
+        <a href={pageUrl(locale, 'support')}>{copy.nav.support}</a>
+      </li>
+      <li>
+        <a href={pageUrl(locale, 'privacy')}>{copy.nav.privacy}</a>
+      </li>
     </ul>
     <LanguageSwitch locale={locale} page={page} variant="list" />
   </div>

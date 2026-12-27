@@ -19,24 +19,26 @@ const links: { page: Page; label: string }[] = [
 
 <header class="site-header">
   <div class="container header-inner">
-    <a class="brand" href={pageUrl(locale, 'home')} aria-current={page === 'home' ? 'page' : undefined}>
+    <a
+      class="brand"
+      href={pageUrl(locale, 'home')}
+      aria-current={page === 'home' ? 'page' : undefined}
+    >
       <img src={logoUrl} alt="" width="28" height="28" />
       <span>Tabinet</span>
     </a>
     <nav class="header-nav" aria-label={copy.nav.main}>
       <ul>
-        {
-          links.map((link) => (
-            <li>
-              <a
-                href={pageUrl(locale, link.page)}
-                aria-current={page === link.page ? 'page' : undefined}
-              >
-                {link.label}
-              </a>
-            </li>
-          ))
-        }
+        {links.map((link) => (
+          <li>
+            <a
+              href={pageUrl(locale, link.page)}
+              aria-current={page === link.page ? 'page' : undefined}
+            >
+              {link.label}
+            </a>
+          </li>
+        ))}
       </ul>
       <LanguageSwitch locale={locale} page={page} variant="menu" />
     </nav>

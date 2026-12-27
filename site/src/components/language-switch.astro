@@ -20,48 +20,46 @@ const links = LOCALES.map((target) => ({
 }));
 ---
 
-{
-  variant === 'menu' ? (
-    <details class="lang-menu" data-lang-menu>
-      <summary aria-label={`${copy.nav.language}: ${LOCALE_NAMES[locale]}`}>
-        <Icon name="globe" size={18} />
-        <span class="lang-current">{LOCALE_NAMES[locale]}</span>
-        <Icon name="chevron-down" size={16} class="lang-chevron" />
-      </summary>
-      <ul class="lang-options">
-        {links.map((link) => (
-          <li>
-            <a
-              href={link.href}
-              hreflang={link.target}
-              lang={link.target}
-              aria-current={link.current ? 'page' : undefined}
-            >
-              {link.name}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </details>
-  ) : (
-    <nav class="lang-list" aria-label={copy.footer.languages}>
-      <ul>
-        {links.map((link) => (
-          <li>
-            <a
-              href={link.href}
-              hreflang={link.target}
-              lang={link.target}
-              aria-current={link.current ? 'page' : undefined}
-            >
-              {link.name}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  )
-}
+{variant === 'menu' ? (
+  <details class="lang-menu" data-lang-menu>
+    <summary aria-label={`${copy.nav.language}: ${LOCALE_NAMES[locale]}`}>
+      <Icon name="globe" size={18} />
+      <span class="lang-current">{LOCALE_NAMES[locale]}</span>
+      <Icon name="chevron-down" size={16} class="lang-chevron" />
+    </summary>
+    <ul class="lang-options">
+      {links.map((link) => (
+        <li>
+          <a
+            href={link.href}
+            hreflang={link.target}
+            lang={link.target}
+            aria-current={link.current ? 'page' : undefined}
+          >
+            {link.name}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </details>
+) : (
+  <nav class="lang-list" aria-label={copy.footer.languages}>
+    <ul>
+      {links.map((link) => (
+        <li>
+          <a
+            href={link.href}
+            hreflang={link.target}
+            lang={link.target}
+            aria-current={link.current ? 'page' : undefined}
+          >
+            {link.name}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+)}
 
 <script>
   // Close the header's language menu on a click elsewhere, on Escape, or when focus leaves it,
