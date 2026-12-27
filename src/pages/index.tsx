@@ -38,4 +38,9 @@ async function start(): Promise<void> {
   );
 }
 
+// The two-profile sync check's hook (scripts/e2e/sync.ts); Vite drops this from every other build.
+if (import.meta.env.MODE === 'e2e-sync') {
+  void import('@/lib/e2e-sync-hook').then((hook) => hook.installE2eSyncHook());
+}
+
 void start();

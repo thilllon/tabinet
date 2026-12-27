@@ -3,8 +3,8 @@ import { isRecord } from '@/lib/import-guards';
 import { isImageDataUrl } from '@/lib/youtube-video';
 
 /**
- * The YouTube notes panel's view of the player in a tab: read its time, title, length and whether
- * it plays; seek; pause and play. Each is one `chrome.scripting.executeScript` of
+ * The YouTube notes panel's view of the player in a tab: read its time and title; seek; pause and
+ * play. Each is one `chrome.scripting.executeScript` of
  * `controlPlayerInPage`, which needs the optional YouTube host permission (src/lib/pause-youtube.ts
  * asks for it); without it Chrome refuses the injection and the call rejects. There is no content
  * script and nothing stays in the page. No `chrome.*` while the module evaluates.
@@ -16,9 +16,6 @@ export type PlayerCommand = 'read' | 'seek' | 'pause' | 'play';
 export interface PlayerState {
   /** Seconds from the start. */
   currentTime: number;
-  /** Seconds; 0 while the video has not loaded its length (or is a live stream without one). */
-  duration: number;
-  paused: boolean;
   /** `document.title`, e.g. `(3) Title - YouTube`; `cleanVideoTitle()` makes it the title. */
   title: string;
   /** For `pause`: the video was playing and this call paused it. Otherwise false. */
@@ -55,11 +52,8 @@ export function controlPlayerInPage(command: PlayerCommand, seconds: number): Pl
       started.catch(() => undefined);
     }
   }
-  const duration = Number.isFinite(video.duration) ? video.duration : 0;
   return {
     currentTime: Number.isFinite(video.currentTime) ? video.currentTime : 0,
-    duration,
-    paused: video.paused,
     title: typeof document.title === 'string' ? document.title : '',
     changed,
   };
@@ -72,8 +66,6 @@ function isPlayerState(value: unknown): value is PlayerState {
   const record = value;
   return (
     typeof record.currentTime === 'number' &&
-    typeof record.duration === 'number' &&
-    typeof record.paused === 'boolean' &&
     typeof record.title === 'string' &&
     typeof record.changed === 'boolean'
   );

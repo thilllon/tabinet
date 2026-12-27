@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   formatRoute,
   HOME,
+  isPageGone,
   parseRoute,
   routeOfEntryBelow,
   routeSessionId,
@@ -30,6 +31,20 @@ describe('parseRoute', () => {
     expect(parseRoute('#search/')).toEqual(HOME);
     expect(parseRoute('#notes/')).toEqual(HOME);
     expect(parseRoute('#notes')).toEqual(HOME);
+  });
+
+  it('reads a memo and a new memo', () => {
+    expect(parseRoute('#memo/new')).toEqual({ view: 'memo' });
+    expect(parseRoute('#memo/abc-1')).toEqual({ view: 'memo', id: 'abc-1' });
+    expect(parseRoute('#memo/')).toEqual(HOME);
+    expect(parseRoute('#memo')).toEqual(HOME);
+    expect(formatRoute({ view: 'memo' })).toBe('#memo/new');
+    expect(formatRoute({ view: 'memo', id: 'a b' })).toBe('#memo/a%20b');
+    expect(parseRoute(formatRoute({ view: 'memo', id: 'a b' }))).toEqual({
+      view: 'memo',
+      id: 'a b',
+    });
+    expect(routeSessionId({ view: 'memo', id: 'x' })).toBeUndefined();
   });
 
   it('reads the notes view of one video', () => {
@@ -72,6 +87,36 @@ describe('routeSessionId', () => {
     expect(routeSessionId({ view: 'auto', id: 'y' })).toBe('y');
     expect(routeSessionId(HOME)).toBeUndefined();
     expect(routeSessionId({ view: 'search', query: 'x' })).toBeUndefined();
+  });
+});
+
+describe('isPageGone', () => {
+  const loading = { loading: true, found: false };
+  const found = { loading: false, found: true };
+  const missing = { loading: false, found: false };
+
+  it.each([{ view: 'saved', id: 'x' } as const, { view: 'auto', id: 'x' } as const])(
+    'is true for a missing item of $view, once its list was read',
+    (page) => {
+      expect(isPageGone(page, missing, found)).toBe(true);
+      expect(isPageGone(page, loading, missing)).toBe(false);
+      expect(isPageGone(page, found, missing)).toBe(false);
+    },
+  );
+
+  it('is false for the session just stored, which the list has not read yet', () => {
+    const page = { view: 'saved', id: 'x' } as const;
+    expect(isPageGone(page, { ...missing, written: 'x' }, found)).toBe(false);
+    expect(isPageGone(page, { ...missing, written: 'another' }, found)).toBe(true);
+  });
+
+  it('asks the notes list about a video, and nothing about the other views', () => {
+    const video = { view: 'notes', videoId: 'v' } as const;
+    expect(isPageGone(video, found, missing)).toBe(true);
+    expect(isPageGone(video, missing, loading)).toBe(false);
+    expect(isPageGone(video, missing, found)).toBe(false);
+    expect(isPageGone(HOME, missing, missing)).toBe(false);
+    expect(isPageGone({ view: 'memo', id: 'm' }, missing, missing)).toBe(false);
   });
 });
 

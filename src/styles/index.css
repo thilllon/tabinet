@@ -154,6 +154,15 @@
     scrollbar-gutter: stable;
   }
   /*
+   * Korean wraps between words, never inside one: the default breaks a Hangul word anywhere
+   * ("있습니" / "다"). `keep-all` keeps words whole; `overflow-wrap` still breaks a single word
+   * longer than its line (an address, an email) so nothing runs past its box.
+   */
+  :lang(ko) {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+  /*
    * The font has to be forced onto `body`, and this is the one `!important` in the file.
    *
    * Tailwind's preflight sets `font-family` only on `html` and lets `body` inherit. On the open
@@ -205,7 +214,7 @@
  * too without editing the component. `:not(:disabled)` leaves `cursor-not-allowed` alone, which
  * the disabled states in switch/radio/input/label rely on.
  */
-button:not(:disabled),
+button:not(:disabled, [aria-disabled='true']),
 summary,
 select:not(:disabled),
 [role='button']:not([aria-disabled='true']),

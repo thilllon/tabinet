@@ -4,7 +4,9 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
+  CWS_JUSTIFICATION_MAX_CHARS,
   CWS_SUMMARY_MAX_CHARS,
+  CWS_TEST_INSTRUCTIONS_MAX_CHARS,
   DATA_CERTIFICATIONS,
   DATA_TYPES,
   DATA_USAGE,
@@ -144,6 +146,18 @@ describe('the store listing', () => {
     for (const label of quoted) {
       expect(messages, label).toContain(label);
     }
+  });
+
+  it('fits every answer into its field in the dashboard', () => {
+    const answers = {
+      'single purpose': SINGLE_PURPOSE,
+      ...PERMISSION_JUSTIFICATIONS,
+      ...OPTIONAL_HOST_PERMISSION_JUSTIFICATIONS,
+    };
+    for (const [field, text] of Object.entries(answers)) {
+      expect(text.length, field).toBeLessThanOrEqual(CWS_JUSTIFICATION_MAX_CHARS);
+    }
+    expect(TEST_INSTRUCTIONS.length).toBeLessThanOrEqual(CWS_TEST_INSTRUCTIONS_MAX_CHARS);
   });
 
   it('fills every privacy answer and the test instructions, without a long dash', () => {

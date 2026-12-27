@@ -1,0 +1,10 @@
+{
+  // The scripts (tsx, Node APIs, Playwright), type-checked on their own: the third pass of
+  // pnpm typecheck. The root config checks src only.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["chrome", "node"]
+  },
+  "include": ["."],
+  "exclude": []
+}
