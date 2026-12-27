@@ -3,4 +3,4 @@
  * printed by `pnpm --filter tabinet-server key-encryption-key:id <file>`. Pinned at the v10 cutover; the production check in
  * env.ts refuses to start unless TABINET_KEY_ENCRYPTION_KEY has exactly this id. Never the test vectors' id.
  */
-export const PINNED_KEY_ENCRYPTION_KEY_ID: string = '05a383fd18385170';
+export const PINNED_KEY_ENCRYPTION_KEY_ID: string = '291e5b9139da2d0d';
