@@ -15,7 +15,7 @@
     "stream-check": "tsx scripts/stream-check.ts"
   },
   "dependencies": {
-    "@hono/node-server": "2.1.11",
+    "@hono/node-server": "2.1.13",
     "@neondatabase/serverless": "1.2.2",
     "hono": "4.13.18",
     "tsx": "^4.23.16"
