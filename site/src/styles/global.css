@@ -1,6 +1,6 @@
 /*
  * The site's one stylesheet. Colours, radius and type are the extension's own
- * (src/styles/index.css at the repository root), so the site and the app read as one product.
+ * (apps/tabinet/src/styles/index.css), so the site and the app read as one product.
  * Keep the two palettes in step when either changes.
  *
  * Inter is bundled and served from this site, never fetched from a font CDN: the product

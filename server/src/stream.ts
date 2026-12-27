@@ -5,7 +5,7 @@
  * 50 MiB account is never held in memory. A failure closes the stream without an end line, which
  * the client takes for a failed run; it is never passed to the adaptor, which would log it whole.
  */
-import { POLICY } from '../../src/constants.js';
+import { POLICY } from '../../apps/tabinet/src/constants.js';
 import type { Store } from './db/store.js';
 import type { PullLine, Usage } from './types.js';
 

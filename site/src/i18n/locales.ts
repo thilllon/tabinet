@@ -5,10 +5,10 @@ import {
   LOCALE_ENDONYMS,
   SUPPORTED_LOCALES,
   type SupportedLocale,
-} from '../../../src/constants';
+} from '../../../apps/tabinet/src/constants';
 
 /**
- * The extension's languages (`SUPPORTED_LOCALES` in src/constants.ts), which astro.config.ts
+ * The extension's languages (`SUPPORTED_LOCALES` in apps/tabinet/src/constants.ts), which astro.config.ts
  * also reads for `i18n.locales`. English is the default and has no prefix.
  */
 export const LOCALES = SUPPORTED_LOCALES;

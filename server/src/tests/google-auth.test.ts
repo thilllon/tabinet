@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { POLICY } from '../../../src/constants.js';
+import { POLICY } from '../../../apps/tabinet/src/constants.js';
 import {
   createGoogleVerifier,
   GOOGLE_TOKENINFO_URL,

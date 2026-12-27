@@ -28,7 +28,7 @@ pre-push:
       run: pnpm build
     update-docs:
       run: |
-        CHANGED=$(git diff --name-only HEAD~1 -- 'src/**' 'scripts/**' 'package.json' 'vite.config.ts')
+        CHANGED=$(git diff --name-only HEAD~1 -- 'apps/tabinet/src/**' 'apps/tabinet/scripts/**' 'apps/tabinet/package.json' 'apps/tabinet/vite.config.ts' 'package.json')
         if [ -n "$CHANGED" ]; then
           echo "📝 Source files changed - updating AGENTS.md and README.md with Claude..."
           claude -p "Source files have changed. Review the current codebase and update AGENTS.md and README.md to reflect the latest state. Only update what's necessary - don't rewrite from scratch. Keep the existing structure and style. Changed files: $CHANGED" --allowedTools Edit,Read,Glob,Grep
