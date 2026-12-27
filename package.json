@@ -1,8 +1,8 @@
 {
   "name": "tabinet",
   "displayName": "Tabinet",
-  "version": "9.1.0",
-  "description": "Sort and group every tab in one click, then save and restore whole windows as sessions. Works offline; sync is optional, encrypted.",
+  "version": "10.0.0",
+  "description": "Sort every tab by site in one click, then save and restore whole windows as sessions. Works offline; sync is optional, encrypted.",
   "keywords": [
     "chrome-extension",
     "tab-sort",
@@ -20,7 +20,7 @@
     "site:build": "pnpm --filter tabinet-site build",
     "server:typecheck": "pnpm --filter tabinet-server typecheck",
     "server:test": "pnpm --filter tabinet-server test",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p src/tests",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p src/tests && tsc --noEmit -p scripts",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "lint": "oxlint --deny-warnings && tsx scripts/check-dashes.ts",
@@ -30,7 +30,11 @@
     "e2e:smoke": "tsx scripts/e2e/smoke.ts",
     "e2e:sort": "tsx scripts/e2e/sort.ts",
     "e2e:selection": "tsx scripts/e2e/selection.ts",
+    "e2e:memo-drafts": "tsx scripts/e2e/memo-drafts.ts",
+    "e2e:sync": "tsx scripts/e2e/sync.ts",
+    "e2e:account-ui": "tsx scripts/e2e/account-ui.ts",
     "e2e:assemble": "vite build --mode e2e --outDir ../node_modules/.cache/tabinet/e2e && tsx scripts/e2e/assemble.ts",
+    "upgrade:fixtures": "tsx scripts/upgrade-fixtures.ts",
     "release": "release-it",
     "check:dashes": "tsx scripts/check-dashes.ts"
   },
@@ -46,6 +50,7 @@
   },
   "devDependencies": {
     "@crxjs/vite-plugin": "^3.0.0",
+    "@electric-sql/pglite": "0.6.3",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/archiver": "^8.0.0",

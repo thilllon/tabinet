@@ -42,6 +42,8 @@ const DIST = path.join(ROOT, 'dist');
 const WATCHDOG_MS = Number(process.env.SMOKE_TIMEOUT_MS ?? 85_000);
 const UI_TIMEOUT = 15_000;
 const RENAMED = 'QA smoke - renamed session';
+/** Saves in a row: a view that is lost right after a save was lost about every second time. */
+const SAVES = 10;
 
 /* ------------------------------------------------------------------ fixtures */
 
@@ -519,6 +521,28 @@ const STEPS: Step[] = [
         .waitFor({ timeout: UI_TIMEOUT });
       assertSame(await savedEntries(page).count(), 1, 'sidebar entries after deleting');
       return 'the session is gone and the app is back on Open tabs';
+    },
+  },
+
+  {
+    name: 'every save shows the session it made',
+    async run(ctx): Promise<string> {
+      const page = required(ctx.page, 'page');
+      const seen = new Set<string>();
+      for (let run = 0; run < SAVES; run += 1) {
+        await main_(page)
+          .getByRole('button', { name: /^Save (all windows|this window)$/ })
+          .click({ timeout: UI_TIMEOUT });
+        await main_(page)
+          .getByRole('button', { name: 'Rename session' })
+          .waitFor({ timeout: UI_TIMEOUT });
+        const { hash } = new URL(page.url());
+        assert(hash.startsWith('#saved/'), `save ${run + 1} ended on ${hash}`);
+        seen.add(hash);
+        await savedEntries(page).filter({ hasText: 'Open tabs' }).click({ timeout: UI_TIMEOUT });
+      }
+      assertSame(seen.size, SAVES, 'different sessions shown');
+      return `${SAVES} of ${SAVES}`;
     },
   },
 ];

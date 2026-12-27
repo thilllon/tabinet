@@ -513,6 +513,31 @@ describe('listener wiring', () => {
     });
   });
 
+  it('an update removes the version number an old version kept in sync storage, and only that', async () => {
+    await loadWorker();
+    const fake = getChromeFake();
+    for (const [key, value] of Object.entries({
+      installedVersion: '7.13.0',
+      newInstall: false,
+      newUpdate: true,
+      sortBy: 'custom',
+      uiLanguage: 'ko',
+      tabSuspenderExtensionId: 'a'.repeat(32),
+    })) {
+      fake.state.sync.set(key, value);
+    }
+
+    fake.fire.installed({ reason: 'update', previousVersion: '8.3.0' });
+
+    await vi.waitFor(() => {
+      expect([...fake.state.sync.keys()].sort()).toEqual([
+        'sortBy',
+        'tabSuspenderExtensionId',
+        'uiLanguage',
+      ]);
+    });
+  });
+
   it('onInstalled clears a badge left behind by a previous worker', async () => {
     // The badge is browser state, the 2 s clear timer is worker state. An update starts
     // a new worker, so nothing else would ever clear a ✓ the old one left on the icon.

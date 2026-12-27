@@ -4,6 +4,7 @@ import { SUPPORTED_LOCALES } from '@/constants';
 import { CLOUD_SYNC_ALARM, CLOUD_SYNC_SOON_ALARM, SYNC_LOCK_NAME } from '@/lib/cloud-sync';
 import { syncHelp } from '@/lib/cloud-sync-help';
 import {
+  heldNoticeStep,
   loadSyncFacts,
   nextCheckAt,
   nextCheckText,
@@ -75,8 +76,8 @@ describe('syncPhase', () => {
     expect(syncPhase(facts({ lastError: 'x' }), NOW)).toEqual({ kind: 'partial', at: CHECK });
   });
 
-  it('screenshots over the limit are never called up to date', () => {
-    expect(syncPhase(facts({ heldImages: 3 }), NOW)).toEqual({
+  it('items over a limit are never called up to date', () => {
+    expect(syncPhase(facts({ held: 3 }), NOW)).toEqual({
       kind: 'held',
       count: 3,
       at: NOW - 60_000,
@@ -174,7 +175,7 @@ describe('the text', () => {
       `Some items did not sync. Next sync at ${at}.`,
     );
     expect(syncPhaseText({ kind: 'held', count: 1, at: NOW })).toBe(
-      `Synced ${day}, except 1 screenshot over the limit.`,
+      `Synced ${day}, except 1 item over a limit.`,
     );
     expect(syncPhaseText({ kind: 'upToDate', at: NOW })).toBe(`Up to date. Last synced ${day}.`);
     expect(syncPhaseText({ kind: 'notSynced' })).toBe('Not synced yet.');
@@ -216,13 +217,59 @@ describe('the text', () => {
       expect(text).not.toBe('');
       expect(text).not.toMatch(/\$\d/);
     }
-    for (const number of ['10', '15', '30', '100', '768']) {
+    for (const number of ['10', '15', '30', '100', '576', '768']) {
       expect(all.join(' ')).toContain(number);
     }
     // Buttons and settings are quoted by their own labels.
     for (const key of ['settingsAccountSyncNow', 'settingsYoutubeAccess', 'sessionKeep'] as const) {
       expect(all.join(' ')).toContain(t(key));
     }
+  });
+});
+
+describe('heldNoticeStep', () => {
+  /** What a page that reads `steps` one after the other says: the number held, each time. */
+  function saidOver(steps: { held: number; heldNoticed?: boolean; running?: boolean }[]): number[] {
+    const numbers: number[] = [];
+    let said = false;
+    for (const { held, heldNoticed = false, running = false } of steps) {
+      const step = heldNoticeStep({ held, heldNoticed, running }, said);
+      said = step.said;
+      if (step.say) {
+        numbers.push(held);
+      }
+    }
+    return numbers;
+  }
+
+  it('says once what a run leaves, not what it holds and lets go of on the way', () => {
+    // As recorded while an account filled up with Settings open.
+    const during = [
+      { held: 1, running: true },
+      { held: 0, running: true },
+      { held: 2, running: true },
+      { held: 12, running: true },
+    ];
+    expect(saidOver([...during, { held: 12 }, { held: 12, heldNoticed: true }])).toEqual([12]);
+    expect(saidOver([...during, { held: 0 }])).toEqual([]);
+  });
+
+  it('does not say it again before the bookkeeping knows', () => {
+    expect(saidOver([{ held: 2 }, { held: 3 }, { held: 3, heldNoticed: true }])).toEqual([2]);
+  });
+
+  it('says it again for a set that a later run holds anew', () => {
+    const said = [{ held: 2 }, { held: 2, heldNoticed: true }];
+    const again = [
+      { held: 0, heldNoticed: true, running: true },
+      { held: 1, running: true },
+    ];
+    expect(saidOver([...said, ...again, { held: 1 }])).toEqual([2, 1]);
+    expect(saidOver([...said, { held: 0, heldNoticed: true }, { held: 4 }])).toEqual([2, 4]);
+  });
+
+  it('says nothing that was said before the page opened', () => {
+    expect(saidOver([{ held: 5, heldNoticed: true }])).toEqual([]);
   });
 });
 
