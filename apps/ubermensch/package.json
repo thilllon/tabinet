@@ -1,7 +1,7 @@
 {
   "name": "ubermensch",
   "displayName": "Übermensch",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Small tools for everyday work: the Drive folder path next to each Google Docs title, and full-page screenshots.",
   "type": "module",

@@ -76,6 +76,13 @@ describe('decided by the owner', () => {
     ]);
   });
 
+  it('signs in through its own client, bound to its own store item', () => {
+    expect(GOOGLE_OAUTH.clientId).toMatch(
+      /^40667342222-[a-z0-9]{32}\.apps\.googleusercontent\.com$/,
+    );
+    expect(GOOGLE_OAUTH.extensionId).toBe('bgdljgcjaojjhemiahdgeahomhblknnn');
+  });
+
   it('runs on the three editors of docs.google.com only', () => {
     expect(DOCS_ORIGINS).toEqual(['https://docs.google.com/*']);
     expect(
