@@ -199,21 +199,29 @@
     "message": "Custom",
     "description": "Sort by dropdown option: group tabs by site with the options shown under it. Short."
   },
-  "settingsTabGroups": {
-    "message": "Tab groups",
-    "description": "Label of the dropdown that decides which tabs count as the same site when sorting by Custom."
+  "settingsGroupBySite": {
+    "message": "Group tabs by site",
+    "description": "Label of the switch that also makes Chrome tab groups when sorting. Off by default."
   },
-  "settingsTabGroupsHint": {
-    "message": "What counts as the same site.",
-    "description": "Grey hint under the Tab groups setting."
+  "settingsGroupBySiteHint": {
+    "message": "Sorting also puts a site with $1 or more tabs into a tab group with its name. Groups come first, in order of their names. Tabs already in a group stay there.",
+    "description": "Grey hint under the \"Group tabs by site\" switch. $1: the smallest number of tabs a new group is made for (2)."
+  },
+  "settingsSiteScope": {
+    "message": "What counts as a site",
+    "description": "Label of the dropdown that decides which tabs belong to the same site, for sorting by Custom and for \"Group tabs by site\"."
+  },
+  "settingsSiteScopeHint": {
+    "message": "By full hostname, mail.google.com and drive.google.com are two sites; by domain, they are one.",
+    "description": "Grey hint under the \"What counts as a site\" setting. The two ways are the options of its dropdown."
   },
   "settingsGroupingSubdomain": {
     "message": "By full hostname",
-    "description": "Tab groups dropdown option: mail.example.com and www.example.com are different sites. Short."
+    "description": "\"What counts as a site\" dropdown option: mail.example.com and docs.example.com are different sites. Short."
   },
   "settingsGroupingDomain": {
     "message": "By domain",
-    "description": "Tab groups dropdown option: every subdomain of example.com is one site. Short."
+    "description": "\"What counts as a site\" dropdown option: every subdomain of example.com is one site. Short."
   },
   "settingsGroupingDirection": {
     "message": "Grouping direction",

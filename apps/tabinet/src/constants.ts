@@ -134,6 +134,9 @@ export const POLICY = {
     keepRecovered: 2,
   },
 
+  /** "Group tabs by site": a site gets a tab group of its own from this many loose tabs on. */
+  siteGroups: { minTabs: 2 },
+
   restore: {
     /** "Load tabs lazily: Automatic" leaves tabs unloaded when opening more than this many. */
     lazyAboveTabs: 10,

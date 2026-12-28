@@ -4,7 +4,7 @@ export const en: SiteCopy = {
   meta: {
     homeTitle: 'Tabinet - sort, group and save your Chrome tabs',
     homeDescription:
-      'A Chrome extension that sorts and groups every tab in one click, handles duplicates, saves whole windows as sessions you can restore, keeps memos and keeps timestamped notes on YouTube videos. Free, no tracking, and nothing leaves your device unless you turn on the optional encrypted sync.',
+      'A Chrome extension that sorts every tab in one click, groups them by site if you like, handles duplicates, saves whole windows as sessions you can restore, keeps memos and keeps timestamped notes on YouTube videos. Free, no tracking, and nothing leaves your device unless you turn on the optional encrypted sync.',
     supportTitle: 'Support - Tabinet',
     supportDescription:
       'Answers to common questions about Tabinet, and how to report a problem or ask for a feature.',
@@ -31,7 +31,7 @@ export const en: SiteCopy = {
   hero: {
     eyebrow: 'Extension for Chrome',
     title: 'One click, and every tab falls into place.',
-    lead: 'Tabinet sorts and groups the tabs in your window, clears out duplicates, and saves whole windows as sessions you can bring back later, with a place for memos. Watching a YouTube video? Take timestamped notes beside it. Everything stays on your computer unless you turn on sync.',
+    lead: 'Tabinet sorts the tabs in your window, groups them by site if you like, clears out duplicates, and saves whole windows as sessions you can bring back later, with a place for memos. Watching a YouTube video? Take timestamped notes beside it. Everything stays on your computer unless you turn on sync.',
     imageAlt:
       'The Tabinet page: saved sessions in the left column, and a session of two windows with its pinned tabs and tab groups on the right',
     languages:
@@ -42,14 +42,15 @@ export const en: SiteCopy = {
     title: 'Click the icon. That is the whole workflow.',
     lead: 'No popup and no menu to get through. A click on the toolbar icon sorts the window you are in, and you choose once, in Settings, how.',
     before: 'Before',
-    after: 'After',
+    after: 'After, with "Group tabs by site" on',
     beforeAlt:
       'A Chrome tab strip before sorting: Hacker News, YouTube, GitHub, Google and Amazon tabs in no particular order',
     afterAlt:
-      'The same tab strip after one click: the tabs sorted by site, with the GitHub and Google tabs side by side in tab groups',
+      'The same tab strip after one click with "Group tabs by site" on: the GitHub and the Google tabs side by side, each site in a tab group',
     points: [
-      'Choose By URL, By title, or Custom, which groups by site in the order you first opened them',
-      'Group by full hostname, or by domain so every Google service lands together',
+      'Choose By URL, By title, or Custom, which keeps each site together in the order you first opened them',
+      'Turn on "Group tabs by site" and the same click also puts each site with two or more tabs into a tab group of its own',
+      'Tell sites apart by full hostname, or by domain so every Google service lands together',
       'Existing tab groups are sorted by name and tidied inside; pinned tabs stay put',
     ],
   },

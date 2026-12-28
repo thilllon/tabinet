@@ -105,7 +105,7 @@ export function isSuspended(tab: chrome.tabs.Tab): boolean {
  * hostnames and percent-encodes the rest), so a host of `z`s collates after all of them: unknown
  * tabs land together at the end, and `.invalid` (RFC 6761) can never be a real host.
  */
-const UNKNOWN_TAB_URL = 'https://zzzzzzzzzzzzzzzz.invalid/';
+export const UNKNOWN_TAB_URL = 'https://zzzzzzzzzzzzzzzz.invalid/';
 
 /** `new URL(raw)`, or the sentinel when `raw` is empty/absent - `tabToUrl` must never throw. */
 function toUrlOrUnknown(raw: string | undefined): URL {

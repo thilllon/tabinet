@@ -845,6 +845,12 @@ export function createChromeFake(): ChromeFake {
       const single = converted[0];
       return Array.isArray(tabIds) || single === undefined ? converted : single;
     },
+    /**
+     * Verified in Chrome for Testing 161: the tabs come together. A new group forms where its first
+     * tab is, or after the group that tab leaves; a tab that joins a group from its left goes to its
+     * front, one from its right to its end. The active tab stays active, and a collapsed group it
+     * joins expands.
+     */
     async group(options: chrome.tabs.GroupOptions): Promise<number> {
       maybeFail('tabs.group');
       const ids = Array.isArray(options.tabIds)
@@ -877,12 +883,39 @@ export function createChromeFake(): ChromeFake {
         state.groups.set(group.id, group);
         onGroupCreated.emit(toChromeGroup(group));
       }
+      const { id: groupId, windowId } = group;
+      if (members.every((tab) => tab.windowId === windowId)) {
+        const strip = stripOf(windowId);
+        const rest = strip.filter((tab) => !members.includes(tab));
+        const own = rest.filter((tab) => tab.groupId === groupId);
+        const joining = strip.filter((tab) => members.includes(tab));
+        const [first] = joining;
+        const left = strip.filter((tab) => first.groupId > -1 && tab.groupId === first.groupId);
+        const start = own[0]?.index ?? (left.at(-1)?.index ?? first.index - 1) + 1;
+        const block = [
+          ...joining.filter((tab) => own.length > 0 && tab.index < start),
+          ...own,
+          ...joining.filter((tab) => own.length === 0 || tab.index >= start),
+        ];
+        const before = rest.filter((tab) => tab.index < start && !own.includes(tab));
+        const after = rest.filter((tab) => tab.index >= start && !own.includes(tab));
+        [...before, ...block, ...after].forEach((tab, index) => {
+          const fromIndex = tab.index;
+          tab.index = index;
+          if (members.includes(tab) && index !== fromIndex) {
+            onTabMoved.emit(tab.id, { windowId, fromIndex, toIndex: index });
+          }
+        });
+      }
       for (const tab of members) {
-        tab.groupId = group.id;
-        onTabUpdated.emit(tab.id, { groupId: group.id }, toChromeTab(tab));
+        tab.groupId = groupId;
+        onTabUpdated.emit(tab.id, { groupId }, toChromeTab(tab));
+        if (tab.active) {
+          expandIfCollapsed(groupId);
+        }
       }
       dropEmptyGroups();
-      return group.id;
+      return groupId;
     },
     /**
      * Verified in Chrome for Testing 151: a group's first or last tab leaves in place; a tab from

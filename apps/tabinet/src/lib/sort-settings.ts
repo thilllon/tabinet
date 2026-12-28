@@ -21,6 +21,7 @@ export const DEFAULT_SORT_SETTINGS: SortSettings = {
   sortPinnedTabs: false,
   duplicateTabHandling: 'closeAllButOne',
   groupingMode: 'subdomain',
+  groupBySite: false,
 };
 
 /** Every key the page reads on mount and writes back on a change - the whole of `SortSettings`. */
@@ -32,7 +33,16 @@ export const SORT_SETTING_KEYS: readonly (keyof SortSettings)[] = [
   'sortPinnedTabs',
   'duplicateTabHandling',
   'groupingMode',
+  'groupBySite',
 ];
+
+/** Keys that came after 10.0.0, whose devices neither know nor send them. */
+type SortKeySince101 = 'groupBySite';
+export const SORT_KEYS_SINCE_10_1: readonly SortKeySince101[] = ['groupBySite'];
+
+/** Sort settings as cloud sync holds them: such a key is absent until somebody has set it. */
+export type SyncedSortSettings = Omit<SortSettings, SortKeySince101> &
+  Partial<Pick<SortSettings, SortKeySince101>>;
 
 export function isSortBy(value: unknown): value is SortBy {
   return value === 'url' || value === 'title' || value === 'custom';
@@ -138,16 +148,38 @@ export function parseSortSettings(raw: unknown): SortSettings {
     groupingMode: isGroupingMode(stored.groupingMode)
       ? stored.groupingMode
       : DEFAULT_SORT_SETTINGS.groupingMode,
+    groupBySite: parseBoolean(stored.groupBySite, DEFAULT_SORT_SETTINGS.groupBySite),
   };
+}
+
+/** `parseSortSettings()` for cloud sync, which must not turn "never set" into "off". */
+export function parseSyncedSort(raw: unknown): SyncedSortSettings {
+  const sort: SyncedSortSettings = parseSortSettings(raw);
+  for (const key of SORT_KEYS_SINCE_10_1) {
+    if (!isRecord(raw) || raw[key] === undefined) {
+      delete sort[key];
+    }
+  }
+  return sort;
 }
 
 /**
  * Whether the Settings view shows the Custom-only settings (indented under "Sort by"):
- * `groupingMode`, `groupFrom` and `preserveOrderWithinGroups`. Only `sortByCustom()` reads them -
- * `sortByTitleOrUrl()` is not even passed them, so under "By URL" / "By title" they change
- * nothing. They are hidden rather than disabled under the other modes; their stored values are
- * kept either way.
+ * `groupFrom` and `preserveOrderWithinGroups`, and `groupingMode`, which "Group tabs by site" reads
+ * as well (`siteScopePlace()`). `sortByTitleOrUrl()` is not even passed them, so under "By URL" /
+ * "By title" they change nothing. They are hidden rather than disabled under the other modes;
+ * their stored values are kept either way.
  */
 export function showsCustomSortOptions(sortBy: SortBy): boolean {
   return sortBy === 'custom';
+}
+
+/** Where the Settings view shows `groupingMode`, once: under the setting that reads it, if any. */
+export function siteScopePlace(
+  settings: Pick<SortSettings, 'sortBy' | 'groupBySite'>,
+): 'sortBy' | 'groupBySite' | undefined {
+  if (showsCustomSortOptions(settings.sortBy)) {
+    return 'sortBy';
+  }
+  return settings.groupBySite ? 'groupBySite' : undefined;
 }
