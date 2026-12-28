@@ -44,9 +44,9 @@ export const en: SiteCopy = {
     before: 'Before',
     after: 'After, with "Group tabs by site" on',
     beforeAlt:
-      'A Chrome tab strip before sorting: Hacker News, YouTube, GitHub, Google and Amazon tabs in no particular order',
+      'A tab strip before sorting: tabs of six made-up sites, such as code.example and docs.example, in no particular order, one of them open twice',
     afterAlt:
-      'The same tab strip after one click with "Group tabs by site" on: the GitHub and the Google tabs side by side, each site in a tab group',
+      'The same tab strip after one click with "Group tabs by site" on: code.example, docs.example and video.example each in a tab group, then the single tabs, and the duplicate closed',
     points: [
       'Choose By URL, By title, or Custom, which keeps each site together in the order you first opened them',
       'Turn on "Group tabs by site" and the same click also puts each site with two or more tabs into a tab group of its own',

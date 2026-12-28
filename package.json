@@ -29,6 +29,7 @@
     "e2e:account-ui": "pnpm --filter tabinet e2e:account-ui",
     "e2e:assemble": "pnpm --filter tabinet e2e:assemble",
     "upgrade:fixtures": "pnpm --filter tabinet upgrade:fixtures",
+    "demo": "pnpm --filter tabinet demo",
     "release": "pnpm --filter tabinet release",
     "check:dashes": "pnpm --filter tabinet check:dashes"
   },
