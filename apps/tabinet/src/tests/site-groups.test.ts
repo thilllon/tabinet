@@ -38,6 +38,15 @@ describe('siteOf', () => {
     expect(siteOf(tab('http://127.0.0.1:3000/'), 'domain')).toBe('127.0.0.1');
   });
 
+  it('tells apart hosts that only share a public suffix', () => {
+    expect(siteOf(tab('https://www.nts.go.kr/'), 'domain')).toBe('nts.go.kr');
+    expect(siteOf(tab('https://hometax.nts.go.kr/'), 'domain')).toBe('nts.go.kr');
+    expect(siteOf(tab('https://foo.github.io/a'), 'domain')).toBe('foo.github.io');
+    expect(siteOf(tab('https://a.co.uk/'), 'domain')).toBe('a.co.uk');
+    expect(siteOf(tab('https://go.com/'), 'domain')).toBe('go.com');
+    expect(siteOf(tab('http://[::1]/'), 'domain')).toBe('[::1]');
+  });
+
   it('reads the page a suspended or still loading tab stands for', () => {
     expect(siteOf(tab(`${SUSPENDER}#ttl=x&uri=https://a.test/p`), 'subdomain')).toBe('a.test');
     expect(siteOf(tab('', { pendingUrl: 'https://a.test/' }), 'subdomain')).toBe('a.test');

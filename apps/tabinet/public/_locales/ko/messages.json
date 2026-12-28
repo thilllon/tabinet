@@ -196,7 +196,7 @@
     "description": "Label of the switch that also makes Chrome tab groups when sorting. Off by default."
   },
   "settingsGroupBySiteHint": {
-    "message": "정렬할 때 탭이 $1개 이상인 사이트를 사이트 이름의 탭 그룹으로 묶습니다. 이미 그룹에 있는 탭은 그대로 둡니다.",
+    "message": "정렬할 때 탭이 $1개 이상인 사이트를 사이트 이름의 탭 그룹으로 묶습니다. 그룹은 이름순으로 앞에 옵니다. 이미 그룹에 있는 탭은 그대로 둡니다.",
     "description": "Grey hint under the \"Group tabs by site\" switch. $1: the smallest number of tabs a new group is made for (2)."
   },
   "settingsSiteScope": {
@@ -209,11 +209,11 @@
   },
   "settingsGroupingSubdomain": {
     "message": "전체 호스트 이름 기준",
-    "description": "Tab groups dropdown option: mail.example.com and www.example.com are different sites. Short."
+    "description": "\"What counts as a site\" dropdown option: mail.example.com and docs.example.com are different sites. Short."
   },
   "settingsGroupingDomain": {
     "message": "도메인 기준",
-    "description": "Tab groups dropdown option: every subdomain of example.com is one site. Short."
+    "description": "\"What counts as a site\" dropdown option: every subdomain of example.com is one site. Short."
   },
   "settingsGroupingDirection": {
     "message": "그룹 순서 방향",

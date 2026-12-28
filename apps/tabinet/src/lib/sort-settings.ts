@@ -36,11 +36,13 @@ export const SORT_SETTING_KEYS: readonly (keyof SortSettings)[] = [
   'groupBySite',
 ];
 
-/**
- * Keys that came after 10.0.0, whose devices neither send nor know them. The settings record of
- * cloud sync has to tell "not sent" from "off" (`cloud-sync.ts`).
- */
-export const SORT_KEYS_SINCE_10_1: ReadonlySet<keyof SortSettings> = new Set(['groupBySite']);
+/** Keys that came after 10.0.0, whose devices neither know nor send them. */
+type SortKeySince101 = 'groupBySite';
+export const SORT_KEYS_SINCE_10_1: readonly SortKeySince101[] = ['groupBySite'];
+
+/** Sort settings as cloud sync holds them: such a key is absent until somebody has set it. */
+export type SyncedSortSettings = Omit<SortSettings, SortKeySince101> &
+  Partial<Pick<SortSettings, SortKeySince101>>;
 
 export function isSortBy(value: unknown): value is SortBy {
   return value === 'url' || value === 'title' || value === 'custom';
@@ -148,6 +150,17 @@ export function parseSortSettings(raw: unknown): SortSettings {
       : DEFAULT_SORT_SETTINGS.groupingMode,
     groupBySite: parseBoolean(stored.groupBySite, DEFAULT_SORT_SETTINGS.groupBySite),
   };
+}
+
+/** `parseSortSettings()` for cloud sync, which must not turn "never set" into "off". */
+export function parseSyncedSort(raw: unknown): SyncedSortSettings {
+  const sort: SyncedSortSettings = parseSortSettings(raw);
+  for (const key of SORT_KEYS_SINCE_10_1) {
+    if (!isRecord(raw) || raw[key] === undefined) {
+      delete sort[key];
+    }
+  }
+  return sort;
 }
 
 /**

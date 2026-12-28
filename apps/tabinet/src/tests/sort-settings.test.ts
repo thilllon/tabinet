@@ -12,6 +12,7 @@ import {
   parseSortSettings,
   sortByOptions,
   SORT_SETTING_KEYS,
+  parseSyncedSort,
   showsCustomSortOptions,
   siteScopePlace,
 } from '@/lib/sort-settings';
@@ -128,6 +129,16 @@ describe('showsCustomSortOptions', () => {
       groupFrom: 'rightToLeft',
       preserveOrderWithinGroups: true,
     });
+  });
+});
+
+describe('parseSyncedSort', () => {
+  it('keeps a setting nobody has touched apart from one switched off', () => {
+    const { groupBySite: _new, ...known } = DEFAULT_SORT_SETTINGS;
+    expect(parseSyncedSort({})).toStrictEqual(known);
+    expect(parseSyncedSort(undefined)).toStrictEqual(known);
+    expect(parseSyncedSort({ groupBySite: false })).toStrictEqual(DEFAULT_SORT_SETTINGS);
+    expect(parseSyncedSort({ groupBySite: true }).groupBySite).toBe(true);
   });
 });
 

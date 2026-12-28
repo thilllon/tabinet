@@ -79,10 +79,10 @@ import {
   sessionRepo,
 } from '@/lib/session-repo';
 import {
-  DEFAULT_SORT_SETTINGS,
-  parseSortSettings,
+  parseSyncedSort,
   SORT_KEYS_SINCE_10_1,
   SORT_SETTING_KEYS,
+  type SyncedSortSettings,
 } from '@/lib/sort-settings';
 import { parseUiLanguage, UI_LANGUAGE_KEY, type UiLanguage } from '@/lib/ui-language';
 import { isImageDataUrl } from '@/lib/youtube-video';
@@ -92,7 +92,6 @@ import type {
   RecordOut,
   Session,
   SessionSettings,
-  SortSettings,
   Usage,
   WriteResult,
 } from '@/types';
@@ -132,7 +131,7 @@ export function retryWaitMs(meta: CloudSyncMeta, now: number): number {
 
 /** The settings as they travel inside the settings record. */
 export interface SyncedSettings {
-  sort: SortSettings;
+  sort: SyncedSortSettings;
   sessionSettings: SessionSettings;
   uiLanguage: UiLanguage;
 }
@@ -162,14 +161,14 @@ export interface SyncOptions extends CloudApiOptions {
  */
 export function parseSyncedSettings(
   value: unknown,
-  local: SortSettings = DEFAULT_SORT_SETTINGS,
+  local: Partial<SyncedSortSettings> = {},
 ): SyncedSettings | null {
   if (!isRecord(value)) {
     return null;
   }
-  const unsent = Object.fromEntries([...SORT_KEYS_SINCE_10_1].map((key) => [key, local[key]]));
+  const kept = Object.fromEntries(SORT_KEYS_SINCE_10_1.map((key) => [key, local[key]]));
   return {
-    sort: parseSortSettings({ ...unsent, ...(isRecord(value.sort) ? value.sort : {}) }),
+    sort: parseSyncedSort({ ...kept, ...(isRecord(value.sort) ? value.sort : {}) }),
     sessionSettings: normalizeSettings(value.sessionSettings),
     uiLanguage: parseUiLanguage(value.uiLanguage),
   };
@@ -177,16 +176,21 @@ export function parseSyncedSettings(
 
 /**
  * A stable fingerprint of the settings, field by field in a fixed order. A key newer than 10.0.0
- * counts only once it is changed: the update alone must not make a device's settings look edited,
- * or it would send them over the newer ones of another device. Pure.
+ * counts, with its name, once it is there: the update alone must not make a device's settings look
+ * edited, and one switched off must differ from one never sent. Pure.
  */
 export function settingsFingerprint(settings: SyncedSettings): string {
   const { sessionSettings: session, sort } = settings;
-  const counts = (key: keyof SortSettings): boolean =>
-    !SORT_KEYS_SINCE_10_1.has(key) || sort[key] !== DEFAULT_SORT_SETTINGS[key];
+  const isNewer = (key: string): boolean => SORT_KEYS_SINCE_10_1.some((newer) => newer === key);
   return fnv1a32(
     JSON.stringify([
-      SORT_SETTING_KEYS.filter(counts).map((key) => sort[key]),
+      [
+        ...SORT_SETTING_KEYS.filter((key) => !isNewer(key)).map((key) => sort[key]),
+        ...SORT_KEYS_SINCE_10_1.filter((key) => sort[key] !== undefined).map((key) => [
+          key,
+          sort[key],
+        ]),
+      ],
       [
         session.historyEnabled,
         session.historyIntervalMinutes,
@@ -260,7 +264,7 @@ export async function readLocalSettings(): Promise<SyncedSettings> {
     UI_LANGUAGE_KEY,
   ]);
   return {
-    sort: parseSortSettings(stored),
+    sort: parseSyncedSort(stored),
     sessionSettings: await sessionRepo.getSettings(),
     uiLanguage: parseUiLanguage(stored[UI_LANGUAGE_KEY]),
   };
@@ -697,7 +701,7 @@ async function applyImagesIn(
 
 /**
  * Last writer wins for the settings record; the writes follow (`writeReceivedSettings()`). The base
- * is what the server holds, so a key its record lacks and this device has changed goes up again.
+ * is what the server holds: a key its record lacks and this device has goes up again in this run.
  */
 async function applySettingsRecord(
   run: RunState,
@@ -705,6 +709,7 @@ async function applySettingsRecord(
   serverWinsTies: boolean,
 ): Promise<boolean> {
   let apply = false;
+  const addsKeys = settingsFingerprint(settings) !== serverHash;
   await updateMeta(run, (meta) => {
     const remoteWins =
       updatedAt > meta.settingsUpdatedAt ||
@@ -729,8 +734,8 @@ async function applySettingsRecord(
       ...meta,
       settingsHash: serverHash,
       settingsSyncedAt: updatedAt,
-      settingsUpdatedAt: updatedAt,
-      settingsDirty: false,
+      settingsUpdatedAt: addsKeys ? Math.max(Date.now(), updatedAt + 1) : updatedAt,
+      settingsDirty: addsKeys,
       pendingSettings: { ...settings },
     };
   });

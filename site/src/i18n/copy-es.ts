@@ -43,14 +43,14 @@ export const es: SiteCopy = {
     title: 'Haz clic en el icono. No hay más.',
     lead: 'Sin ventanas emergentes ni menús de por medio. Un clic en el icono de la barra de herramientas ordena la ventana en la que estás, y decides una sola vez, en Configuración, cómo hacerlo.',
     before: 'Antes',
-    after: 'Después',
+    after: 'Después, con «Agrupar las pestañas por sitio» activado',
     beforeAlt:
       'La barra de pestañas de Chrome antes de ordenar: pestañas de Hacker News, YouTube, GitHub, Google y Amazon sin ningún orden',
     afterAlt:
       'La misma barra tras un clic con «Agrupar las pestañas por sitio» activado: las pestañas de GitHub y las de Google juntas, cada sitio en un grupo de pestañas',
     points: [
       'Por URL, Por título o Personalizado, que mantiene juntas las de cada sitio en el orden en que las abriste',
-      'Activa «Agrupar las pestañas por sitio» y el mismo clic pone además cada sitio en su propio grupo de pestañas',
+      'Activa «Agrupar las pestañas por sitio» y el mismo clic pone además cada sitio con dos pestañas o más en su propio grupo',
       'Distingue los sitios por nombre de host completo, o por dominio para reunir todos los servicios de Google',
       'Los grupos de pestañas existentes se ordenan por nombre y por dentro; las pestañas fijadas no se mueven',
     ],

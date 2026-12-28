@@ -164,7 +164,38 @@ describe('group tabs by site', () => {
     expect((await chrome.tabGroups.get(own)).collapsed).toBe(true);
   });
 
-  it('closes duplicates first, so no group is left with one tab', async () => {
+  it('sorts and groups even while a duplicate page asks before it closes', async () => {
+    await chrome.storage.sync.set({ groupBySite: true });
+    await open('b.test/2', 'a.test/', 'a.test/', 'b.test/1');
+    // Chrome answers `tabs.remove` only once the person has answered "Leave site?".
+    const remove = vi
+      .spyOn(chrome.tabs, 'remove')
+      .mockImplementation(() => new Promise<void>(() => undefined));
+    await click();
+    expect(await groupedStrip()).toEqual([
+      '[b.test] b.test/1',
+      '[b.test] b.test/2',
+      'a.test/',
+      'a.test/',
+    ]);
+    expect(remove).toHaveBeenCalledTimes(1);
+  });
+
+  it('collects duplicates in their own group, and the rest of the site in its group', async () => {
+    await chrome.storage.sync.set({ groupBySite: true, duplicateTabHandling: 'group' });
+    await open('a.test/1', 'a.test/1', 'a.test/2', 'a.test/3', 'b.test/1', 'b.test/1');
+    await click();
+    expect(await groupedStrip()).toEqual([
+      '[a.test] a.test/2',
+      '[a.test] a.test/3',
+      '[a.test (2)] a.test/1',
+      '[a.test (2)] a.test/1',
+      '[b.test (2)] b.test/1',
+      '[b.test (2)] b.test/1',
+    ]);
+  });
+
+  it('leaves no group with one tab after closing duplicates', async () => {
     await chrome.storage.sync.set({ groupBySite: true });
     await open('a.test/', 'a.test/', 'b.test/');
     await click();

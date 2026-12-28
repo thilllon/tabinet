@@ -85,9 +85,6 @@ export function extractGroupingKey(hostname: string, mode: GroupingMode): string
   if (mode === 'subdomain') {
     return hostname;
   }
-  if (/^[\d.]+$/.test(hostname)) {
-    return hostname; // an IP address has no domain
-  }
   const parts = hostname.split('.');
   const knownSecondLevel = ['co', 'com', 'org', 'net', 'edu', 'gov', 'ac'];
   if (parts.length >= 3 && knownSecondLevel.includes(parts[parts.length - 2])) {

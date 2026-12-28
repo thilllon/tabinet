@@ -204,7 +204,7 @@
     "description": "Label of the switch that also makes Chrome tab groups when sorting. Off by default."
   },
   "settingsGroupBySiteHint": {
-    "message": "並べ替えるときに、タブが$1個以上あるサイトを、サイト名のタブグループにまとめます。すでにグループにあるタブはそのままです。",
+    "message": "並べ替えるときに、タブが$1個以上あるサイトを、サイト名のタブグループにまとめます。グループは名前順で先頭に並びます。すでにグループにあるタブはそのままです。",
     "description": "Grey hint under the \"Group tabs by site\" switch. $1: the smallest number of tabs a new group is made for (2)."
   },
   "settingsSiteScope": {
@@ -217,11 +217,11 @@
   },
   "settingsGroupingSubdomain": {
     "message": "ホスト名全体で",
-    "description": "Tab groups dropdown option: mail.example.com and www.example.com are different sites. Short."
+    "description": "\"What counts as a site\" dropdown option: mail.example.com and docs.example.com are different sites. Short."
   },
   "settingsGroupingDomain": {
     "message": "ドメインで",
-    "description": "Tab groups dropdown option: every subdomain of example.com is one site. Short."
+    "description": "\"What counts as a site\" dropdown option: every subdomain of example.com is one site. Short."
   },
   "settingsGroupingDirection": {
     "message": "グループ化の方向",

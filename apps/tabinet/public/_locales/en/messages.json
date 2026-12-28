@@ -204,7 +204,7 @@
     "description": "Label of the switch that also makes Chrome tab groups when sorting. Off by default."
   },
   "settingsGroupBySiteHint": {
-    "message": "Sorting also puts a site with $1 or more tabs into a tab group with its name. Tabs already in a group stay there.",
+    "message": "Sorting also puts a site with $1 or more tabs into a tab group with its name. Groups come first, in order of their names. Tabs already in a group stay there.",
     "description": "Grey hint under the \"Group tabs by site\" switch. $1: the smallest number of tabs a new group is made for (2)."
   },
   "settingsSiteScope": {

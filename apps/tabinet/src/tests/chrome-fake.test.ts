@@ -218,6 +218,16 @@ describe('chrome fake: groups', () => {
     expect(await stripWith(groupId)).toBe('a+ c+ e*+ b d');
   });
 
+  it('puts a new group after the one its first tab leaves', async () => {
+    const ids = await openTabs('abcde', 'e');
+    const left = await chrome.tabs.group({
+      tabIds: [ids.get('a') ?? -1, ids.get('b') ?? -1, ids.get('c') ?? -1],
+    });
+    const groupId = await chrome.tabs.group({ tabIds: [ids.get('b') ?? -1, ids.get('e') ?? -1] });
+    expect(await stripWith(groupId)).toBe('a c b+ e*+ d');
+    expect(await stripWith(left)).toBe('a+ c+ b e* d');
+  });
+
   it('adds a tab at the side it comes from, and expands for the active tab only', async () => {
     const ids = await openTabs('abcde', 'e');
     const groupId = await chrome.tabs.group({ tabIds: [ids.get('c') ?? -1] });

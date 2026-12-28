@@ -198,13 +198,15 @@ describe('two devices', () => {
       server.inject({ ...meta, ...(await encryptRecord(key.dek, meta, content)) });
     }
 
+    const set = (target: Device, sort: Partial<SortSettings>) =>
+      on(target, () => chrome.storage.sync.set(sort));
+
     it('takes its change, keeps the option on and sends both, once', async () => {
       const a = device();
-      await on(a, () => chrome.storage.sync.set({ groupBySite: true }));
+      await set(a, { groupBySite: true });
       await sync(a);
       await injectOldSettings({ sortBy: 'title' }, NOW + 1000);
       vi.setSystemTime(NOW + 2000);
-      await sync(a);
       await sync(a);
       expect(await sortOf(a)).toMatchObject({ sortBy: 'title', groupBySite: true });
       const b = device();
@@ -216,7 +218,7 @@ describe('two devices', () => {
       expect(posts().length).toBe(before);
     });
 
-    it('sends nothing back while the option is off', async () => {
+    it('sends nothing back while nobody has touched the option', async () => {
       const a = device();
       await sync(a);
       await injectOldSettings({ sortBy: 'title' }, NOW + 1000);
@@ -224,18 +226,62 @@ describe('two devices', () => {
       const before = posts().length;
       await sync(a);
       await sync(a);
-      expect(await sortOf(a)).toMatchObject({ sortBy: 'title', groupBySite: false });
+      const sort = await sortOf(a);
+      expect(sort.sortBy).toBe('title');
+      expect(sort).not.toHaveProperty('groupBySite');
       expect(posts().length).toBe(before);
+    });
+
+    it('does not let a device that was never told switch the option off', async () => {
+      const a = device();
+      await set(a, { groupBySite: true });
+      await sync(a);
+      // B read that record as 10.0.0, which drops the key, and was then updated.
+      const b = device();
+      await sync(b);
+      await on(b, async () => {
+        await chrome.storage.sync.remove('groupBySite');
+        const settingsHash = settingsFingerprint(await readLocalSettings());
+        const meta = { ...metaOf(b), settingsHash, settingsDirty: false };
+        await chrome.storage.local.set({
+          [CLOUD_SYNC_META_KEY]: { ...meta, settingsUpdatedAt: meta.settingsSyncedAt },
+        });
+      });
+      vi.setSystemTime(NOW + 1000);
+      await set(b, { sortBy: 'title' });
+      await sync(b);
+      vi.setSystemTime(NOW + 2000);
+      await sync(a);
+      await sync(b);
+      expect(await sortOf(a)).toMatchObject({ sortBy: 'title', groupBySite: true });
+      expect(await sortOf(b)).toMatchObject({ sortBy: 'title', groupBySite: true });
+    });
+
+    it('keeps the option switched off, also for a device that was away', async () => {
+      const a = device();
+      const away = device();
+      await set(a, { groupBySite: true });
+      await sync(a);
+      await sync(away);
+      vi.setSystemTime(NOW + 1000);
+      await set(a, { groupBySite: false });
+      await sync(a);
+      await injectOldSettings({ sortBy: 'title' }, NOW + 2000);
+      vi.setSystemTime(NOW + 3000);
+      await sync(a);
+      await sync(away);
+      await sync(a);
+      expect(await sortOf(a)).toMatchObject({ sortBy: 'title', groupBySite: false });
+      expect(await sortOf(away)).toMatchObject({ sortBy: 'title', groupBySite: false });
     });
 
     it('does not take the update for a change of the settings', async () => {
       const settings = await on(device(), () => readLocalSettings());
       // What 10.0.0 stored for the defaults.
       expect(settingsFingerprint(settings)).toBe('d7e1c2f0');
-      const { sort } = settings;
-      expect(settingsFingerprint({ ...settings, sort: { ...sort, groupBySite: true } })).not.toBe(
-        'd7e1c2f0',
-      );
+      const withKey = (groupBySite: boolean) =>
+        settingsFingerprint({ ...settings, sort: { ...settings.sort, groupBySite } });
+      expect(new Set(['d7e1c2f0', withKey(true), withKey(false)]).size).toBe(3);
     });
   });
 

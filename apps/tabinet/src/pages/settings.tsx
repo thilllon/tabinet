@@ -121,9 +121,9 @@ export function SettingsPage({
    * never feels laggy, but "Saved" must mean the write actually landed.
    */
   const write = (patch: Partial<SortSettings>) => {
-    const next = { ...sort, ...patch };
-    setSort(next);
-    chrome.storage.sync.set(next, () => {
+    setSort({ ...sort, ...patch });
+    // The changed key only: one nobody has set must stay unset (`parseSyncedSort()`).
+    chrome.storage.sync.set(patch, () => {
       if (chrome.runtime.lastError !== undefined) {
         onError(
           t('settingsSaveFailed', chrome.runtime.lastError.message ?? t('settingsUnknownError')),

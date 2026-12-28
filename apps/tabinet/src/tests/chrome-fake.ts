@@ -846,9 +846,10 @@ export function createChromeFake(): ChromeFake {
       return Array.isArray(tabIds) || single === undefined ? converted : single;
     },
     /**
-     * Verified in Chrome for Testing 153: the tabs come together. A new group forms where its first
-     * tab is; a tab that joins a group from its left goes to its front, one from its right to its
-     * end. The active tab stays active, and a collapsed group it joins expands.
+     * Verified in Chrome for Testing 161: the tabs come together. A new group forms where its first
+     * tab is, or after the group that tab leaves; a tab that joins a group from its left goes to its
+     * front, one from its right to its end. The active tab stays active, and a collapsed group it
+     * joins expands.
      */
     async group(options: chrome.tabs.GroupOptions): Promise<number> {
       maybeFail('tabs.group');
@@ -887,8 +888,10 @@ export function createChromeFake(): ChromeFake {
         const strip = stripOf(windowId);
         const rest = strip.filter((tab) => !members.includes(tab));
         const own = rest.filter((tab) => tab.groupId === groupId);
-        const start = own[0]?.index ?? Math.min(...members.map((tab) => tab.index));
         const joining = strip.filter((tab) => members.includes(tab));
+        const [first] = joining;
+        const left = strip.filter((tab) => first.groupId > -1 && tab.groupId === first.groupId);
+        const start = own[0]?.index ?? (left.at(-1)?.index ?? first.index - 1) + 1;
         const block = [
           ...joining.filter((tab) => own.length > 0 && tab.index < start),
           ...own,

@@ -42,14 +42,14 @@ export const en: SiteCopy = {
     title: 'Click the icon. That is the whole workflow.',
     lead: 'No popup and no menu to get through. A click on the toolbar icon sorts the window you are in, and you choose once, in Settings, how.',
     before: 'Before',
-    after: 'After',
+    after: 'After, with "Group tabs by site" on',
     beforeAlt:
       'A Chrome tab strip before sorting: Hacker News, YouTube, GitHub, Google and Amazon tabs in no particular order',
     afterAlt:
       'The same tab strip after one click with "Group tabs by site" on: the GitHub and the Google tabs side by side, each site in a tab group',
     points: [
       'Choose By URL, By title, or Custom, which keeps each site together in the order you first opened them',
-      'Turn on "Group tabs by site" and the same click also puts each site into a tab group of its own',
+      'Turn on "Group tabs by site" and the same click also puts each site with two or more tabs into a tab group of its own',
       'Tell sites apart by full hostname, or by domain so every Google service lands together',
       'Existing tab groups are sorted by name and tidied inside; pinned tabs stay put',
     ],

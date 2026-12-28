@@ -14,6 +14,11 @@ export interface SiteGroup {
   groupId?: number;
 }
 
+/** Everybody can have a host under these, so there "by domain" takes one label more. */
+const SHARED_SUFFIX =
+  /^(?:(?:go|or|ne|re|pe)\.[a-z]{2}|(?:github|gitlab)\.io|(?:vercel|netlify|web)\.app|pages\.dev)$/;
+const IPV4 = /^[\d.]+$/;
+
 type SiteSettings = Pick<SortSettings, 'groupingMode' | 'groupSuspendedTabs'>;
 
 /** The site a tab belongs to, `www.` left out; none for anything but a web page. */
@@ -27,7 +32,12 @@ export function siteOf(
   if (!isWebPage || url.href === UNKNOWN_TAB_URL) {
     return undefined;
   }
-  return extractGroupingKey(url.hostname.replace(/^www\./, ''), groupingMode);
+  const host = url.hostname.replace(/^www\./, '');
+  if (IPV4.test(host)) {
+    return host;
+  }
+  const key = extractGroupingKey(host, groupingMode);
+  return SHARED_SUFFIX.test(key) ? host.split('.').slice(-3).join('.') : key;
 }
 
 /**
