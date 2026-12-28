@@ -16,6 +16,7 @@ import {
 } from '../i18n/locales';
 import { screenshot } from '../i18n/screenshots';
 import { copyFor } from '../i18n/site-copy';
+
 import '../styles/global.css';
 
 interface Props {
@@ -30,7 +31,12 @@ interface Props {
 const { locale, page, title, description, noindex = false } = Astro.props;
 const copy = copyFor(locale);
 const canonical = absolutePageUrl(locale, page);
-const ogImage = await getImage({ src: screenshot(locale, 'dashboard-sessions'), width: 1200, format: 'jpg', quality: 85 });
+const ogImage = await getImage({
+  src: screenshot(locale, 'dashboard-sessions'),
+  width: 1200,
+  format: 'jpg',
+  quality: 85,
+});
 const ogImageUrl = new URL(ogImage.src, Astro.site).href;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
@@ -42,23 +48,17 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    {
-      noindex ? (
-        <meta name="robots" content="noindex" />
-      ) : (
-        <>
-          <link rel="canonical" href={canonical} />
-          {LOCALES.map((alternate) => (
-            <link rel="alternate" hreflang={alternate} href={absolutePageUrl(alternate, page)} />
-          ))}
-          <link
-            rel="alternate"
-            hreflang="x-default"
-            href={absolutePageUrl(DEFAULT_LOCALE, page)}
-          />
-        </>
-      )
-    }
+    {noindex ? (
+      <meta name="robots" content="noindex" />
+    ) : (
+      <>
+        <link rel="canonical" href={canonical} />
+        {LOCALES.map((alternate) => (
+          <link rel="alternate" hreflang={alternate} href={absolutePageUrl(alternate, page)} />
+        ))}
+        <link rel="alternate" hreflang="x-default" href={absolutePageUrl(DEFAULT_LOCALE, page)} />
+      </>
+    )}
     <link rel="icon" href={faviconSvg} type="image/svg+xml" />
     <link rel="icon" href={favicon32} type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href={touchIcon} />
@@ -73,12 +73,10 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     <meta property="og:description" content={description} />
     {!noindex && <meta property="og:url" content={canonical} />}
     <meta property="og:locale" content={OG_LOCALES[locale]} />
-    {
-      !noindex &&
-        LOCALES.filter((other) => other !== locale).map((other) => (
-          <meta property="og:locale:alternate" content={OG_LOCALES[other]} />
-        ))
-    }
+    {!noindex &&
+      LOCALES.filter((other) => other !== locale).map((other) => (
+        <meta property="og:locale:alternate" content={OG_LOCALES[other]} />
+      ))}
     <meta property="og:image" content={ogImageUrl} />
     <meta property="og:image:width" content={String(ogImage.attributes.width ?? 1200)} />
     <meta property="og:image:height" content={String(ogImage.attributes.height ?? 750)} />
@@ -90,7 +88,9 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     <meta name="twitter:image:alt" content={copy.meta.ogImageAlt} />
   </head>
   <body>
-    <a class="skip-link" href="#main">{copy.nav.skipToContent}</a>
+    <a class="skip-link" href="#main">
+      {copy.nav.skipToContent}
+    </a>
     <SiteHeader locale={locale} page={page} />
     <main id="main">
       <slot />

@@ -74,6 +74,7 @@ export function SidebarResizer({ width, onResize, onCommit }: SidebarResizerProp
       aria-valuenow={width}
       aria-valuemin={MIN_SIDEBAR_WIDTH}
       aria-valuemax={MAX_SIDEBAR_WIDTH}
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the arrow keys resize it, so it has to take the focus.
       tabIndex={0}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}

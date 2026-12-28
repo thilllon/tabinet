@@ -17,28 +17,33 @@ const copy = ubermenschCopy(locale);
 const support = copy.support;
 ---
 
-<UbermenschLayout locale={locale} page="support" title={copy.meta.supportTitle} description={support.lead}>
+<UbermenschLayout
+  locale={locale}
+  page="support"
+  title={copy.meta.supportTitle}
+  description={support.lead}
+>
   <div class="container narrow page">
     <h1>{support.title}</h1>
     <p class="section-lead">{support.lead}</p>
 
     <section class="panel" aria-labelledby="faq">
       <h2 id="faq">{support.faqTitle}</h2>
-      {
-        support.faq.map((item) => (
-          <details>
-            <summary>{item.q}</summary>
-            <p>{item.a}</p>
-          </details>
-        ))
-      }
+      {support.faq.map((item) => (
+        <details>
+          <summary>{item.q}</summary>
+          <p>{item.a}</p>
+        </details>
+      ))}
     </section>
 
     <section class="panel" aria-labelledby="report">
       <h2 id="report">{support.reportTitle}</h2>
       <p>{support.reportLead}</p>
       <p class="actions">
-        <a class="button button-primary" href={UBERMENSCH_ISSUES_URL} rel="noopener">{support.reportButton}</a>
+        <a class="button button-primary" href={UBERMENSCH_ISSUES_URL} rel="noopener">
+          {support.reportButton}
+        </a>
       </p>
     </section>
   </div>

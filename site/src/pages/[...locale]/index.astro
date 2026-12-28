@@ -61,14 +61,20 @@ const SHOT_SIZES = '(min-width: 60rem) 36rem, calc(100vw - 2.5rem)';
       <p class="hero-lead">{copy.hero.lead}</p>
       <div class="hero-actions">
         <AddToChrome label={copy.cta.addToChrome} />
-        <a class="button button-secondary" href="#features">{copy.cta.seeFeatures}</a>
+        <a class="button button-secondary" href="#features">
+          {copy.cta.seeFeatures}
+        </a>
       </div>
       <p class="hero-note">{copy.cta.note}</p>
       <p class="hero-languages">{copy.hero.languages}</p>
     </div>
     <div class="container hero-shot">
       <figure class="shot">
-        <div class="shot-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="shot-bar" aria-hidden="true">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
         <Image
           src={shotSessions}
           alt={copy.hero.imageAlt}
@@ -113,44 +119,44 @@ const SHOT_SIZES = '(min-width: 60rem) 36rem, calc(100vw - 2.5rem)';
         </figure>
       </div>
       <ul class="checks sort-points">
-        {copy.sort.points.map((point) => <li>{point}</li>)}
+        {copy.sort.points.map((point) => (
+          <li>{point}</li>
+        ))}
       </ul>
     </div>
   </section>
 
-  {
-    copy.rows.map((row, index) => (
-      <section class:list={['section', 'feature-row', { 'section-muted': index % 2 === 0 }]}>
-        <div class:list={['container', 'row-inner', { flipped: index % 2 === 1 }]}>
-          <div class="row-text">
-            <span class="kicker">{row.kicker}</span>
-            <h2 class="section-title">{row.title}</h2>
-            <p class="section-lead">{row.body}</p>
-            <ul class="checks">
-              {row.points.map((point) => (
-                <li>{point}</li>
-              ))}
-            </ul>
-          </div>
-          <figure class="shot row-shot">
-            <div class="shot-bar" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </div>
-            <div class:list={['row-shot-crop', CROPS[row.shot]?.className]}>
-              <Image
-                src={SHOTS[row.shot]}
-                alt={row.alt}
-                widths={[640, 960, 1280]}
-                sizes={CROPS[row.shot]?.sizes ?? SHOT_SIZES}
-              />
-            </div>
-          </figure>
+  {copy.rows.map((row, index) => (
+    <section class:list={['section', 'feature-row', { 'section-muted': index % 2 === 0 }]}>
+      <div class:list={['container', 'row-inner', { flipped: index % 2 === 1 }]}>
+        <div class="row-text">
+          <span class="kicker">{row.kicker}</span>
+          <h2 class="section-title">{row.title}</h2>
+          <p class="section-lead">{row.body}</p>
+          <ul class="checks">
+            {row.points.map((point) => (
+              <li>{point}</li>
+            ))}
+          </ul>
         </div>
-      </section>
-    ))
-  }
+        <figure class="shot row-shot">
+          <div class="shot-bar" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </div>
+          <div class:list={['row-shot-crop', CROPS[row.shot]?.className]}>
+            <Image
+              src={SHOTS[row.shot]}
+              alt={row.alt}
+              widths={[640, 960, 1280]}
+              sizes={CROPS[row.shot]?.sizes ?? SHOT_SIZES}
+            />
+          </div>
+        </figure>
+      </div>
+    </section>
+  ))}
 
   <section class="section">
     <div class="container">
@@ -159,17 +165,15 @@ const SHOT_SIZES = '(min-width: 60rem) 36rem, calc(100vw - 2.5rem)';
         <p class="section-lead">{copy.more.lead}</p>
       </div>
       <ul class="cards">
-        {
-          copy.more.cards.map((card) => (
-            <li class="card">
-              <span class="card-icon">
-                <Icon name={card.icon} size={22} />
-              </span>
-              <h3>{card.title}</h3>
-              <p>{card.body}</p>
-            </li>
-          ))
-        }
+        {copy.more.cards.map((card) => (
+          <li class="card">
+            <span class="card-icon">
+              <Icon name={card.icon} size={22} />
+            </span>
+            <h3>{card.title}</h3>
+            <p>{card.body}</p>
+          </li>
+        ))}
       </ul>
     </div>
   </section>
@@ -181,17 +185,15 @@ const SHOT_SIZES = '(min-width: 60rem) 36rem, calc(100vw - 2.5rem)';
         <p class="section-lead">{copy.promise.lead}</p>
       </div>
       <ul class="promise-points">
-        {
-          copy.promise.points.map((point, index) => (
-            <li>
-              <span class="card-icon">
-                <Icon name={PROMISE_ICONS[index] ?? 'device'} size={22} />
-              </span>
-              <h3>{point.title}</h3>
-              <p>{point.body}</p>
-            </li>
-          ))
-        }
+        {copy.promise.points.map((point, index) => (
+          <li>
+            <span class="card-icon">
+              <Icon name={PROMISE_ICONS[index] ?? 'device'} size={22} />
+            </span>
+            <h3>{point.title}</h3>
+            <p>{point.body}</p>
+          </li>
+        ))}
       </ul>
       <p class="promise-link">
         <a href={pageUrl(locale, 'privacy')}>
