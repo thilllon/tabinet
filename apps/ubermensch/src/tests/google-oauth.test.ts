@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { GOOGLE_OAUTH } from '@/constants';
 import {
   AuthError,
   buildAuthUrl,
@@ -101,6 +102,15 @@ describe('signIn', () => {
     overrideOAuthConfig(() => ({ clientId: '', scopes: [] }));
     expect(isSignInConfigured()).toBe(false);
     overrideOAuthConfig(() => ({ clientId: 'c', scopes: [] }));
+    expect(isSignInConfigured()).toBe(true);
+  });
+
+  it('is dormant in a copy with another id, which Google would refuse', () => {
+    const store = { clientId: 'c', scopes: [], extensionId: GOOGLE_OAUTH.extensionId };
+    overrideOAuthConfig(() => store);
+    expect(chrome.runtime.id).not.toBe(store.extensionId);
+    expect(isSignInConfigured()).toBe(false);
+    overrideOAuthConfig(() => ({ ...store, extensionId: FAKE_EXTENSION_ID }));
     expect(isSignInConfigured()).toBe(true);
   });
 

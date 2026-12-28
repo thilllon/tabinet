@@ -13,6 +13,8 @@ import type { AccountHint, StoredToken } from '@/types';
 export interface OAuthConfig {
   clientId: string;
   scopes: readonly string[];
+  /** The one extension id the client sends its tokens back to; any id when left out (tests). */
+  extensionId?: string;
 }
 
 let configOverride: (() => OAuthConfig) | undefined;
@@ -27,9 +29,10 @@ export function overrideOAuthConfig(getter?: () => OAuthConfig): void {
   configOverride = getter;
 }
 
-/** Whether this build can sign in at all (a client id is set). */
+/** Whether this copy can sign in at all: a client id is set, and the client knows this extension. */
 export function isSignInConfigured(): boolean {
-  return oauthConfig().clientId.trim() !== '';
+  const { clientId, extensionId } = oauthConfig();
+  return clientId.trim() !== '' && (extensionId ?? chrome.runtime.id) === chrome.runtime.id;
 }
 
 export type AuthFailure = 'cancelled' | 'denied' | 'unreachable' | 'state' | 'malformed';

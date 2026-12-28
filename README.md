@@ -122,8 +122,8 @@ One pnpm workspace with one lockfile:
 
 Every command below runs from the repository root; the Tabinet ones delegate to `apps/tabinet`.
 Übermensch has its own: `pnpm --filter ubermensch build`, `test`, `typecheck`, ... Its Google
-sign-in stays off until its OAuth client is created (`GOOGLE_OAUTH.clientId` in
-`apps/ubermensch/src/constants.ts` is empty).
+sign-in works in the store item only (`GOOGLE_OAUTH` in `apps/ubermensch/src/constants.ts`): in an
+unpacked build, which has another extension id, it is off.
 
 ### Setup
 
