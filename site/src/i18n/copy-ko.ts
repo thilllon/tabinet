@@ -43,9 +43,9 @@ export const ko: SiteCopy = {
     before: '정렬 전',
     after: '정렬 후("사이트별로 탭 그룹 만들기" 켬)',
     beforeAlt:
-      '정렬하기 전의 Chrome 탭 줄: Hacker News, YouTube, GitHub, Google, Amazon 탭이 뒤섞여 있습니다',
+      '정렬하기 전의 탭 표시줄: code.example, docs.example 등 지어낸 사이트 여섯 곳의 탭이 뒤섞여 있고, 탭 하나는 두 번 열려 있습니다',
     afterAlt:
-      '"사이트별로 탭 그룹 만들기"를 켜고 클릭 한 번 한 뒤의 같은 탭 줄: GitHub 탭과 Google 탭이 사이트마다 탭 그룹으로 나란히 묶였습니다',
+      '"사이트별로 탭 그룹 만들기"를 켜고 클릭 한 번 한 뒤의 같은 탭 표시줄: code.example, docs.example, video.example이 저마다 탭 그룹으로 묶이고 나머지 탭이 그 뒤에 있으며, 중복 탭은 닫혔습니다',
     points: [
       'URL순, 제목순, 또는 처음 연 순서대로 사이트별로 묶는 사용자 지정',
       '"사이트별로 탭 그룹 만들기"를 켜면 같은 클릭으로 탭이 두 개 이상인 사이트마다 탭 그룹까지',

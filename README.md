@@ -27,20 +27,24 @@
 
 ## See it in action
 
-Pin the icon, click it, and you're done. Every tab in the window is sorted; with **Group tabs by site** on in Settings, each site with two or more tabs gets a tab group too (the recording is from an earlier version, so names and order differ a little):
+Pin the icon, click it, and you're done. The tabs of the window are sorted, and pinned tabs stay where they are; with **Group tabs by site** on in Settings, each site with two or more tabs gets a tab group too. The window, its sites and its tabs are made up:
 
 <p align="center">
-  <img src="apps/tabinet/assets/demo.gif" alt="Demo: one click sorts all open tabs and, with the option on, groups them by site" width="800" />
+  <img src="apps/tabinet/assets/demo.gif" alt="Demo: one click sorts the tabs and closes the duplicate; with the option on, the same click groups them by site" width="800" />
 </p>
 
 <table>
   <tr>
-    <th width="50%">Before</th>
-    <th width="50%">After</th>
+    <th>Before</th>
   </tr>
   <tr>
-    <td><img src="apps/tabinet/assets/before-sort.png" alt="Before: tabs in random order" /></td>
-    <td><img src="apps/tabinet/assets/after-sort.png" alt="After: tabs sorted, and grouped by site with the option on" /></td>
+    <td><img src="apps/tabinet/assets/before-sort.png" alt="Before: tabs in random order, one of them twice" /></td>
+  </tr>
+  <tr>
+    <th>After, with "Group tabs by site" on</th>
+  </tr>
+  <tr>
+    <td><img src="apps/tabinet/assets/after-sort.png" alt="After: tabs sorted, and grouped by site" /></td>
   </tr>
 </table>
 
