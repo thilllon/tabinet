@@ -101,8 +101,8 @@ const SHOT_SIZES = '(min-width: 60rem) 36rem, calc(100vw - 2.5rem)';
             <Image
               src={beforeSort}
               alt={copy.sort.beforeAlt}
-              widths={[960, 1280]}
-              sizes="(min-width: 72rem) 64rem, calc(100vw - 2.5rem)"
+              widths={[1024, 2000]}
+              sizes="(min-width: 72rem) 64rem, (min-width: 48rem) calc(100vw - 2.5rem), 56rem"
             />
           </div>
         </figure>
@@ -112,8 +112,8 @@ const SHOT_SIZES = '(min-width: 60rem) 36rem, calc(100vw - 2.5rem)';
             <Image
               src={afterSort}
               alt={copy.sort.afterAlt}
-              widths={[960, 1280]}
-              sizes="(min-width: 72rem) 64rem, calc(100vw - 2.5rem)"
+              widths={[1024, 2000]}
+              sizes="(min-width: 72rem) 64rem, (min-width: 48rem) calc(100vw - 2.5rem), 56rem"
             />
           </div>
         </figure>
@@ -318,24 +318,17 @@ const SHOT_SIZES = '(min-width: 60rem) 36rem, calc(100vw - 2.5rem)';
     color: var(--muted-foreground);
   }
 
-  /*
-   * The before/after captures are whole 1280 x 800 windows; only the tab row matters. The window's
-   * own title bar (the top 31px) is cropped away, since the figcaption already says Before/After:
-   * the frame shows rows 31 to 71, and 31 / (800 - 40) is the object-position below.
-   */
   .strip-frame {
     border-radius: var(--radius);
     overflow: hidden;
     border: 1px solid var(--border);
     box-shadow: var(--shadow);
-    background: #202124;
   }
 
   .strip-frame :global(img) {
+    display: block;
     width: 100%;
-    aspect-ratio: 1280 / 40;
-    object-fit: cover;
-    object-position: left 4.08%;
+    height: auto;
   }
 
   /* On a phone the strip stays legible and scrolls sideways inside its frame, not the page. */
