@@ -17,6 +17,8 @@ export interface SortSettings {
   sortPinnedTabs: boolean;
   duplicateTabHandling: DuplicateTabHandling;
   groupingMode: GroupingMode;
+  /** Also puts the tabs of one site into a tab group. */
+  groupBySite: boolean;
 }
 
 // ---------------------------------------------------------------------------

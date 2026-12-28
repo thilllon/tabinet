@@ -11,7 +11,7 @@
  * listener, so each scenario waits for the strip to stop changing.
  *
  * Environment: `E2E_DIST` (default `dist/`), `E2E_KEEP_OPEN=1`, plus `PW_CHROMIUM` / `HEADLESS`
- * (see ./browser.ts). Sorting acts on the last-focused window, so this needs a headed browser.
+ * (see ./browser.ts); `HEADLESS=1` works too.
  */
 
 import { existsSync } from 'node:fs';
@@ -55,29 +55,31 @@ interface SortRun {
   strip: StripTab[];
   /** Ids Chrome reported through `tabs.onMoved` while the sort ran, in order. */
   moved: number[];
+  /** The same through `tabs.onActivated`: the sort must never change the tab in front. */
+  activated: number[];
 }
 
-/** Opens a focused window holding one tab per key, in the order given. */
+/** Opens a focused window holding one tab per key, in the order given; `a:1` is on `a.localhost`. */
 async function openWindow(worker: Worker, base: string, keys: string[]): Promise<number> {
-  return worker.evaluate(
-    async (input: { base: string; keys: string[] }) => {
-      const win = await chrome.windows.create({
-        url: input.keys.map((key) => `${input.base}?k=${key}`),
-        focused: true,
-      });
-      const id = win?.id ?? -1;
-      // Wait for every tab to commit, so `tab.url` (what the sort reads) is the real address.
-      for (let attempt = 0; attempt < 100; attempt++) {
-        const tabs = await chrome.tabs.query({ windowId: id });
-        if (tabs.every((tab) => (tab.url ?? '').includes('?k='))) {
-          break;
-        }
-        await new Promise((resolve) => setTimeout(resolve, 100));
-      }
-      return id;
-    },
-    { base, keys },
+  const { port, pathname } = new URL(base);
+  const urls = keys.map((key) =>
+    key.includes(':')
+      ? `http://${key.split(':')[0]}.localhost:${port}${pathname}?k=${key}`
+      : `${base}?k=${key}`,
   );
+  return worker.evaluate(async (url: string[]) => {
+    const win = await chrome.windows.create({ url, focused: true });
+    const id = win?.id ?? -1;
+    // Wait for every tab to commit, so `tab.url` (what the sort reads) is the real address.
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const tabs = await chrome.tabs.query({ windowId: id });
+      if (tabs.every((tab) => (tab.url ?? '').includes('?k='))) {
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    return id;
+  }, urls);
 }
 
 /** Clicks the toolbar icon for `windowId` and returns the strip once it has settled. */
@@ -98,7 +100,14 @@ async function clickSort(worker: Worker, windowId: number): Promise<SortRun> {
         moved.push(tabId);
       }
     };
+    const activated: number[] = [];
+    const onActivated = (info: { tabId: number; windowId: number }) => {
+      if (info.windowId === id) {
+        activated.push(info.tabId);
+      }
+    };
     chrome.tabs.onMoved.addListener(onMoved);
+    chrome.tabs.onActivated.addListener(onActivated);
     await chrome.windows.update(id, { focused: true });
     const [active] = await chrome.tabs.query({ windowId: id, active: true });
     (chrome.action.onClicked as unknown as { dispatch(tab: chrome.tabs.Tab): void }).dispatch(
@@ -115,7 +124,8 @@ async function clickSort(worker: Worker, windowId: number): Promise<SortRun> {
       last = now;
     }
     chrome.tabs.onMoved.removeListener(onMoved);
-    return { strip: await read(), moved };
+    chrome.tabs.onActivated.removeListener(onActivated);
+    return { strip: await read(), moved, activated };
   }, windowId);
 }
 
@@ -228,6 +238,63 @@ async function main(): Promise<void> {
       group.groupId,
     );
     check('the group keeps its title', title === 'Docs', `title "${title}"`);
+
+    // 6. "Group tabs by site": off, a sort makes no group; on, it makes one per site with two
+    // loose tabs, and leaves alone what somebody has put into a group of their own.
+    const sites = await openWindow(worker, base, ['b:3', 'a:2', 'c:1', 'b:1', 'a:1', 'b:2']);
+    const work = await worker.evaluate(async (id: number) => {
+      const tabs = (await chrome.tabs.query({ windowId: id })).sort((a, b) => a.index - b.index);
+      const idAt = (index: number) => tabs[index].id ?? -1;
+      const groupId = await chrome.tabs.group({
+        tabIds: [idAt(0)],
+        createProperties: { windowId: id },
+      });
+      await chrome.tabGroups.update(groupId, { title: 'Work' });
+      await chrome.tabs.update(idAt(5), { active: true });
+      await chrome.tabGroups.update(groupId, { collapsed: true });
+      return groupId;
+    }, sites);
+    /** The strip as `key` or `title/key` for a tab in a group. */
+    const described = async (run: SortRun): Promise<string> => {
+      const titles = await worker.evaluate(
+        async (id: number) =>
+          (await chrome.tabGroups.query({ windowId: id })).map((entry): [number, string] => [
+            entry.id,
+            entry.title ?? '',
+          ]),
+        sites,
+      );
+      const titleOf = new Map(titles);
+      return run.strip
+        .map(({ key, groupId }) => (groupId < 0 ? key : `${titleOf.get(groupId)}/${key}`))
+        .join(' ');
+    };
+    const off = await described(await clickSort(worker, sites));
+    check('the option off makes no group', off === 'Work/b:3 a:1 a:2 b:1 b:2 c:1', off);
+
+    await worker.evaluate(() => chrome.storage.sync.set({ groupBySite: true }));
+    const on = await clickSort(worker, sites);
+    const expected = 'a.localhost/a:1 a.localhost/a:2 b.localhost/b:1 b.localhost/b:2 Work/b:3 c:1';
+    check(
+      'the option on groups each site',
+      (await described(on)) === expected,
+      await described(on),
+    );
+    const collapsed = await worker.evaluate(
+      async (groupId: number) => (await chrome.tabGroups.get(groupId)).collapsed,
+      work,
+    );
+    check(
+      'the tab in front stays there, and a collapsed group stays collapsed',
+      on.activated.length === 0 && collapsed,
+      `${on.activated.length} activations, collapsed ${collapsed}`,
+    );
+    const second = await clickSort(worker, sites);
+    check(
+      'a second click changes nothing',
+      second.moved.length === 0 && same(second.strip, on.strip),
+      `${second.moved.length} tabs moved`,
+    );
   } finally {
     if (process.env.E2E_KEEP_OPEN !== '1') {
       await ext.close().catch(() => undefined);

@@ -4,7 +4,7 @@ export const es: SiteCopy = {
   meta: {
     homeTitle: 'Tabinet - ordena, agrupa y guarda tus pestañas de Chrome',
     homeDescription:
-      'Una extensión de Chrome que ordena y agrupa todas tus pestañas con un clic, se ocupa de las duplicadas y guarda ventanas enteras como sesiones para recuperarlas después, guarda apuntes y toma notas con marca de tiempo en vídeos de YouTube. Gratis, sin rastreo y sin que nada salga de tu equipo salvo que actives la sincronización cifrada opcional.',
+      'Una extensión de Chrome que ordena todas tus pestañas con un clic, las agrupa por sitio si quieres, se ocupa de las duplicadas y guarda ventanas enteras como sesiones para recuperarlas después, guarda apuntes y toma notas con marca de tiempo en vídeos de YouTube. Gratis, sin rastreo y sin que nada salga de tu equipo salvo que actives la sincronización cifrada opcional.',
     supportTitle: 'Ayuda - Tabinet',
     supportDescription:
       'Respuestas a las dudas más comunes sobre Tabinet y cómo avisar de un problema o proponer una mejora.',
@@ -32,7 +32,7 @@ export const es: SiteCopy = {
   hero: {
     eyebrow: 'Extensión para Chrome',
     title: 'Un clic y cada pestaña vuelve a su sitio.',
-    lead: 'Tabinet ordena y agrupa las pestañas de tu ventana, elimina las duplicadas y guarda ventanas completas como sesiones que puedes recuperar cuando quieras, con un sitio para tus apuntes. ¿Ves un vídeo de YouTube? Toma notas con marca de tiempo a su lado. Todo se queda en tu equipo salvo que actives la sincronización.',
+    lead: 'Tabinet ordena las pestañas de tu ventana, las agrupa por sitio si quieres, elimina las duplicadas y guarda ventanas completas como sesiones que puedes recuperar cuando quieras, con un sitio para tus apuntes. ¿Ves un vídeo de YouTube? Toma notas con marca de tiempo a su lado. Todo se queda en tu equipo salvo que actives la sincronización.',
     imageAlt:
       'La página de Tabinet: las sesiones guardadas en la columna izquierda y, a la derecha, una sesión de dos ventanas con sus pestañas fijadas y grupos de pestañas',
     languages:
@@ -43,14 +43,15 @@ export const es: SiteCopy = {
     title: 'Haz clic en el icono. No hay más.',
     lead: 'Sin ventanas emergentes ni menús de por medio. Un clic en el icono de la barra de herramientas ordena la ventana en la que estás, y decides una sola vez, en Configuración, cómo hacerlo.',
     before: 'Antes',
-    after: 'Después',
+    after: 'Después, con «Agrupar las pestañas por sitio» activado',
     beforeAlt:
       'La barra de pestañas de Chrome antes de ordenar: pestañas de Hacker News, YouTube, GitHub, Google y Amazon sin ningún orden',
     afterAlt:
-      'La misma barra tras un clic: las pestañas ordenadas por sitio, con las de GitHub y las de Google juntas en grupos de pestañas',
+      'La misma barra tras un clic con «Agrupar las pestañas por sitio» activado: las pestañas de GitHub y las de Google juntas, cada sitio en un grupo de pestañas',
     points: [
-      'Por URL, Por título o Personalizado, que agrupa por sitio en el orden en que las abriste',
-      'Agrupa por nombre de host completo, o por dominio para reunir todos los servicios de Google',
+      'Por URL, Por título o Personalizado, que mantiene juntas las de cada sitio en el orden en que las abriste',
+      'Activa «Agrupar las pestañas por sitio» y el mismo clic pone además cada sitio con dos pestañas o más en su propio grupo',
+      'Distingue los sitios por nombre de host completo, o por dominio para reunir todos los servicios de Google',
       'Los grupos de pestañas existentes se ordenan por nombre y por dentro; las pestañas fijadas no se mueven',
     ],
   },

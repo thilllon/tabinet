@@ -14,12 +14,13 @@ import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/di
 import { Switch } from '@/components/ui/switch';
 import { YoutubeAccessField } from '@/components/youtube-access-field';
 import { YoutubeLogo } from '@/components/youtube-logo';
+import { POLICY } from '@/constants';
 import { useSessionSettings } from '@/hooks/use-session-settings';
 import { useErrorToast } from '@/hooks/use-toasts';
 import type { SettingsFocus } from '@/lib/app-route';
 import { isCloudSyncEnabled } from '@/lib/cloud-config';
 import { canExportAll } from '@/lib/export-actions';
-import { appliedUiLanguage, t } from '@/lib/i18n';
+import { appliedUiLanguage, formatNumber, t } from '@/lib/i18n';
 import {
   type CommandRow,
   commandRows,
@@ -41,6 +42,7 @@ import {
   sortByOptions,
   SORT_SETTING_KEYS,
   showsCustomSortOptions,
+  siteScopePlace,
 } from '@/lib/sort-settings';
 import {
   isUiLanguage,
@@ -73,9 +75,9 @@ interface SettingsPageProps {
 /**
  * Everything configurable, in one place inside the app: Chrome's own "Options" entry opens this
  * very view (`app.html#settings`). It is the content of the Settings dialog in `app.tsx` - a
- * fixed title row over a scrolling body - so it must be rendered inside a `DialogContent`. Sort by and Duplicate tabs are visible because they change what a
- * click on the icon visibly does, with the three Custom-only choices indented under Sort by while
- * Custom is chosen; the other two sit under "Advanced". YouTube (access for "Pause all YouTube
+ * fixed title row over a scrolling body - so it must be rendered inside a `DialogContent`. Sort by, Group tabs by site and Duplicate tabs are visible because they
+ * change what a click on the icon visibly does, with the Custom-only choices indented under Sort by
+ * while Custom is chosen, and what counts as a site under whichever of the two reads it; the other two sit under "Advanced". YouTube (access for "Pause all YouTube
  * videos") follows Sorting, since the right-click menu item sends people here. Nothing has a Save button
  * - a setting is written the moment it changes, as it already was for the session settings.
  */
@@ -119,9 +121,9 @@ export function SettingsPage({
    * never feels laggy, but "Saved" must mean the write actually landed.
    */
   const write = (patch: Partial<SortSettings>) => {
-    const next = { ...sort, ...patch };
-    setSort(next);
-    chrome.storage.sync.set(next, () => {
+    setSort({ ...sort, ...patch });
+    // The changed key only: one nobody has set must stay unset (`parseSyncedSort()`).
+    chrome.storage.sync.set(patch, () => {
       if (chrome.runtime.lastError !== undefined) {
         onError(
           t('settingsSaveFailed', chrome.runtime.lastError.message ?? t('settingsUnknownError')),
@@ -165,6 +167,25 @@ export function SettingsPage({
   };
 
   const showCustomOptions = showsCustomSortOptions(sort.sortBy);
+
+  const siteScopeField = (
+    <SettingsField
+      label={t('settingsSiteScope')}
+      hint={t('settingsSiteScopeHint')}
+      htmlFor="grouping-mode"
+    >
+      <SelectMenu
+        id="grouping-mode"
+        value={sort.groupingMode}
+        options={groupingModeOptions()}
+        onValueChange={(value) => {
+          if (isGroupingMode(value)) {
+            write({ groupingMode: value });
+          }
+        }}
+      />
+    </SettingsField>
+  );
 
   return (
     <>
@@ -213,22 +234,7 @@ export function SettingsPage({
               indented, while it is chosen, and are not shown at all otherwise. */}
           {showCustomOptions && (
             <div className="space-y-5 border-l-2 border-border pl-4">
-              <SettingsField
-                label={t('settingsTabGroups')}
-                hint={t('settingsTabGroupsHint')}
-                htmlFor="grouping-mode"
-              >
-                <SelectMenu
-                  id="grouping-mode"
-                  value={sort.groupingMode}
-                  options={groupingModeOptions()}
-                  onValueChange={(value) => {
-                    if (isGroupingMode(value)) {
-                      write({ groupingMode: value });
-                    }
-                  }}
-                />
-              </SettingsField>
+              {siteScopePlace(sort) === 'sortBy' && siteScopeField}
 
               <SettingsField
                 label={t('settingsGroupingDirection')}
@@ -259,6 +265,22 @@ export function SettingsPage({
                 />
               </SettingsField>
             </div>
+          )}
+
+          <SettingsField
+            label={t('settingsGroupBySite')}
+            hint={t('settingsGroupBySiteHint', formatNumber(POLICY.siteGroups.minTabs))}
+            htmlFor="group-by-site"
+          >
+            <Switch
+              id="group-by-site"
+              checked={sort.groupBySite}
+              onCheckedChange={(checked) => write({ groupBySite: checked })}
+            />
+          </SettingsField>
+
+          {siteScopePlace(sort) === 'groupBySite' && (
+            <div className="border-l-2 border-border pl-4">{siteScopeField}</div>
           )}
 
           <SettingsField
