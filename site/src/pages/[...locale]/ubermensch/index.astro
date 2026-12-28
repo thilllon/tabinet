@@ -19,37 +19,49 @@ const copy = ubermenschCopy(locale);
 const SHOT_SIZES = '(min-width: 60rem) 48rem, calc(100vw - 2.5rem)';
 ---
 
-<UbermenschLayout locale={locale} page="home" title={copy.meta.homeTitle} description={copy.meta.homeDescription}>
+<UbermenschLayout
+  locale={locale}
+  page="home"
+  title={copy.meta.homeTitle}
+  description={copy.meta.homeDescription}
+>
   <section class="container narrow hero">
     <p class="kicker">{copy.hero.eyebrow}</p>
     <h1>{copy.hero.title}</h1>
     <p class="section-lead">{copy.hero.lead}</p>
     <p class="status">{copy.hero.status}</p>
     <figure class="shot">
-      <Image src={ubermenschShot(locale, 1)} alt={copy.hero.imageAlt} widths={[640, 960, 1280]} sizes={SHOT_SIZES} loading="eager" />
+      <Image
+        src={ubermenschShot(locale, 1)}
+        alt={copy.hero.imageAlt}
+        widths={[640, 960, 1280]}
+        sizes={SHOT_SIZES}
+        loading="eager"
+      />
     </figure>
   </section>
 
   <section class="container narrow block">
     <h2>{copy.features.title}</h2>
     <div class="cards">
-      {
-        copy.features.items.map((item) => (
-          <article class="card">
-            <h3>{item.title}</h3>
-            <p>{item.text}</p>
-          </article>
-        ))
-      }
+      {copy.features.items.map((item) => (
+        <article class="card">
+          <h3>{item.title}</h3>
+          <p>{item.text}</p>
+        </article>
+      ))}
     </div>
     <div class="shots">
-      {
-        ([2, 5] as const).map((n) => (
-          <figure class="shot">
-            <Image src={ubermenschShot(locale, n)} alt="" widths={[640, 960]} sizes="(min-width: 60rem) 23rem, calc(100vw - 2.5rem)" />
-          </figure>
-        ))
-      }
+      {([2, 5] as const).map((n) => (
+        <figure class="shot">
+          <Image
+            src={ubermenschShot(locale, n)}
+            alt=""
+            widths={[640, 960]}
+            sizes="(min-width: 60rem) 23rem, calc(100vw - 2.5rem)"
+          />
+        </figure>
+      ))}
     </div>
   </section>
 
@@ -57,28 +69,30 @@ const SHOT_SIZES = '(min-width: 60rem) 48rem, calc(100vw - 2.5rem)';
     <h2>{copy.capture.title}</h2>
     <p class="section-lead">{copy.capture.lead}</p>
     <div class="cards">
-      {
-        copy.capture.items.map((item) => (
-          <article class="card">
-            <h3>{item.title}</h3>
-            <p>{item.text}</p>
-          </article>
-        ))
-      }
+      {copy.capture.items.map((item) => (
+        <article class="card">
+          <h3>{item.title}</h3>
+          <p>{item.text}</p>
+        </article>
+      ))}
     </div>
   </section>
 
   <section class="container narrow block">
     <h2>{copy.steps.title}</h2>
     <ol class="steps">
-      {copy.steps.items.map((step) => <li>{step}</li>)}
+      {copy.steps.items.map((step) => (
+        <li>{step}</li>
+      ))}
     </ol>
   </section>
 
   <section class="container narrow block">
     <h2>{copy.promises.title}</h2>
     <ul class="checks">
-      {copy.promises.items.map((item) => <li>{item}</li>)}
+      {copy.promises.items.map((item) => (
+        <li>{item}</li>
+      ))}
     </ul>
   </section>
 </UbermenschLayout>

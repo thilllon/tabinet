@@ -42,7 +42,9 @@ const version = packageJson.version;
     <section class="panel" aria-labelledby="start">
       <h2 id="start">{support.startTitle}</h2>
       <ol class="steps">
-        {support.startSteps.map((step) => <li>{step}</li>)}
+        {support.startSteps.map((step) => (
+          <li>{step}</li>
+        ))}
       </ol>
       <div class="panel-actions">
         <AddToChrome label={copy.cta.addToChrome} />
@@ -53,7 +55,9 @@ const version = packageJson.version;
       <h2 id="report">{support.reportTitle}</h2>
       <p>{support.reportLead}</p>
       <ul class="checks">
-        {support.reportItems.map((item) => <li>{item}</li>)}
+        {support.reportItems.map((item) => (
+          <li>{item}</li>
+        ))}
       </ul>
       <div class="panel-actions">
         <a class="button button-primary" href={NEW_ISSUE_URL} rel="noopener">
@@ -69,8 +73,7 @@ const version = packageJson.version;
     <section class="panel version" aria-labelledby="version">
       <h2 id="version">{support.versionTitle}</h2>
       <p>
-        {support.versionText.replace('{version}', version)}
-        {' '}{support.requirement}
+        {support.versionText.replace('{version}', version)} {support.requirement}
       </p>
       <p>
         <a href={RELEASES_URL} rel="noopener">
@@ -83,17 +86,15 @@ const version = packageJson.version;
     <section class="faq" aria-labelledby="faq">
       <h2 id="faq">{support.faqTitle}</h2>
       <div class="faq-list">
-        {
-          support.faq.map((item) => (
-            <details>
-              <summary>
-                <span>{item.q}</span>
-                <Icon name="chevron-down" size={18} class="faq-chevron" />
-              </summary>
-              <p>{item.a}</p>
-            </details>
-          ))
-        }
+        {support.faq.map((item) => (
+          <details>
+            <summary>
+              <span>{item.q}</span>
+              <Icon name="chevron-down" size={18} class="faq-chevron" />
+            </summary>
+            <p>{item.a}</p>
+          </details>
+        ))}
       </div>
     </section>
   </div>

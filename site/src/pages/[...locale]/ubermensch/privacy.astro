@@ -18,7 +18,12 @@ const { locale } = Astro.props;
 const copy = ubermenschCopy(locale);
 ---
 
-<UbermenschLayout locale={locale} page="privacy" title={copy.meta.privacyTitle} description={copy.meta.privacyDescription}>
+<UbermenschLayout
+  locale={locale}
+  page="privacy"
+  title={copy.meta.privacyTitle}
+  description={copy.meta.privacyDescription}
+>
   <div class="container narrow page">
     <p class="notice">{copy.privacyNotice}</p>
     <article class="prose" lang="en">

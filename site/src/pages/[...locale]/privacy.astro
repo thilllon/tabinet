@@ -3,12 +3,12 @@
 // and the file can never disagree. The translations live in src/privacy/ and must be updated
 // whenever that file changes.
 import { Content as English } from '../../../../apps/tabinet/PRIVACY_POLICY.md';
-import { Content as Spanish } from '../../privacy/es.md';
-import { Content as Japanese } from '../../privacy/ja.md';
-import { Content as Korean } from '../../privacy/ko.md';
 import { localePaths, pageUrl, type Locale } from '../../i18n/locales';
 import { copyFor } from '../../i18n/site-copy';
 import BaseLayout from '../../layouts/base-layout.astro';
+import { Content as Spanish } from '../../privacy/es.md';
+import { Content as Japanese } from '../../privacy/ja.md';
+import { Content as Korean } from '../../privacy/ko.md';
 
 export function getStaticPaths() {
   return localePaths();
@@ -36,16 +36,14 @@ const Policy = POLICIES[locale];
   <div class="container narrow page">
     <p class="notice">
       {copy.privacyPage.notice}
-      {
-        locale !== 'en' && (
-          <>
-            {' '}
-            <a href={pageUrl('en', 'privacy')} hreflang="en">
-              {copy.privacyPage.englishLink}
-            </a>
-          </>
-        )
-      }
+      {locale !== 'en' && (
+        <>
+          {' '}
+          <a href={pageUrl('en', 'privacy')} hreflang="en">
+            {copy.privacyPage.englishLink}
+          </a>
+        </>
+      )}
     </p>
     <article class="prose">
       <Policy />
