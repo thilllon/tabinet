@@ -27,7 +27,7 @@
 
 ## See it in action
 
-Pin the icon, click it, and you're done. Every tab in the window is sorted; with **Group tabs by site** on in Settings, each site with two or more tabs gets a tab group too. The window, its sites and its tabs are made up:
+Pin the icon, click it, and you're done. The tabs of the window are sorted, and pinned tabs stay where they are; with **Group tabs by site** on in Settings, each site with two or more tabs gets a tab group too. The window, its sites and its tabs are made up:
 
 <p align="center">
   <img src="apps/tabinet/assets/demo.gif" alt="Demo: one click sorts the tabs and closes the duplicate; with the option on, the same click groups them by site" width="800" />
