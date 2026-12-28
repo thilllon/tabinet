@@ -199,13 +199,21 @@
     "message": "Personalizado",
     "description": "Sort by dropdown option: group tabs by site with the options shown under it. Short."
   },
-  "settingsTabGroups": {
-    "message": "Grupos de pestañas",
-    "description": "Label of the dropdown that decides which tabs count as the same site when sorting by Custom."
+  "settingsGroupBySite": {
+    "message": "Agrupar las pestañas por sitio",
+    "description": "Label of the switch that also makes Chrome tab groups when sorting. Off by default."
   },
-  "settingsTabGroupsHint": {
-    "message": "Qué cuenta como el mismo sitio.",
-    "description": "Grey hint under the Tab groups setting."
+  "settingsGroupBySiteHint": {
+    "message": "Al ordenar, cada sitio con $1 pestañas o más pasa a un grupo de pestañas con su nombre. Las pestañas que ya están en un grupo se quedan en él.",
+    "description": "Grey hint under the \"Group tabs by site\" switch. $1: the smallest number of tabs a new group is made for (2)."
+  },
+  "settingsSiteScope": {
+    "message": "Qué cuenta como un sitio",
+    "description": "Label of the dropdown that decides which tabs belong to the same site, for sorting by Custom and for \"Group tabs by site\"."
+  },
+  "settingsSiteScopeHint": {
+    "message": "Por nombre de host completo, mail.google.com y drive.google.com son dos sitios; por dominio, uno solo.",
+    "description": "Grey hint under the \"What counts as a site\" setting. The two ways are the options of its dropdown."
   },
   "settingsGroupingSubdomain": {
     "message": "Por nombre de host completo",

@@ -191,13 +191,21 @@
     "message": "사용자 지정",
     "description": "Sort by dropdown option: group tabs by site with the options shown under it. Short."
   },
-  "settingsTabGroups": {
-    "message": "탭 그룹",
-    "description": "Label of the dropdown that decides which tabs count as the same site when sorting by Custom."
+  "settingsGroupBySite": {
+    "message": "사이트별로 탭 그룹 만들기",
+    "description": "Label of the switch that also makes Chrome tab groups when sorting. Off by default."
   },
-  "settingsTabGroupsHint": {
-    "message": "어디까지를 같은 사이트로 볼지 정합니다.",
-    "description": "Grey hint under the Tab groups setting."
+  "settingsGroupBySiteHint": {
+    "message": "정렬할 때 탭이 $1개 이상인 사이트를 사이트 이름의 탭 그룹으로 묶습니다. 이미 그룹에 있는 탭은 그대로 둡니다.",
+    "description": "Grey hint under the \"Group tabs by site\" switch. $1: the smallest number of tabs a new group is made for (2)."
+  },
+  "settingsSiteScope": {
+    "message": "사이트 구분 기준",
+    "description": "Label of the dropdown that decides which tabs belong to the same site, for sorting by Custom and for \"Group tabs by site\"."
+  },
+  "settingsSiteScopeHint": {
+    "message": "전체 호스트 이름 기준이면 mail.google.com과 drive.google.com이 서로 다른 사이트이고, 도메인 기준이면 같은 사이트입니다.",
+    "description": "Grey hint under the \"What counts as a site\" setting. The two ways are the options of its dropdown."
   },
   "settingsGroupingSubdomain": {
     "message": "전체 호스트 이름 기준",

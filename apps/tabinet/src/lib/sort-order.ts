@@ -85,6 +85,9 @@ export function extractGroupingKey(hostname: string, mode: GroupingMode): string
   if (mode === 'subdomain') {
     return hostname;
   }
+  if (/^[\d.]+$/.test(hostname)) {
+    return hostname; // an IP address has no domain
+  }
   const parts = hostname.split('.');
   const knownSecondLevel = ['co', 'com', 'org', 'net', 'edu', 'gov', 'ac'];
   if (parts.length >= 3 && knownSecondLevel.includes(parts[parts.length - 2])) {
@@ -105,7 +108,7 @@ export function isSuspended(tab: chrome.tabs.Tab): boolean {
  * hostnames and percent-encodes the rest), so a host of `z`s collates after all of them: unknown
  * tabs land together at the end, and `.invalid` (RFC 6761) can never be a real host.
  */
-const UNKNOWN_TAB_URL = 'https://zzzzzzzzzzzzzzzz.invalid/';
+export const UNKNOWN_TAB_URL = 'https://zzzzzzzzzzzzzzzz.invalid/';
 
 /** `new URL(raw)`, or the sentinel when `raw` is empty/absent - `tabToUrl` must never throw. */
 function toUrlOrUnknown(raw: string | undefined): URL {

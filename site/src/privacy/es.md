@@ -1,6 +1,6 @@
 # Política de privacidad - Tabinet
 
-Última actualización: 26 de diciembre de 2026
+Última actualización: 28 de diciembre de 2026
 
 ## Resumen
 
@@ -25,7 +25,7 @@ Nunca se capturan las ventanas de incógnito, las ventanas vacías ni las págin
 
 Sin la sincronización en la nube, estos datos y tus apuntes nunca salen de tu dispositivo: no se sincronizan con la sincronización de Chrome, no se suben a ningún servidor y las páginas web no pueden acceder a ellos. Los datos de sesiones solo salen de la extensión cuando tú lo decides: Exportar crea un archivo o copia texto al portapapeles, solo cuando tú lo pides expresamente, y, si inicias sesión en la sincronización en la nube, tus sesiones guardadas y tus apuntes (nunca tus instantáneas automáticas) se envían al servidor de sincronización cifradas de extremo a extremo, como se describe más abajo.
 
-Tus preferencias de ordenación (el modo de agrupación y cómo se tratan las pestañas duplicadas) y el idioma que elegiste para la extensión en Configuración (si elegiste uno) se guardan en el almacenamiento sincronizado de Chrome. Si tienes activada la sincronización de Chrome, esas preferencias, y nada más, pueden sincronizarse entre los dispositivos conectados a la misma cuenta de Chrome. Los datos y ajustes de sesiones nunca se guardan en el almacenamiento sincronizado de Chrome.
+Tus preferencias de ordenación (como el modo de agrupación, si las pestañas se agrupan por sitio y cómo se tratan las duplicadas) y el idioma que elegiste para la extensión en Configuración (si elegiste uno) se guardan en el almacenamiento sincronizado de Chrome. Si tienes activada la sincronización de Chrome, esas preferencias, y nada más, pueden sincronizarse entre los dispositivos conectados a la misma cuenta de Chrome. Los datos y ajustes de sesiones nunca se guardan en el almacenamiento sincronizado de Chrome.
 
 ### Instantáneas automáticas
 
@@ -89,7 +89,7 @@ Las instantáneas automáticas **nunca** se sincronizan. Una cuenta admite hasta
 Esta extensión necesita los siguientes permisos:
 
 - **tabs**: para leer las URL y los títulos de las pestañas al ordenarlas, al guardar sesiones y para la lista de ventanas abiertas de la página de Tabinet, y para crear pestañas al restaurar una sesión.
-- **tabGroups**: para ordenar y organizar los grupos de pestañas de la ventana actual y para volver a crearlos al restaurar una sesión.
+- **tabGroups**: para ordenar y organizar los grupos de pestañas de la ventana actual, para agrupar las pestañas por sitio si lo activas y para volver a crearlos al restaurar una sesión.
 - **storage**: para guardar tus preferencias de ordenación y el idioma elegido en el almacenamiento sincronizado de Chrome, y para guardar las sesiones, instantáneas, ajustes de sesiones, notas de YouTube, apuntes y, si usas la sincronización en la nube, su token de sesión, su clave de datos, la dirección de correo de la cuenta y sus datos de control en el almacenamiento local de este dispositivo.
 - **contextMenus**: para agregar «¡Reunir!», «Guardar todas las ventanas como sesión», «Pausar todos los vídeos de YouTube» y «Notas de YouTube» al menú contextual del icono de la extensión. No se agrega ningún elemento de menú a las páginas web.
 - **unlimitedStorage**: permite que las sesiones grandes superen la cuota predeterminada del almacenamiento local de Chrome. No cambia dónde se guardan los datos y no envía nada a ningún sitio.

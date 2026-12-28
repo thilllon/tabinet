@@ -13,6 +13,7 @@ import {
   sortByOptions,
   SORT_SETTING_KEYS,
   showsCustomSortOptions,
+  siteScopePlace,
 } from '@/lib/sort-settings';
 import type { SortSettings } from '@/types';
 
@@ -25,6 +26,7 @@ const ALL_CHANGED: SortSettings = {
   sortPinnedTabs: true,
   duplicateTabHandling: 'group',
   groupingMode: 'domain',
+  groupBySite: true,
 };
 
 describe('DEFAULT_SORT_SETTINGS', () => {
@@ -37,6 +39,8 @@ describe('DEFAULT_SORT_SETTINGS', () => {
       sortPinnedTabs: false,
       duplicateTabHandling: 'closeAllButOne',
       groupingMode: 'subdomain',
+      // Sorting makes tab groups only for somebody who asked for them (#295).
+      groupBySite: false,
     });
   });
 
@@ -97,6 +101,7 @@ describe('parseSortSettings', () => {
       sortPinnedTabs: 1,
       duplicateTabHandling: 'closeAll',
       groupingMode: 'hostname',
+      groupBySite: 'true',
     });
     expect(parsed).toEqual(DEFAULT_SORT_SETTINGS);
   });
@@ -123,6 +128,15 @@ describe('showsCustomSortOptions', () => {
       groupFrom: 'rightToLeft',
       preserveOrderWithinGroups: true,
     });
+  });
+});
+
+describe('siteScopePlace', () => {
+  it('shows what counts as a site once, under the setting that reads it', () => {
+    expect(siteScopePlace({ sortBy: 'url', groupBySite: false })).toBeUndefined();
+    expect(siteScopePlace({ sortBy: 'title', groupBySite: true })).toBe('groupBySite');
+    expect(siteScopePlace({ sortBy: 'custom', groupBySite: false })).toBe('sortBy');
+    expect(siteScopePlace({ sortBy: 'custom', groupBySite: true })).toBe('sortBy');
   });
 });
 

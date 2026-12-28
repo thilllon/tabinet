@@ -66,6 +66,7 @@ it('POLICY holds these numbers', () => {
       keep: { min: 1, default: 20, max: 200 },
       keepRecovered: 2,
     },
+    siteGroups: { minTabs: 2 },
     restore: { lazyAboveTabs: 10 },
     import: { maxFileBytes: 20_971_520 },
   });

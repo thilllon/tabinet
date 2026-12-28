@@ -78,7 +78,12 @@ import {
   SETTINGS_KEY,
   sessionRepo,
 } from '@/lib/session-repo';
-import { parseSortSettings, SORT_SETTING_KEYS } from '@/lib/sort-settings';
+import {
+  DEFAULT_SORT_SETTINGS,
+  parseSortSettings,
+  SORT_KEYS_SINCE_10_1,
+  SORT_SETTING_KEYS,
+} from '@/lib/sort-settings';
 import { parseUiLanguage, UI_LANGUAGE_KEY, type UiLanguage } from '@/lib/ui-language';
 import { isImageDataUrl } from '@/lib/youtube-video';
 import type {
@@ -151,23 +156,37 @@ export interface SyncOptions extends CloudApiOptions {
 // Pure helpers
 // ---------------------------------------------------------------------------
 
-export function parseSyncedSettings(value: unknown): SyncedSettings | null {
+/**
+ * The settings in a record, checked key by key. A key a 10.0.0 device does not know is missing in
+ * its record and reads as it is in `local`, or a change made there would switch it off here. Pure.
+ */
+export function parseSyncedSettings(
+  value: unknown,
+  local: SortSettings = DEFAULT_SORT_SETTINGS,
+): SyncedSettings | null {
   if (!isRecord(value)) {
     return null;
   }
+  const unsent = Object.fromEntries([...SORT_KEYS_SINCE_10_1].map((key) => [key, local[key]]));
   return {
-    sort: parseSortSettings(value.sort),
+    sort: parseSortSettings({ ...unsent, ...(isRecord(value.sort) ? value.sort : {}) }),
     sessionSettings: normalizeSettings(value.sessionSettings),
     uiLanguage: parseUiLanguage(value.uiLanguage),
   };
 }
 
-/** A stable fingerprint of the settings, field by field in a fixed order. Pure. */
+/**
+ * A stable fingerprint of the settings, field by field in a fixed order. A key newer than 10.0.0
+ * counts only once it is changed: the update alone must not make a device's settings look edited,
+ * or it would send them over the newer ones of another device. Pure.
+ */
 export function settingsFingerprint(settings: SyncedSettings): string {
-  const { sessionSettings: session } = settings;
+  const { sessionSettings: session, sort } = settings;
+  const counts = (key: keyof SortSettings): boolean =>
+    !SORT_KEYS_SINCE_10_1.has(key) || sort[key] !== DEFAULT_SORT_SETTINGS[key];
   return fnv1a32(
     JSON.stringify([
-      SORT_SETTING_KEYS.map((key) => settings.sort[key]),
+      SORT_SETTING_KEYS.filter(counts).map((key) => sort[key]),
       [
         session.historyEnabled,
         session.historyIntervalMinutes,
@@ -403,7 +422,8 @@ async function readMeta(run: RunState): Promise<CloudSyncMeta> {
 
 type Decoded =
   | { type: 'session'; record: RecordOut; session: Session | null }
-  | { type: 'settings'; record: RecordOut; settings: SyncedSettings }
+  /** `serverHash`: the fingerprint of the record as sent, before this device's own keys filled it. */
+  | { type: 'settings'; record: RecordOut; settings: SyncedSettings; serverHash: string }
   | { type: 'image'; record: RecordOut; dataUrl: string | null }
   | { type: 'doc'; record: RecordOut; store: AnyDocStore; data: { id: string } }
   | { type: 'held'; record: RecordOut; ref: string; reason: 'newer' | 'unknownType' }
@@ -440,10 +460,11 @@ async function decode(run: RunState, record: RecordOut): Promise<Decoded> {
         : { type: 'session', record, session };
     }
     case 'settings': {
-      const settings = deleted || id !== SETTINGS_ID ? null : parseSyncedSettings(content);
-      return settings === null
+      const sent = deleted || id !== SETTINGS_ID ? null : parseSyncedSettings(content);
+      const settings = parseSyncedSettings(content, (await readLocalSettings()).sort);
+      return sent === null || settings === null
         ? { type: 'unreadable', record }
-        : { type: 'settings', record, settings };
+        : { type: 'settings', record, settings, serverHash: settingsFingerprint(sent) };
     }
     case 'image': {
       if (deleted) {
@@ -530,9 +551,7 @@ async function applyBatch(
   }
   const settings = decoded.filter((item) => item.type === 'settings').at(-1);
   if (settings !== undefined) {
-    if (
-      await applySettingsRecord(run, settings.settings, settings.record.updatedAt, serverWinsTies)
-    ) {
+    if (await applySettingsRecord(run, settings, serverWinsTies)) {
       run.pulled += 1;
     }
   }
@@ -676,11 +695,13 @@ async function applyImagesIn(
   return applied;
 }
 
-/** Last writer wins for the settings record; the writes follow (`writeReceivedSettings()`). */
+/**
+ * Last writer wins for the settings record; the writes follow (`writeReceivedSettings()`). The base
+ * is what the server holds, so a key its record lacks and this device has changed goes up again.
+ */
 async function applySettingsRecord(
   run: RunState,
-  settings: SyncedSettings,
-  updatedAt: number,
+  { settings, serverHash, record: { updatedAt } }: Extract<Decoded, { type: 'settings' }>,
   serverWinsTies: boolean,
 ): Promise<boolean> {
   let apply = false;
@@ -697,7 +718,7 @@ async function applySettingsRecord(
         // compared with these, so putting the setting back still counts as one.
         return {
           ...meta,
-          settingsHash: settingsFingerprint(settings),
+          settingsHash: serverHash,
           settingsSyncedAt: updatedAt,
         };
       }
@@ -706,7 +727,7 @@ async function applySettingsRecord(
     apply = true;
     return {
       ...meta,
-      settingsHash: settingsFingerprint(settings),
+      settingsHash: serverHash,
       settingsSyncedAt: updatedAt,
       settingsUpdatedAt: updatedAt,
       settingsDirty: false,

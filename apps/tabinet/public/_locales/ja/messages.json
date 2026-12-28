@@ -199,13 +199,21 @@
     "message": "カスタム",
     "description": "Sort by dropdown option: group tabs by site with the options shown under it. Short."
   },
-  "settingsTabGroups": {
-    "message": "タブグループ",
-    "description": "Label of the dropdown that decides which tabs count as the same site when sorting by Custom."
+  "settingsGroupBySite": {
+    "message": "サイトごとにタブグループを作る",
+    "description": "Label of the switch that also makes Chrome tab groups when sorting. Off by default."
   },
-  "settingsTabGroupsHint": {
-    "message": "同じサイトとみなす範囲です。",
-    "description": "Grey hint under the Tab groups setting."
+  "settingsGroupBySiteHint": {
+    "message": "並べ替えるときに、タブが$1個以上あるサイトを、サイト名のタブグループにまとめます。すでにグループにあるタブはそのままです。",
+    "description": "Grey hint under the \"Group tabs by site\" switch. $1: the smallest number of tabs a new group is made for (2)."
+  },
+  "settingsSiteScope": {
+    "message": "サイトの区別",
+    "description": "Label of the dropdown that decides which tabs belong to the same site, for sorting by Custom and for \"Group tabs by site\"."
+  },
+  "settingsSiteScopeHint": {
+    "message": "ホスト名全体では mail.google.com と drive.google.com は別のサイト、ドメインでは同じサイトになります。",
+    "description": "Grey hint under the \"What counts as a site\" setting. The two ways are the options of its dropdown."
   },
   "settingsGroupingSubdomain": {
     "message": "ホスト名全体で",

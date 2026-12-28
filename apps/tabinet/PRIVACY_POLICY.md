@@ -1,6 +1,6 @@
 # Privacy Policy - Tabinet
 
-Last Updated: December 26, 2026
+Last Updated: December 28, 2026
 
 ## Overview
 
@@ -25,7 +25,7 @@ Incognito windows, empty windows and the extension's own pages are never capture
 
 Without cloud sync, this data, and your memos, never leave your device: it is not synced through Chrome sync, not uploaded to any server, and not accessible to web pages. Session data leaves the extension only when you choose it: Export writes a file or copies text to your clipboard, on your explicit action only, and, if you sign in to cloud sync, your saved sessions and memos (never your automatic snapshots) are sent to the sync server end-to-end encrypted, as described below.
 
-Your sorting preferences (the grouping mode and how duplicate tabs are handled) and the language you chose for the extension in Settings (if any) are stored with Chrome's sync storage. If you have Chrome sync enabled, those preferences, and nothing else, may sync across devices signed into the same Chrome account. Session data and session settings are never placed in Chrome's sync storage.
+Your sorting preferences (such as the grouping mode, whether tabs are grouped by site and how duplicate tabs are handled) and the language you chose for the extension in Settings (if any) are stored with Chrome's sync storage. If you have Chrome sync enabled, those preferences, and nothing else, may sync across devices signed into the same Chrome account. Session data and session settings are never placed in Chrome's sync storage.
 
 ### Automatic snapshots
 
@@ -89,7 +89,7 @@ Automatic snapshots are **never** synced. An account holds up to 50 MB of encryp
 This extension requires the following permissions:
 
 - **tabs**: Used to read tab URLs and titles for sorting, for saving sessions and for the Tabinet page's list of open windows, and to create tabs when restoring a session.
-- **tabGroups**: Used to sort and organize tab groups within the current window and to recreate tab groups when restoring a session.
+- **tabGroups**: Used to sort and organize tab groups within the current window, to group tabs by site if you turn that on, and to recreate tab groups when restoring a session.
 - **storage**: Used to save your sorting preferences and language choice using Chrome's sync storage, and to store saved sessions, snapshots, session settings, YouTube notes, memos and, if you use cloud sync, its session token, its data key, the account's email address and bookkeeping in local storage on this device.
 - **contextMenus**: Used to add "Assemble!", "Save all windows as session", "Pause all YouTube videos" and "YouTube notes" to the extension icon's right-click menu. No menu items are added to web pages.
 - **unlimitedStorage**: Allows large saved sessions to exceed Chrome's default local storage quota. It does not change where data is stored and sends nothing anywhere.

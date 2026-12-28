@@ -7,17 +7,20 @@ import { CLOUD_ACCOUNT_KEY, CLOUD_KEY_KEY } from '@/lib/cloud-storage';
 import {
   handleCloudStorageChange,
   readLocalSettings,
+  settingsFingerprint,
   syncNow,
   type SyncResult,
 } from '@/lib/cloud-sync';
 import { CLOUD_SYNC_META_KEY, type CloudSyncMeta } from '@/lib/cloud-sync-state';
 import { sessionRepo } from '@/lib/session-repo';
+import { DEFAULT_SORT_SETTINGS } from '@/lib/sort-settings';
 import {
   type CloudAccountV2,
   type CloudKeyV2,
   type RecordOut,
   SESSION_SCHEMA_VERSION,
   type Session,
+  type SortSettings,
   type WriteResult,
 } from '@/types';
 
@@ -181,6 +184,59 @@ describe('two devices', () => {
     await sync(b);
     await sync(a);
     expect(posts().length).toBe(before);
+  });
+
+  describe('with a device still on 10.0.0, which does not know "Group tabs by site"', () => {
+    const sortOf = async (target: Device) => (await on(target, () => readLocalSettings())).sort;
+
+    /** Its settings record: every key of 10.0.0 and no other. */
+    async function injectOldSettings(sort: Partial<SortSettings>, stamp: number): Promise<void> {
+      const { groupBySite: _unknown, ...known } = { ...DEFAULT_SORT_SETTINGS, ...sort };
+      const meta = { kind: 'settings', id: 'settings', updatedAt: stamp, deleted: false } as const;
+      const { sessionSettings, uiLanguage } = await on(device(), () => readLocalSettings());
+      const content = { sort: known, sessionSettings, uiLanguage };
+      server.inject({ ...meta, ...(await encryptRecord(key.dek, meta, content)) });
+    }
+
+    it('takes its change, keeps the option on and sends both, once', async () => {
+      const a = device();
+      await on(a, () => chrome.storage.sync.set({ groupBySite: true }));
+      await sync(a);
+      await injectOldSettings({ sortBy: 'title' }, NOW + 1000);
+      vi.setSystemTime(NOW + 2000);
+      await sync(a);
+      await sync(a);
+      expect(await sortOf(a)).toMatchObject({ sortBy: 'title', groupBySite: true });
+      const b = device();
+      await sync(b);
+      expect(await sortOf(b)).toMatchObject({ sortBy: 'title', groupBySite: true });
+      const before = posts().length;
+      await sync(a);
+      await sync(b);
+      expect(posts().length).toBe(before);
+    });
+
+    it('sends nothing back while the option is off', async () => {
+      const a = device();
+      await sync(a);
+      await injectOldSettings({ sortBy: 'title' }, NOW + 1000);
+      vi.setSystemTime(NOW + 2000);
+      const before = posts().length;
+      await sync(a);
+      await sync(a);
+      expect(await sortOf(a)).toMatchObject({ sortBy: 'title', groupBySite: false });
+      expect(posts().length).toBe(before);
+    });
+
+    it('does not take the update for a change of the settings', async () => {
+      const settings = await on(device(), () => readLocalSettings());
+      // What 10.0.0 stored for the defaults.
+      expect(settingsFingerprint(settings)).toBe('d7e1c2f0');
+      const { sort } = settings;
+      expect(settingsFingerprint({ ...settings, sort: { ...sort, groupBySite: true } })).not.toBe(
+        'd7e1c2f0',
+      );
+    });
   });
 
   it('never uploads a snapshot', async () => {

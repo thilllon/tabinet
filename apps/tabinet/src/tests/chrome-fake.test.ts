@@ -187,6 +187,49 @@ describe('chrome fake: groups', () => {
     expect((await chrome.tabGroups.query({})).length).toBe(2);
   });
 
+  /** The strip as `name`, `name*` for the active tab, `name+` for one in `groupId`. */
+  async function stripWith(groupId: number): Promise<string> {
+    const tabs = await chrome.tabs.query({ windowId: 1 });
+    return tabs
+      .map((tab) => {
+        const name = new URL(tab.url ?? '').hostname[0];
+        return `${name}${tab.active ? '*' : ''}${tab.groupId === groupId ? '+' : ''}`;
+      })
+      .join(' ');
+  }
+
+  async function openTabs(names: string, active: string): Promise<Map<string, number>> {
+    const ids = new Map<string, number>();
+    for (const name of names) {
+      const tab = await chrome.tabs.create({
+        url: `https://${name}.test`,
+        active: name === active,
+      });
+      ids.set(name, tab.id ?? -1);
+    }
+    return ids;
+  }
+
+  it('gathers scattered tabs where the first of them is, the active one staying active', async () => {
+    const ids = await openTabs('abcde', 'e');
+    const groupId = await chrome.tabs.group({
+      tabIds: [ids.get('a') ?? -1, ids.get('c') ?? -1, ids.get('e') ?? -1],
+    });
+    expect(await stripWith(groupId)).toBe('a+ c+ e*+ b d');
+  });
+
+  it('adds a tab at the side it comes from, and expands for the active tab only', async () => {
+    const ids = await openTabs('abcde', 'e');
+    const groupId = await chrome.tabs.group({ tabIds: [ids.get('c') ?? -1] });
+    await chrome.tabGroups.update(groupId, { collapsed: true });
+    await chrome.tabs.group({ tabIds: [ids.get('a') ?? -1], groupId });
+    expect(await stripWith(groupId)).toBe('b a+ c+ d e*');
+    expect((await chrome.tabGroups.get(groupId)).collapsed).toBe(true);
+    await chrome.tabs.group({ tabIds: [ids.get('e') ?? -1], groupId });
+    expect(await stripWith(groupId)).toBe('b a+ c+ e*+ d');
+    expect((await chrome.tabGroups.get(groupId)).collapsed).toBe(false);
+  });
+
   it('refuses to group a pinned tab', async () => {
     const p = await chrome.tabs.create({ url: 'https://p.test', pinned: true });
     if (p.id === undefined) {

@@ -4,8 +4,10 @@
  * `sort-order.ts` and `move-plan.ts`.
  */
 
+import { POLICY } from '@/constants';
 import { formatNumber, t, uiLanguageReady } from '@/lib/i18n';
 import { isContiguous, type MoveBatch, planMoves } from '@/lib/move-plan';
+import { planSiteGroups } from '@/lib/site-groups';
 import {
   findDuplicateTabs,
   hashStringToColor,
@@ -24,6 +26,12 @@ export async function sortTabGroups(): Promise<void> {
   const settings = await chrome.storage.sync.get<SortSettings>(DEFAULT_SORT_SETTINGS);
 
   const currentWindow = await chrome.windows.getLastFocused();
+
+  if (settings.groupBySite && currentWindow.id !== undefined) {
+    // Duplicates go first here, or closing them could leave a group behind with a single tab.
+    await handleDuplicateTabs(settings.duplicateTabHandling, currentWindow.id);
+    await groupTabsBySite(currentWindow.id, settings);
+  }
 
   const pinnedTabs = await chrome.tabs.query({
     windowId: currentWindow.id,
@@ -61,7 +69,7 @@ export async function sortTabGroups(): Promise<void> {
   });
   await sortTabs(ungroupedTabs, -1, settings);
 
-  if (currentWindow.id !== undefined) {
+  if (!settings.groupBySite && currentWindow.id !== undefined) {
     await handleDuplicateTabs(settings.duplicateTabHandling, currentWindow.id);
   }
 }
@@ -121,6 +129,29 @@ async function sortTabs(
   }
 }
 
+/**
+ * Puts loose tabs of one site into a tab group (`planSiteGroups()`), which the sort then orders like
+ * any other. The active tab stays the active one; a collapsed group it joins opens, since Chrome
+ * never hides the active tab. A site Chrome refuses to group stays loose and the sort goes on.
+ */
+async function groupTabsBySite(windowId: number, settings: SortSettings): Promise<void> {
+  const tabs = await chrome.tabs.query({ windowId });
+  const groups = await chrome.tabGroups.query({ windowId });
+  const plan = planSiteGroups(tabs, groups, settings, POLICY.siteGroups.minTabs);
+  for (const { site, tabIds, groupId } of plan) {
+    try {
+      if (groupId !== undefined) {
+        await chrome.tabs.group({ tabIds, groupId });
+        continue;
+      }
+      const created = await chrome.tabs.group({ tabIds, createProperties: { windowId } });
+      await chrome.tabGroups.update(created, { title: site, color: hashStringToColor(site) });
+    } catch (err) {
+      console.error(`[tabinet] ${tabIds.length} tabs not grouped`, err);
+    }
+  }
+}
+
 /*
  * Duplicate tab handling
  */
@@ -148,8 +179,12 @@ async function handleDuplicateTabs(
 }
 
 async function closeDuplicateTabs(tabs: chrome.tabs.Tab[]): Promise<void> {
-  const activeTab = tabs.find((tab) => tab.active);
-  const tabToKeep = activeTab ?? tabs[0];
+  // The one being looked at, else the one with a place of its own: pinned, then in a group.
+  const tabToKeep =
+    tabs.find((tab) => tab.active) ??
+    tabs.find((tab) => tab.pinned) ??
+    tabs.find((tab) => tab.groupId > -1) ??
+    tabs[0];
 
   const tabsToClose = tabs.filter((tab) => tab.id !== tabToKeep.id);
   const tabIdsToClose = tabsToClose

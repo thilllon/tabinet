@@ -81,6 +81,13 @@ describe('url sort order', () => {
 });
 
 describe('extractGroupingKey', () => {
+  it('keeps an IP address whole', () => {
+    for (const mode of ['subdomain', 'domain'] as const) {
+      expect(extractGroupingKey('127.0.0.1', mode)).toBe('127.0.0.1');
+      expect(extractGroupingKey('[::1]', mode)).toBe('[::1]');
+    }
+  });
+
   it('returns full hostname in subdomain mode', () => {
     expect(extractGroupingKey('docs.google.com', 'subdomain')).toBe('docs.google.com');
   });
