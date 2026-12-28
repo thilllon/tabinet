@@ -36,11 +36,15 @@ Pin the icon, click it, and you're done. Every tab in the window is sorted; with
 <table>
   <tr>
     <th>Before</th>
+  </tr>
+  <tr>
     <td><img src="apps/tabinet/assets/before-sort.png" alt="Before: tabs in random order, one of them twice" /></td>
   </tr>
   <tr>
-    <th>After</th>
-    <td><img src="apps/tabinet/assets/after-sort.png" alt="After: tabs sorted, and grouped by site with the option on" /></td>
+    <th>After, with "Group tabs by site" on</th>
+  </tr>
+  <tr>
+    <td><img src="apps/tabinet/assets/after-sort.png" alt="After: tabs sorted, and grouped by site" /></td>
   </tr>
 </table>
 

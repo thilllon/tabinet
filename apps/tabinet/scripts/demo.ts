@@ -9,7 +9,8 @@
  * extension's own `sortTabGroups()` makes of the tabs below, on the tests' fake of `chrome.*`, so
  * the pictures cannot promise what a click does not do.
  *
- * Needs `ffmpeg` on the PATH. `DEMO_OUT=<dir>` writes somewhere else than `assets/`.
+ * Needs `ffmpeg` on the PATH; `PW_CHROMIUM` picks the browser, as for the e2e scripts.
+ * `DEMO_OUT=<dir>` writes somewhere else than `assets/`.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -23,6 +24,7 @@ import { chromium, type Page } from '@playwright/test';
 import messages from '../public/_locales/en/messages.json' with { type: 'json' };
 import { sortTabGroups } from '../src/lib/sort-tabs';
 import { createChromeFake } from '../src/tests/chrome-fake';
+import { resolveChromiumExecutable } from './e2e/browser';
 
 const APP_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = path.resolve(process.env.DEMO_OUT ?? path.join(APP_DIR, 'assets'));
@@ -107,13 +109,13 @@ async function openScene(page: Page, strips: StripTab[][]): Promise<number> {
   await page.addStyleTag({
     content: `@font-face { font-family: 'Inter Variable'; font-weight: 100 900; src: url(data:font/woff2;base64,${font.toString('base64')}); }`,
   });
+  await page.evaluate(() => document.fonts.load('600 16px "Inter Variable"'));
   await page.evaluate((scene) => load(scene), {
     strips,
     logo: `data:image/svg+xml;base64,${logo.toString('base64')}`,
     optionPlace: `Tabinet ${messages.settingsTitle.message}`,
     optionName: messages.settingsGroupBySite.message,
   });
-  await page.evaluate(() => document.fonts.load('600 16px "Inter Variable"'));
   return page.evaluate(() => seek(0));
 }
 
@@ -130,7 +132,10 @@ async function main(): Promise<void> {
   mkdirSync(FRAMES_DIR, { recursive: true });
   mkdirSync(OUT_DIR, { recursive: true });
 
-  const browser = await chromium.launch({ channel: 'chromium', headless: true });
+  const executablePath = resolveChromiumExecutable();
+  const browser = await chromium.launch(
+    executablePath ? { executablePath } : { channel: 'chromium' },
+  );
   try {
     const context = await browser.newContext({
       viewport: { width: 1040, height: 560 },

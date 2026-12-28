@@ -44,7 +44,7 @@ export const en: SiteCopy = {
     before: 'Before',
     after: 'After, with "Group tabs by site" on',
     beforeAlt:
-      'A tab strip before sorting: tabs of six made-up sites, such as code.example and docs.example, in no particular order, one of them open twice',
+      'A tab strip before sorting: tabs from six made-up sites, such as code.example and docs.example, in no particular order, with one tab open twice',
     afterAlt:
       'The same tab strip after one click with "Group tabs by site" on: code.example, docs.example and video.example each in a tab group, then the single tabs, and the duplicate closed',
     points: [

@@ -588,7 +588,7 @@ pnpm --filter ubermensch typecheck   # Übermensch (apps/ubermensch): typecheck,
 
 ### Recordings and pictures are all fake (set by the owner)
 
-- Every recording, screenshot, GIF and promo picture shows made-up content only: invented names, sites under `.example`, tabs, accounts and data. Never the owner's personal data, and never the computer's screen, not for one frame, not cropped or blurred either.
+- Every recording, screenshot, GIF and promo picture shows made-up content only: invented names, tabs, accounts and data. Draw anything new with sites under `.example`; the store fixtures still name well-known public sites, with made-up pages. Never the owner's personal data, and never the computer's screen, not for one frame, not cropped or blurred either.
 - Never record or capture a desktop, a real window or a real browser profile. Draw the scene (`scripts/demo-scene.html`) or use a fresh test profile with fixtures (`scripts/prepare-registration.ts`), and take the frames from inside a headless browser.
 - Look at the frames before committing, uploading or publishing them. If anything real is in one, make it again.
 

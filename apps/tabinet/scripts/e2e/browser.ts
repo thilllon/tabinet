@@ -24,7 +24,7 @@ const DEFAULT_CHROMIUM = '/opt/pw-browsers/chromium';
  * own pinned build. `PW_CHROMIUM` wins; otherwise the well-known sandbox path is used when it
  * exists.
  */
-function resolveChromiumExecutable(): string | undefined {
+export function resolveChromiumExecutable(): string | undefined {
   const fromEnv = process.env.PW_CHROMIUM;
   if (fromEnv !== undefined && fromEnv !== '') {
     return fromEnv;
