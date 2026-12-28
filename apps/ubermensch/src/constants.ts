@@ -79,11 +79,13 @@ export const POLICY = {
 
 /**
  * The Google OAuth client this build signs in with: a "Web application" client in Übermensch's own
- * Google Cloud project, with `https://<extension id>.chromiumapp.org/` as its redirect URI. Empty
- * until the owner creates it: sign-in then stays off and the UI says it is not configured.
+ * Google Cloud project. Its one redirect URI is `https://<extensionId>.chromiumapp.org/`, the id of
+ * the store item, so Google refuses any other copy (an unpacked build has an id of its own): there
+ * sign-in stays off and the UI says it is not configured. Both are public, not secrets.
  */
 export const GOOGLE_OAUTH = {
-  clientId: '',
+  clientId: '40667342222-2ae43sdf81e8mti65r4hgbnvro9i89h4.apps.googleusercontent.com',
+  extensionId: 'bgdljgcjaojjhemiahdgeahomhblknnn',
   scopes: ['https://www.googleapis.com/auth/drive.metadata.readonly'],
 } as const;
 
