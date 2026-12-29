@@ -1,7 +1,8 @@
 ---
 import { Image } from 'astro:assets';
 
-import { localePaths, type Locale } from '../../../i18n/locales';
+import AddToChrome from '../../../components/add-to-chrome.astro';
+import { localePaths, UBERMENSCH_STORE_URL, type Locale } from '../../../i18n/locales';
 import { ubermenschCopy } from '../../../i18n/ubermensch-copy';
 import { ubermenschShot } from '../../../i18n/ubermensch-shots';
 import UbermenschLayout from '../../../layouts/ubermensch-layout.astro';
@@ -29,7 +30,9 @@ const SHOT_SIZES = '(min-width: 60rem) 48rem, calc(100vw - 2.5rem)';
     <p class="kicker">{copy.hero.eyebrow}</p>
     <h1>{copy.hero.title}</h1>
     <p class="section-lead">{copy.hero.lead}</p>
-    <p class="status">{copy.hero.status}</p>
+    <div class="actions">
+      <AddToChrome label={copy.hero.addToChrome} href={UBERMENSCH_STORE_URL} />
+    </div>
     <figure class="shot">
       <Image
         src={ubermenschShot(locale, 1)}
@@ -108,9 +111,8 @@ const SHOT_SIZES = '(min-width: 60rem) 48rem, calc(100vw - 2.5rem)';
     margin-top: 0.5rem;
   }
 
-  .status {
-    margin-top: 1rem;
-    font-weight: 600;
+  .actions {
+    margin-top: 1.5rem;
   }
 
   .hero .shot {

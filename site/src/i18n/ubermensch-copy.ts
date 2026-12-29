@@ -22,7 +22,7 @@ export interface UbermenschCopy {
     tabinet: string;
     skip: string;
   };
-  hero: { eyebrow: string; title: string; lead: string; status: string; imageAlt: string };
+  hero: { eyebrow: string; title: string; lead: string; addToChrome: string; imageAlt: string };
   features: { title: string; items: { title: string; text: string }[] };
   capture: { title: string; lead: string; items: { title: string; text: string }[] };
   steps: { title: string; items: string[] };
@@ -60,7 +60,7 @@ const en: UbermenschCopy = {
     eyebrow: 'Chrome extension',
     title: 'Know where every file lives',
     lead: 'Übermensch is a home for small tools that save a few clicks every day. The first one shows the Google Drive folder of the open Docs, Sheets or Slides file right next to its title.',
-    status: 'Coming soon to the Chrome Web Store.',
+    addToChrome: 'Add to Chrome',
     imageAlt: 'A document title bar with "My Drive › Projects › 2026 › Planning" next to the title',
   },
   features: {
@@ -183,7 +183,7 @@ const es: UbermenschCopy = {
     eyebrow: 'Extensión de Chrome',
     title: 'Sabe dónde está cada archivo',
     lead: 'Übermensch reúne pequeñas herramientas que ahorran unos clics cada día. La primera muestra la carpeta de Google Drive del archivo abierto de Documentos, Hojas o Presentaciones junto a su título.',
-    status: 'Pronto en Chrome Web Store.',
+    addToChrome: 'Añadir a Chrome',
     imageAlt:
       'La barra de título de un documento con "Mi unidad › Proyectos › 2026 › Planificación" junto al título',
   },
@@ -307,7 +307,7 @@ const ko: UbermenschCopy = {
     eyebrow: 'Chrome 확장 프로그램',
     title: '모든 파일이 어디 있는지 한눈에',
     lead: 'Übermensch는 매일 몇 번의 클릭을 줄여 주는 작은 도구 모음입니다. 첫 번째 도구는 열려 있는 문서, 스프레드시트, 프레젠테이션 파일의 제목 바로 옆에 Google Drive 폴더를 보여 줍니다.',
-    status: '곧 Chrome 웹 스토어에 공개됩니다.',
+    addToChrome: 'Chrome에 추가',
     imageAlt: '문서 제목 옆에 "내 드라이브 › 프로젝트 › 2026 › 기획"이 표시된 제목 표시줄',
   },
   features: {
@@ -430,7 +430,7 @@ const ja: UbermenschCopy = {
     eyebrow: 'Chrome 拡張機能',
     title: 'どのファイルがどこにあるか、すぐわかる',
     lead: 'Übermensch は、毎日の数クリックを省く小さなツール集です。最初のツールは、開いているドキュメント、スプレッドシート、スライドのファイルのタイトルのすぐ横に Google Drive のフォルダを表示します。',
-    status: 'まもなく Chrome ウェブストアで公開します。',
+    addToChrome: 'Chrome に追加',
     imageAlt: 'タイトルの横に「マイドライブ › プロジェクト › 2026 › 企画」が表示されたタイトルバー',
   },
   features: {
