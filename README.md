@@ -117,12 +117,12 @@ Everything typed into the store dashboard (each language's description, the priv
 
 One pnpm workspace with one lockfile:
 
-| Folder             | What it is                                                                                   |
-| ------------------ | -------------------------------------------------------------------------------------------- |
-| `apps/tabinet/`    | The Tabinet extension (this README)                                                          |
-| `apps/ubermensch/` | Übermensch, a second extension: the Drive folder path next to a Docs, Sheets or Slides title |
-| `site/`            | The project website (Astro)                                                                  |
-| `server/`          | The optional sync server                                                                     |
+| Folder             | What it is                                                                                                                                                                         |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/tabinet/`    | The Tabinet extension (this README)                                                                                                                                                |
+| `apps/ubermensch/` | [Übermensch](https://chromewebstore.google.com/detail/bgdljgcjaojjhemiahdgeahomhblknnn), a second extension: the Drive folder path next to a Docs title, and full-page screenshots |
+| `site/`            | The project website (Astro)                                                                                                                                                        |
+| `server/`          | The optional sync server                                                                                                                                                           |
 
 Every command below runs from the repository root; the Tabinet ones delegate to `apps/tabinet`.
 Übermensch has its own: `pnpm --filter ubermensch build`, `test`, `typecheck`, ... Its Google

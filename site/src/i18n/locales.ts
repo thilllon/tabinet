@@ -55,6 +55,9 @@ export function localePaths() {
 
 export const STORE_URL =
   'https://chromewebstore.google.com/detail/bmbpmnfhfbdjdjpblimidmbohgccmjdg';
+/** Übermensch's page in the Chrome Web Store; its id is the one Google sign-in is bound to. */
+export const UBERMENSCH_STORE_URL =
+  'https://chromewebstore.google.com/detail/bgdljgcjaojjhemiahdgeahomhblknnn';
 export const REPO_URL = 'https://github.com/thilllon/tabinet';
 export const ISSUES_URL = `${REPO_URL}/issues`;
 export const NEW_ISSUE_URL = `${REPO_URL}/issues/new`;

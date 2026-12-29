@@ -4,12 +4,14 @@ import Icon from './icon.astro';
 
 interface Props {
   label: string;
+  /** The extension's store page; Tabinet's when left out. */
+  href?: string;
 }
 
-const { label } = Astro.props;
+const { label, href = STORE_URL } = Astro.props;
 ---
 
-<a class="button button-primary" href={STORE_URL} rel="noopener">
+<a class="button button-primary" href={href} rel="noopener">
   <Icon name="puzzle" size={18} />
   {label}
 </a>
